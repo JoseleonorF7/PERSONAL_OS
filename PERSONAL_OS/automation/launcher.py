@@ -37,3 +37,12 @@ class Launcher:
         use_shell = command.lower().endswith((".cmd", ".bat"))
         subprocess.Popen([command], shell=use_shell)
         return f"Aplicación iniciada: {target}"
+
+    def open_path(self, raw_path):
+        target = Path(raw_path).expanduser()
+        if not target.exists():
+            raise FileNotFoundError(f"No se encontró la ruta: {target}")
+
+        os.startfile(str(target))
+        label = "Carpeta abierta" if target.is_dir() else "Archivo abierto"
+        return f"{label}: {target}"

@@ -1,2 +1,41 @@
 2026-11-27 19:37:50,805 - ERROR - Error en 'open_research': No se encontró la carpeta: C:\Users\TU_USUARIO\Documents\Research
 2026-11-27 19:38:00,279 - INFO - Comando 'open_vscode' ejecutado: Aplicación iniciada: vscode
+2026-11-27 20:21:16,779 - ERROR - Error en 'open_documents': No existe una ruta configurada: documents_folder
+2026-11-27 20:22:48,986 - INFO - Comando 'open_documents' ejecutado: Carpeta abierta: C:\Users\Usuario\Documents
+2026-11-27 20:22:59,057 - INFO - Comando 'open_music' ejecutado: Carpeta abierta: C:\Users\Usuario\Music
+2026-11-27 20:23:11,656 - ERROR - Error en 'scan_paths': No module named 'tools'
+2026-11-27 20:25:24,444 - INFO - Comando 'scan_paths' ejecutado: Escaneo cancelado por el usuario.
+2026-11-27 20:38:24,613 - INFO - Comando 'scan_paths' ejecutado: Escaneo cancelado por el usuario.
+2026-11-27 20:38:35,741 - ERROR - Error en 'speak': Comando no registrado: speak
+2026-11-27 20:39:06,869 - INFO - Comando 'open_documents' ejecutado: Carpeta abierta: C:\Users\Usuario\Documents
+2026-11-27 20:39:16,442 - ERROR - Error en 'open_obsidian': No existe una aplicación configurada: obsidian
+2026-11-27 20:39:28,963 - INFO - Comando 'open_after_university' ejecutado: Carpeta abierta: C:\Users\Usuario\Desktop\AFTER UNIVERSITY
+2026-11-27 20:39:57,622 - INFO - HTTP Request: GET https://huggingface.co/api/agent-harnesses "HTTP/1.1 200 OK"
+2026-11-27 20:39:57,742 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/revision/main "HTTP/1.1 200 OK"
+2026-11-27 20:39:57,924 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/tree/536b0662742c02347bc0e980a01041f333bce120?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,342 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-11-27 20:39:58,372 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/config.json?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Fconfig.json=&etag=%22e5047537059bd8f182d9ca64c470201585015187%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,452 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt "HTTP/1.1 307 Temporary Redirect"
+2026-11-27 20:39:58,457 - WARNING - Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-27 20:39:58,488 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Fvocabulary.txt=&etag=%22c9074644d9d1205686f16d411564729461324b75%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,498 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json "HTTP/1.1 307 Temporary Redirect"
+2026-11-27 20:39:58,535 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Ftokenizer.json=&etag=%227818adb6de9fa3064d3ff81226fdd675be1f6344%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,542 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Fvocabulary.txt=&etag=%22c9074644d9d1205686f16d411564729461324b75%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,554 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/xet-read-token/536b0662742c02347bc0e980a01041f333bce120 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,584 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/config.json?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Fconfig.json=&etag=%22e5047537059bd8f182d9ca64c470201585015187%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,593 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Ftokenizer.json=&etag=%227818adb6de9fa3064d3ff81226fdd675be1f6344%22 "HTTP/1.1 200 OK"
+2026-11-27 20:40:25,530 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/revision/main "HTTP/1.1 200 OK"
+2026-11-27 20:41:39,438 - INFO - Processing audio with duration 00:08.000
+2026-11-27 20:41:40,013 - INFO - VAD filter removed 00:06.080 of audio
+2026-11-27 20:41:52,292 - INFO - Comando 'open_documents' ejecutado: Carpeta abierta: C:\Users\Usuario\Documents
+2026-11-27 20:42:24,059 - INFO - Processing audio with duration 00:08.000
+2026-11-27 20:42:24,082 - INFO - VAD filter removed 00:04.576 of audio
+2026-11-27 20:42:35,391 - INFO - Voz 'Abre la carpeta de After University' -> Carpeta abierta: C:\Users\Usuario\Desktop\AFTER UNIVERSITY
+2026-11-28 11:54:39,999 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/revision/main "HTTP/1.1 200 OK"
+2026-11-28 11:54:40,451 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/revision/main "HTTP/1.1 200 OK"
+2026-11-28 11:54:56,133 - INFO - Processing audio with duration 00:08.000
+2026-11-28 11:54:56,617 - INFO - VAD filter removed 00:05.232 of audio
+2026-11-28 11:55:08,151 - INFO - No se encontraron coincidencias para 'mi'
+2026-11-28 11:55:19,709 - INFO - Processing audio with duration 00:08.000
+2026-11-28 11:55:19,741 - INFO - VAD filter removed 00:05.120 of audio
+2026-11-28 11:55:31,103 - INFO - Voz 'Abre la carpeta de música' -> Carpeta abierta: C:\Users\Usuario\Music

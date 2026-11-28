@@ -48,7 +48,7 @@ class PathManager:
             if recursive and entry.is_dir() and not entry.is_symlink():
                 yield from self._iter_entries(entry, recursive=True)
 
-    def scan(self, folder, recursive=True, extensions=None, include_folders=False):
+    def scan(self, folder, recursive=True, extensions=None, include_folders=True):
         folder = Path(folder).expanduser()
         if not folder.is_dir():
             raise NotADirectoryError(f"Carpeta no válida: {folder}")
@@ -120,7 +120,7 @@ if __name__ == "__main__":
         print("Selección cancelada.")
     else:
         raw_exts = input(
-            "Extensiones a filtrar separadas por coma (Enter para todas, ej: .py,.pdf,.docx): "
+            "Extensiones a filtrar separadas por coma (Enter para todo, ej: .py,.pdf,.docx): "
         ).strip()
         extensions = [e for e in raw_exts.split(",") if e.strip()] if raw_exts else None
 

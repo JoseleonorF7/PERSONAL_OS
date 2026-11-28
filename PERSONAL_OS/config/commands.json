@@ -1,35 +1,70 @@
 {
     "commands": {
-        "open_research": {
+        "open_desktop": {
             "action": "open_resource",
-            "target": "research_folder",
+            "target": "desktop",
             "aliases": [
-                "open research",
-                "abrir investigacion"
-            ]
-        },
-        "open_programming": {
-            "action": "open_resource",
-            "target": "programming_folder",
-            "aliases": [
-                "open programming",
-                "abrir programacion"
-            ]
-        },
-        "open_projects": {
-            "action": "open_resource",
-            "target": "projects_folder",
-            "aliases": [
-                "open projects",
-                "abrir proyectos"
+                "open desktop",
+                "abrir escritorio"
             ]
         },
         "open_documents": {
             "action": "open_resource",
-            "target": "documents_folder",
+            "target": "documents",
             "aliases": [
                 "open documents",
                 "abrir documentos"
+            ]
+        },
+        "open_downloads": {
+            "action": "open_resource",
+            "target": "downloads",
+            "aliases": [
+                "open downloads",
+                "abrir descargas"
+            ]
+        },
+        "open_pictures": {
+            "action": "open_resource",
+            "target": "pictures",
+            "aliases": [
+                "open pictures",
+                "abrir imagenes",
+                "abrir imágenes"
+            ]
+        },
+        "open_videos": {
+            "action": "open_resource",
+            "target": "videos",
+            "aliases": [
+                "open videos",
+                "abrir videos"
+            ]
+        },
+        "open_music": {
+            "action": "open_resource",
+            "target": "music",
+            "aliases": [
+                "open music",
+                "abrir musica",
+                "abrir música"
+            ]
+        },
+        "open_after_university": {
+            "action": "open_resource",
+            "target": "after_university",
+            "aliases": [
+                "open after university",
+                "abrir after university"
+            ]
+        },
+        "open_music_library": {
+            "action": "open_resource",
+            "target": "music_library",
+            "aliases": [
+                "open music library",
+                "abrir music library",
+                "abrir carpeta music"
             ]
         },
         "open_obsidian": {

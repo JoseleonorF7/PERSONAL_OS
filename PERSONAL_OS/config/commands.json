@@ -1,0 +1,53 @@
+{
+    "commands": {
+        "open_research": {
+            "action": "open_resource",
+            "target": "research_folder",
+            "aliases": [
+                "open research",
+                "abrir investigacion"
+            ]
+        },
+        "open_programming": {
+            "action": "open_resource",
+            "target": "programming_folder",
+            "aliases": [
+                "open programming",
+                "abrir programacion"
+            ]
+        },
+        "open_projects": {
+            "action": "open_resource",
+            "target": "projects_folder",
+            "aliases": [
+                "open projects",
+                "abrir proyectos"
+            ]
+        },
+        "open_documents": {
+            "action": "open_resource",
+            "target": "documents_folder",
+            "aliases": [
+                "open documents",
+                "abrir documentos"
+            ]
+        },
+        "open_obsidian": {
+            "action": "open_app",
+            "target": "obsidian",
+            "aliases": [
+                "open obsidian",
+                "abrir obsidian"
+            ]
+        },
+        "open_vscode": {
+            "action": "open_app",
+            "target": "vscode",
+            "aliases": [
+                "open vs code",
+                "open visual studio code",
+                "abrir visual studio code"
+            ]
+        }
+    }
+}

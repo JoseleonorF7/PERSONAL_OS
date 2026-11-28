@@ -1,0 +1,12 @@
+{
+    "resources": {
+        "research_folder": "C:/Users/TU_USUARIO/Documents/Research",
+        "programming_folder": "C:/Users/TU_USUARIO/Documents/Programming",
+        "projects_folder": "C:/Users/TU_USUARIO/Documents/Projects",
+        "documents_folder": "C:/Users/TU_USUARIO/Documents"
+    },
+    "applications": {
+        "vscode": "code",
+        "obsidian": ""
+    }
+}

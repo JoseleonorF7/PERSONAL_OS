@@ -23,6 +23,23 @@ def load_json(path):
         return json.load(file)
 
 
+def run_tool(target):
+    if target == "path_manager":
+        from tools.path_manager import PathManager
+
+        manager = PathManager()
+        folder = manager.select_folder()
+        if not folder:
+            return "Escaneo cancelado por el usuario."
+
+        results = manager.scan(folder, recursive=True)
+        manager.export_json()
+        manager.export_csv()
+        return f"Rutas extraídas: {len(results)} desde {folder}"
+
+    raise ValueError(f"Herramienta no registrada: {target}")
+
+
 def run_command(command_id):
     database = Database()
     action = "unknown"
@@ -44,6 +61,8 @@ def run_command(command_id):
             result = launcher.open_resource(target)
         elif action == "open_app":
             result = launcher.open_app(target)
+        elif action == "run_tool":
+            result = run_tool(target)
         else:
             raise ValueError(f"Acción no soportada: {action}")
 

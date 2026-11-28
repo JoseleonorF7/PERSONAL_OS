@@ -1,0 +1,3116 @@
+{
+    "generated_at": "2026-11-27T20:07:38",
+    "source_folder": "C:/Users/Usuario/Desktop/DISCO D/GAMES",
+    "extensions_filter": [],
+    "total": 518,
+    "items": [
+        {
+            "name": "changes.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/changes.txt"
+        },
+        {
+            "name": "faqs.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/faqs.txt"
+        },
+        {
+            "name": "fmod.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/fmod.dll"
+        },
+        {
+            "name": "readme.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/readme.txt"
+        },
+        {
+            "name": "Super Bomberman (E).smc",
+            "type": "file",
+            "extension": ".smc",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Roms/Super Bomberman (E).smc"
+        },
+        {
+            "name": "Super Bomberman 2 (E) [!].smc",
+            "type": "file",
+            "extension": ".smc",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Roms/Super Bomberman 2 (E) [!].smc"
+        },
+        {
+            "name": "Super Bomberman 3 (E).smc",
+            "type": "file",
+            "extension": ".smc",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Roms/Super Bomberman 3 (E).smc"
+        },
+        {
+            "name": "Super Bomberman 4 (J).smc",
+            "type": "file",
+            "extension": ".smc",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Roms/Super Bomberman 4 (J).smc"
+        },
+        {
+            "name": "Super Bomberman 5 (J) [o1].smc",
+            "type": "file",
+            "extension": ".smc",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Roms/Super Bomberman 5 (J) [o1].smc"
+        },
+        {
+            "name": "Super Bomberman 4 (J).oops",
+            "type": "file",
+            "extension": ".oops",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Saves/Super Bomberman 4 (J).oops"
+        },
+        {
+            "name": "Super Bomberman 5 (J) [o1].oops",
+            "type": "file",
+            "extension": ".oops",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Saves/Super Bomberman 5 (J) [o1].oops"
+        },
+        {
+            "name": "Super Bomberman 5 (J) [o1].srm",
+            "type": "file",
+            "extension": ".srm",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Saves/Super Bomberman 5 (J) [o1].srm"
+        },
+        {
+            "name": "snes9x-license.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/snes9x-license.txt"
+        },
+        {
+            "name": "snes9x.cfg",
+            "type": "file",
+            "extension": ".cfg",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/snes9x.cfg"
+        },
+        {
+            "name": "snes9x.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/snes9x.exe"
+        },
+        {
+            "name": "Snes9x.Ext",
+            "type": "file",
+            "extension": ".ext",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Snes9x.Ext"
+        },
+        {
+            "name": "stderr.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/stderr.txt"
+        },
+        {
+            "name": "stdout.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/stdout.txt"
+        },
+        {
+            "name": "Super Nintendo.lnk",
+            "type": "file",
+            "extension": ".lnk",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Super Nintendo.lnk"
+        },
+        {
+            "name": "Valid.Ext",
+            "type": "file",
+            "extension": ".ext",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Valid.Ext"
+        },
+        {
+            "name": "Boxhead 2.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOX HEAD/Boxhead 2.exe"
+        },
+        {
+            "name": "unins000.dat",
+            "type": "file",
+            "extension": ".dat",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOX HEAD/unins000.dat"
+        },
+        {
+            "name": "Urgente!!!.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOX HEAD/Urgente!!!.txt"
+        },
+        {
+            "name": "flashplayer_11_sa.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/flashplayer_11_sa.exe"
+        },
+        {
+            "name": "Jose.jpg",
+            "type": "file",
+            "extension": ".jpg",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Jose.jpg"
+        },
+        {
+            "name": "Papa's Bakeria.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Bakeria.swf"
+        },
+        {
+            "name": "Papa's Chesseria.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Chesseria.swf"
+        },
+        {
+            "name": "Papa's Cupcakeria.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Cupcakeria.swf"
+        },
+        {
+            "name": "Papa's Donuteria.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Donuteria.swf"
+        },
+        {
+            "name": "Papa's Frezeria.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Frezeria.swf"
+        },
+        {
+            "name": "Papa's Hotdoggeria.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Hotdoggeria.swf"
+        },
+        {
+            "name": "Papa's Pancakeria.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Pancakeria.swf"
+        },
+        {
+            "name": "Papa's Pastaria.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Pastaria.swf"
+        },
+        {
+            "name": "Papa's Tacomia.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Tacomia.swf"
+        },
+        {
+            "name": "Papa's Wingeria.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/Papa's Wingeria.swf"
+        },
+        {
+            "name": "papassushiria_101.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/papassushiria_101.swf"
+        },
+        {
+            "name": "desktop.ini",
+            "type": "file",
+            "extension": ".ini",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/desktop.ini"
+        },
+        {
+            "name": "el juego mas dificil del mundo.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/el juego mas dificil del mundo.exe"
+        },
+        {
+            "name": "Fireboy and Watergirl 1.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/FIREBOY AND WATERGIRL/Fireboy and Watergirl 1.swf"
+        },
+        {
+            "name": "FireBoy and WaterGirl 2.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/FIREBOY AND WATERGIRL/FireBoy and WaterGirl 2.swf"
+        },
+        {
+            "name": "Fireboy and Watergirl 3.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/FIREBOY AND WATERGIRL/Fireboy and Watergirl 3.swf"
+        },
+        {
+            "name": "FireBoy and WaterGirl 4.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/FIREBOY AND WATERGIRL/FireBoy and WaterGirl 4.swf"
+        },
+        {
+            "name": "flashplayer_11_sa.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/FIREBOY AND WATERGIRL/flashplayer_11_sa.exe"
+        },
+        {
+            "name": "Bad Ice Cream #1.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream #1.exe"
+        },
+        {
+            "name": "Bad Ice Cream 1.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 1.exe"
+        },
+        {
+            "name": "Bad Ice Cream 2.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 2.exe"
+        },
+        {
+            "name": "Bad Ice Cream 3.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 3.exe"
+        },
+        {
+            "name": "Mario_Kart.z64",
+            "type": "file",
+            "extension": ".z64",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/n64/Mario_Kart.z64"
+        },
+        {
+            "name": "MARIOKART64.eep",
+            "type": "file",
+            "extension": ".eep",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/n64/Save/MARIOKART64.eep"
+        },
+        {
+            "name": "MARIOKART64.mpk",
+            "type": "file",
+            "extension": ".mpk",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/n64/Save/MARIOKART64.mpk"
+        },
+        {
+            "name": "d3d syslog.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/d3d syslog.txt"
+        },
+        {
+            "name": "d3d syslog.txt.bak",
+            "type": "file",
+            "extension": ".bak",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/d3d syslog.txt.bak"
+        },
+        {
+            "name": "DarkMan_DInput_n64.ini",
+            "type": "file",
+            "extension": ".ini",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/DarkMan_DInput_n64.ini"
+        },
+        {
+            "name": "Adaptoid.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/3rd Party Plugins/Adaptoid.txt"
+        },
+        {
+            "name": "N-Rage - Readme.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/3rd Party Plugins/N-Rage - Readme.txt"
+        },
+        {
+            "name": "Cheat - Changes.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/Cheat - Changes.txt"
+        },
+        {
+            "name": "Cheat - Readme.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/Cheat - Readme.txt"
+        },
+        {
+            "name": "GameFAQ - WhatsNew.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/GameFAQ - WhatsNew.txt"
+        },
+        {
+            "name": "Audio #1.1.h",
+            "type": "file",
+            "extension": ".h",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/Plugin Specs/Audio #1.1.h"
+        },
+        {
+            "name": "Controller #1.1.h",
+            "type": "file",
+            "extension": ".h",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/Plugin Specs/Controller #1.1.h"
+        },
+        {
+            "name": "Gfx #1.3.h",
+            "type": "file",
+            "extension": ".h",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/Plugin Specs/Gfx #1.3.h"
+        },
+        {
+            "name": "Plugin Spec history.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/Plugin Specs/Plugin Spec history.txt"
+        },
+        {
+            "name": "Rsp #1.1.h",
+            "type": "file",
+            "extension": ".h",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/Plugin Specs/Rsp #1.1.h"
+        },
+        {
+            "name": "RDB - WhatsNew.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/RDB - WhatsNew.txt"
+        },
+        {
+            "name": "RDX - ReadMe (Unofficial).txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/RDX - ReadMe (Unofficial).txt"
+        },
+        {
+            "name": "Readme.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/Readme.txt"
+        },
+        {
+            "name": "Whatsnew.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Docs/Whatsnew.txt"
+        },
+        {
+            "name": "Brazilian Portuguese.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Brazilian Portuguese.pj.Lang"
+        },
+        {
+            "name": "Bulgarian.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Bulgarian.pj.Lang"
+        },
+        {
+            "name": "Chinese (Simplified).pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Chinese (Simplified).pj.Lang"
+        },
+        {
+            "name": "Chinese (Taiwan).pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Chinese (Taiwan).pj.Lang"
+        },
+        {
+            "name": "Chinese (Traditional).pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Chinese (Traditional).pj.Lang"
+        },
+        {
+            "name": "ChineseB5.pj.lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/ChineseB5.pj.lang"
+        },
+        {
+            "name": "ChineseGB.pj.lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/ChineseGB.pj.lang"
+        },
+        {
+            "name": "Czech.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Czech.pj.Lang"
+        },
+        {
+            "name": "Danish.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Danish.pj.Lang"
+        },
+        {
+            "name": "Dutch.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Dutch.pj.Lang"
+        },
+        {
+            "name": "English.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/English.pj.Lang"
+        },
+        {
+            "name": "English_alternative.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/English_alternative.pj.Lang"
+        },
+        {
+            "name": "Finnish.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Finnish.pj.Lang"
+        },
+        {
+            "name": "French.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/French.pj.Lang"
+        },
+        {
+            "name": "German.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/German.pj.Lang"
+        },
+        {
+            "name": "German_int.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/German_int.pj.Lang"
+        },
+        {
+            "name": "German_localised.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/German_localised.pj.Lang"
+        },
+        {
+            "name": "Greek.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Greek.pj.Lang"
+        },
+        {
+            "name": "Hungarian.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Hungarian.pj.Lang"
+        },
+        {
+            "name": "Italian.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Italian.pj.Lang"
+        },
+        {
+            "name": "Italian_alternative.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Italian_alternative.pj.Lang"
+        },
+        {
+            "name": "Japanese.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Japanese.pj.Lang"
+        },
+        {
+            "name": "Lithuanian.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Lithuanian.pj.Lang"
+        },
+        {
+            "name": "Norwegian.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Norwegian.pj.Lang"
+        },
+        {
+            "name": "Polish.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Polish.pj.Lang"
+        },
+        {
+            "name": "Russian.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Russian.pj.Lang"
+        },
+        {
+            "name": "Spanish (South America).pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Spanish (South America).pj.Lang"
+        },
+        {
+            "name": "Spanish (Spain).pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Spanish (Spain).pj.Lang"
+        },
+        {
+            "name": "Swedish.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Swedish.pj.Lang"
+        },
+        {
+            "name": "T-Chinese.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/T-Chinese.pj.Lang"
+        },
+        {
+            "name": "Ukrainian.pj.Lang",
+            "type": "file",
+            "extension": ".lang",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/lang/Ukrainian.pj.Lang"
+        },
+        {
+            "name": "Leeme!!!.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Leeme!!!.txt"
+        },
+        {
+            "name": "msvcp71.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/msvcp71.dll"
+        },
+        {
+            "name": "msvcr70.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/msvcr70.dll"
+        },
+        {
+            "name": "msvcr71.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/msvcr71.dll"
+        },
+        {
+            "name": "pif2.dat",
+            "type": "file",
+            "extension": ".dat",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/pif2.dat"
+        },
+        {
+            "name": "PJgameFAQ-S.chm",
+            "type": "file",
+            "extension": ".chm",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/PJgameFAQ-S.chm"
+        },
+        {
+            "name": "PJgameFAQ.chm",
+            "type": "file",
+            "extension": ".chm",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/PJgameFAQ.chm"
+        },
+        {
+            "name": "AudioHLE.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Audio/AudioHLE.dll"
+        },
+        {
+            "name": "AziAudio.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Audio/AziAudio.dll"
+        },
+        {
+            "name": "Jabo_Dsound.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Audio/Jabo_Dsound.dll"
+        },
+        {
+            "name": "Jabo_Dsound_1.6.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Audio/Jabo_Dsound_1.6.dll"
+        },
+        {
+            "name": "No Sound.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Audio/No Sound.dll"
+        },
+        {
+            "name": "Zilmar_Audio.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Audio/Zilmar_Audio.dll"
+        },
+        {
+            "name": "Direct64 v0.5.03.25.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/Direct64 v0.5.03.25.dll"
+        },
+        {
+            "name": "Glide64.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/Glide64.dll"
+        },
+        {
+            "name": "Glide64.ini",
+            "type": "file",
+            "extension": ".ini",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/Glide64.ini"
+        },
+        {
+            "name": "GlideHQ.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/GlideHQ.dll"
+        },
+        {
+            "name": "glN64_v0.4.1.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/glN64_v0.4.1.dll"
+        },
+        {
+            "name": "Jabo_Direct3D6.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/Jabo_Direct3D6.dll"
+        },
+        {
+            "name": "Jabo_Direct3D7.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/Jabo_Direct3D7.dll"
+        },
+        {
+            "name": "Jabo_Direct3D8.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/Jabo_Direct3D8.dll"
+        },
+        {
+            "name": "Jabo_Direct3D8_1.6.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/Jabo_Direct3D8_1.6.dll"
+        },
+        {
+            "name": "Jabo_OpenGL.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/Jabo_OpenGL.dll"
+        },
+        {
+            "name": "RiceDaedalus5.2.0.ini",
+            "type": "file",
+            "extension": ".ini",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/RiceDaedalus5.2.0.ini"
+        },
+        {
+            "name": "RiceDaedalus5.4.2.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/RiceDaedalus5.4.2.dll"
+        },
+        {
+            "name": "RiceVideo.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/RiceVideo.dll"
+        },
+        {
+            "name": "RiceVideo6.1.0.ini",
+            "type": "file",
+            "extension": ".ini",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/GFX/RiceVideo6.1.0.ini"
+        },
+        {
+            "name": "glide3x.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/glide3x.dll"
+        },
+        {
+            "name": "Adaptoid_v1_0.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Input/Adaptoid_v1_0.dll"
+        },
+        {
+            "name": "DarkMan_DInput.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Input/DarkMan_DInput.dll"
+        },
+        {
+            "name": "Jabo_DInput.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Input/Jabo_DInput.dll"
+        },
+        {
+            "name": "Jabo_DInput_1.6.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Input/Jabo_DInput_1.6.dll"
+        },
+        {
+            "name": "NRage DInput8 V2.2.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Input/NRage DInput8 V2.2.dll"
+        },
+        {
+            "name": "NRage.ini",
+            "type": "file",
+            "extension": ".ini",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/Input/NRage.ini"
+        },
+        {
+            "name": "mupen64_rsp_hle.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/RSP/mupen64_rsp_hle.dll"
+        },
+        {
+            "name": "RSP 1.7.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/RSP/RSP 1.7.dll"
+        },
+        {
+            "name": "RSP.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/plugin/RSP/RSP.dll"
+        },
+        {
+            "name": "Project64.cache",
+            "type": "file",
+            "extension": ".cache",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.cache"
+        },
+        {
+            "name": "Project64.cache3",
+            "type": "file",
+            "extension": ".cache3",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.cache3"
+        },
+        {
+            "name": "Project64.cfg",
+            "type": "file",
+            "extension": ".cfg",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.cfg"
+        },
+        {
+            "name": "Project64.chm",
+            "type": "file",
+            "extension": ".chm",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.chm"
+        },
+        {
+            "name": "Project64.cht",
+            "type": "file",
+            "extension": ".cht",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.cht"
+        },
+        {
+            "name": "Project64.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.exe"
+        },
+        {
+            "name": "Project64.exe.manifest",
+            "type": "file",
+            "extension": ".manifest",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.exe.manifest"
+        },
+        {
+            "name": "Project64.log",
+            "type": "file",
+            "extension": ".log",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.log"
+        },
+        {
+            "name": "Project64.rdb",
+            "type": "file",
+            "extension": ".rdb",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.rdb"
+        },
+        {
+            "name": "Project64.rdn",
+            "type": "file",
+            "extension": ".rdn",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.rdn"
+        },
+        {
+            "name": "Project64.rdx",
+            "type": "file",
+            "extension": ".rdx",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.rdx"
+        },
+        {
+            "name": "Project64.sc2",
+            "type": "file",
+            "extension": ".sc2",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.sc2"
+        },
+        {
+            "name": "Project64.zcache",
+            "type": "file",
+            "extension": ".zcache",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.zcache"
+        },
+        {
+            "name": "Super Smash Bros. (E) (M3).zip",
+            "type": "file",
+            "extension": ".zip",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/rom/Super Smash Bros. (E) (M3).zip"
+        },
+        {
+            "name": "MARIOKART64.eep",
+            "type": "file",
+            "extension": ".eep",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Save/MARIOKART64.eep"
+        },
+        {
+            "name": "MARIOKART64.mpk",
+            "type": "file",
+            "extension": ".mpk",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Save/MARIOKART64.mpk"
+        },
+        {
+            "name": "SMASH BROTHERS.sra",
+            "type": "file",
+            "extension": ".sra",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Save/SMASH BROTHERS.sra"
+        },
+        {
+            "name": "5F36A2B3546F483A1A42715A90AF8FE6.png",
+            "type": "file",
+            "extension": ".png",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/textures-load/5F36A2B3546F483A1A42715A90AF8FE6.png"
+        },
+        {
+            "name": "Readme.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Tool/Readme.txt"
+        },
+        {
+            "name": "tool64.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Tool/tool64.exe"
+        },
+        {
+            "name": "Uninstall.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Uninstall.exe"
+        },
+        {
+            "name": "Uninstall.ini",
+            "type": "file",
+            "extension": ".ini",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Uninstall.ini"
+        },
+        {
+            "name": "zlib1.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/zlib1.dll"
+        },
+        {
+            "name": "Adobe AIR.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Adobe AIR.dll"
+        },
+        {
+            "name": "CaptiveAppEntry.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/CaptiveAppEntry.exe"
+        },
+        {
+            "name": "COPYING",
+            "type": "file",
+            "extension": "",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/Licenses/cairo/COPYING"
+        },
+        {
+            "name": "COPYING-LGPL-2.1",
+            "type": "file",
+            "extension": ".1",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/Licenses/cairo/COPYING-LGPL-2.1"
+        },
+        {
+            "name": "COPYING-MPL-1.1",
+            "type": "file",
+            "extension": ".1",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/Licenses/cairo/COPYING-MPL-1.1"
+        },
+        {
+            "name": "COPYING",
+            "type": "file",
+            "extension": "",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/Licenses/pcre2/COPYING"
+        },
+        {
+            "name": "COPYING",
+            "type": "file",
+            "extension": "",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/Licenses/pixman/COPYING"
+        },
+        {
+            "name": "NPSWF32.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/NPSWF32.dll"
+        },
+        {
+            "name": "NPSWF64.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/NPSWF64.dll"
+        },
+        {
+            "name": "LGPL License.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/WebKit/LGPL License.txt"
+        },
+        {
+            "name": "Notice WebKit.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/WebKit/Notice WebKit.txt"
+        },
+        {
+            "name": "WebKit.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/WebKit.dll"
+        },
+        {
+            "name": "DAT0.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT0.ssf"
+        },
+        {
+            "name": "DAT1.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT1.ssf"
+        },
+        {
+            "name": "DAT10.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT10.ssf"
+        },
+        {
+            "name": "DAT100.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT100.ssf"
+        },
+        {
+            "name": "DAT101.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT101.ssf"
+        },
+        {
+            "name": "DAT102.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT102.ssf"
+        },
+        {
+            "name": "DAT103.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT103.ssf"
+        },
+        {
+            "name": "DAT104.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT104.ssf"
+        },
+        {
+            "name": "DAT105.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT105.ssf"
+        },
+        {
+            "name": "DAT106.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT106.ssf"
+        },
+        {
+            "name": "DAT107.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT107.ssf"
+        },
+        {
+            "name": "DAT108.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT108.ssf"
+        },
+        {
+            "name": "DAT109.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT109.ssf"
+        },
+        {
+            "name": "DAT11.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT11.ssf"
+        },
+        {
+            "name": "DAT110.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT110.ssf"
+        },
+        {
+            "name": "DAT111.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT111.ssf"
+        },
+        {
+            "name": "DAT112.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT112.ssf"
+        },
+        {
+            "name": "DAT113.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT113.ssf"
+        },
+        {
+            "name": "DAT114.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT114.ssf"
+        },
+        {
+            "name": "DAT115.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT115.ssf"
+        },
+        {
+            "name": "DAT116.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT116.ssf"
+        },
+        {
+            "name": "DAT117.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT117.ssf"
+        },
+        {
+            "name": "DAT118.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT118.ssf"
+        },
+        {
+            "name": "DAT119.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT119.ssf"
+        },
+        {
+            "name": "DAT12.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT12.ssf"
+        },
+        {
+            "name": "DAT120.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT120.ssf"
+        },
+        {
+            "name": "DAT121.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT121.ssf"
+        },
+        {
+            "name": "DAT122.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT122.ssf"
+        },
+        {
+            "name": "DAT123.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT123.ssf"
+        },
+        {
+            "name": "DAT124.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT124.ssf"
+        },
+        {
+            "name": "DAT125.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT125.ssf"
+        },
+        {
+            "name": "DAT126.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT126.ssf"
+        },
+        {
+            "name": "DAT127.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT127.ssf"
+        },
+        {
+            "name": "DAT128.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT128.ssf"
+        },
+        {
+            "name": "DAT129.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT129.ssf"
+        },
+        {
+            "name": "DAT13.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT13.ssf"
+        },
+        {
+            "name": "DAT130.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT130.ssf"
+        },
+        {
+            "name": "DAT131.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT131.ssf"
+        },
+        {
+            "name": "DAT132.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT132.ssf"
+        },
+        {
+            "name": "DAT133.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT133.ssf"
+        },
+        {
+            "name": "DAT134.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT134.ssf"
+        },
+        {
+            "name": "DAT135.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT135.ssf"
+        },
+        {
+            "name": "DAT136.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT136.ssf"
+        },
+        {
+            "name": "DAT137.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT137.ssf"
+        },
+        {
+            "name": "DAT138.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT138.ssf"
+        },
+        {
+            "name": "DAT139.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT139.ssf"
+        },
+        {
+            "name": "DAT14.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT14.ssf"
+        },
+        {
+            "name": "DAT140.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT140.ssf"
+        },
+        {
+            "name": "DAT141.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT141.ssf"
+        },
+        {
+            "name": "DAT142.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT142.ssf"
+        },
+        {
+            "name": "DAT143.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT143.ssf"
+        },
+        {
+            "name": "DAT144.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT144.ssf"
+        },
+        {
+            "name": "DAT145.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT145.ssf"
+        },
+        {
+            "name": "DAT146.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT146.ssf"
+        },
+        {
+            "name": "DAT147.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT147.ssf"
+        },
+        {
+            "name": "DAT148.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT148.ssf"
+        },
+        {
+            "name": "DAT149.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT149.ssf"
+        },
+        {
+            "name": "DAT15.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT15.ssf"
+        },
+        {
+            "name": "DAT150.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT150.ssf"
+        },
+        {
+            "name": "DAT152.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT152.ssf"
+        },
+        {
+            "name": "DAT153.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT153.ssf"
+        },
+        {
+            "name": "DAT154.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT154.ssf"
+        },
+        {
+            "name": "DAT155.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT155.ssf"
+        },
+        {
+            "name": "DAT156.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT156.ssf"
+        },
+        {
+            "name": "DAT157.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT157.ssf"
+        },
+        {
+            "name": "DAT158.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT158.ssf"
+        },
+        {
+            "name": "DAT159.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT159.ssf"
+        },
+        {
+            "name": "DAT16.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT16.ssf"
+        },
+        {
+            "name": "DAT160.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT160.ssf"
+        },
+        {
+            "name": "DAT161.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT161.ssf"
+        },
+        {
+            "name": "DAT162.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT162.ssf"
+        },
+        {
+            "name": "DAT163.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT163.ssf"
+        },
+        {
+            "name": "DAT164.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT164.ssf"
+        },
+        {
+            "name": "DAT165.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT165.ssf"
+        },
+        {
+            "name": "DAT166.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT166.ssf"
+        },
+        {
+            "name": "DAT167.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT167.ssf"
+        },
+        {
+            "name": "DAT168.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT168.ssf"
+        },
+        {
+            "name": "DAT169.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT169.ssf"
+        },
+        {
+            "name": "DAT17.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT17.ssf"
+        },
+        {
+            "name": "DAT170.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT170.ssf"
+        },
+        {
+            "name": "DAT171.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT171.ssf"
+        },
+        {
+            "name": "DAT172.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT172.ssf"
+        },
+        {
+            "name": "DAT173.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT173.ssf"
+        },
+        {
+            "name": "DAT174.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT174.ssf"
+        },
+        {
+            "name": "DAT175.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT175.ssf"
+        },
+        {
+            "name": "DAT176.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT176.ssf"
+        },
+        {
+            "name": "DAT177.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT177.ssf"
+        },
+        {
+            "name": "DAT178.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT178.ssf"
+        },
+        {
+            "name": "DAT179.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT179.ssf"
+        },
+        {
+            "name": "DAT18.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT18.ssf"
+        },
+        {
+            "name": "DAT180.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT180.ssf"
+        },
+        {
+            "name": "DAT181.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT181.ssf"
+        },
+        {
+            "name": "DAT182.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT182.ssf"
+        },
+        {
+            "name": "DAT183.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT183.ssf"
+        },
+        {
+            "name": "DAT184.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT184.ssf"
+        },
+        {
+            "name": "DAT185.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT185.ssf"
+        },
+        {
+            "name": "DAT186.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT186.ssf"
+        },
+        {
+            "name": "DAT188.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT188.ssf"
+        },
+        {
+            "name": "DAT189.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT189.ssf"
+        },
+        {
+            "name": "DAT19.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT19.ssf"
+        },
+        {
+            "name": "DAT190.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT190.ssf"
+        },
+        {
+            "name": "DAT191.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT191.ssf"
+        },
+        {
+            "name": "DAT192.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT192.ssf"
+        },
+        {
+            "name": "DAT193.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT193.ssf"
+        },
+        {
+            "name": "DAT194.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT194.ssf"
+        },
+        {
+            "name": "DAT195.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT195.ssf"
+        },
+        {
+            "name": "DAT196.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT196.ssf"
+        },
+        {
+            "name": "DAT197.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT197.ssf"
+        },
+        {
+            "name": "DAT198.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT198.ssf"
+        },
+        {
+            "name": "DAT199.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT199.ssf"
+        },
+        {
+            "name": "DAT20.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT20.ssf"
+        },
+        {
+            "name": "DAT200.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT200.ssf"
+        },
+        {
+            "name": "DAT201.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT201.ssf"
+        },
+        {
+            "name": "DAT202.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT202.ssf"
+        },
+        {
+            "name": "DAT203.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT203.ssf"
+        },
+        {
+            "name": "DAT204.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT204.ssf"
+        },
+        {
+            "name": "DAT205.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT205.ssf"
+        },
+        {
+            "name": "DAT206.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT206.ssf"
+        },
+        {
+            "name": "DAT207.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT207.ssf"
+        },
+        {
+            "name": "DAT208.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT208.ssf"
+        },
+        {
+            "name": "DAT209.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT209.ssf"
+        },
+        {
+            "name": "DAT21.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT21.ssf"
+        },
+        {
+            "name": "DAT210.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT210.ssf"
+        },
+        {
+            "name": "DAT211.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT211.ssf"
+        },
+        {
+            "name": "DAT212.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT212.ssf"
+        },
+        {
+            "name": "DAT213.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT213.ssf"
+        },
+        {
+            "name": "DAT214.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT214.ssf"
+        },
+        {
+            "name": "DAT215.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT215.ssf"
+        },
+        {
+            "name": "DAT216.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT216.ssf"
+        },
+        {
+            "name": "DAT217.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT217.ssf"
+        },
+        {
+            "name": "DAT218.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT218.ssf"
+        },
+        {
+            "name": "DAT219.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT219.ssf"
+        },
+        {
+            "name": "DAT22.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT22.ssf"
+        },
+        {
+            "name": "DAT220.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT220.ssf"
+        },
+        {
+            "name": "DAT221.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT221.ssf"
+        },
+        {
+            "name": "DAT222.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT222.ssf"
+        },
+        {
+            "name": "DAT223.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT223.ssf"
+        },
+        {
+            "name": "DAT224.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT224.ssf"
+        },
+        {
+            "name": "DAT225.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT225.ssf"
+        },
+        {
+            "name": "DAT226.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT226.ssf"
+        },
+        {
+            "name": "DAT227.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT227.ssf"
+        },
+        {
+            "name": "DAT228.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT228.ssf"
+        },
+        {
+            "name": "DAT229.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT229.ssf"
+        },
+        {
+            "name": "DAT23.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT23.ssf"
+        },
+        {
+            "name": "DAT230.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT230.ssf"
+        },
+        {
+            "name": "DAT232.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT232.ssf"
+        },
+        {
+            "name": "DAT233.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT233.ssf"
+        },
+        {
+            "name": "DAT234.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT234.ssf"
+        },
+        {
+            "name": "DAT235.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT235.ssf"
+        },
+        {
+            "name": "DAT236.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT236.ssf"
+        },
+        {
+            "name": "DAT239.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT239.ssf"
+        },
+        {
+            "name": "DAT24.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT24.ssf"
+        },
+        {
+            "name": "DAT240.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT240.ssf"
+        },
+        {
+            "name": "DAT241.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT241.ssf"
+        },
+        {
+            "name": "DAT242.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT242.ssf"
+        },
+        {
+            "name": "DAT243.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT243.ssf"
+        },
+        {
+            "name": "DAT244.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT244.ssf"
+        },
+        {
+            "name": "DAT245.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT245.ssf"
+        },
+        {
+            "name": "DAT246.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT246.ssf"
+        },
+        {
+            "name": "DAT247.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT247.ssf"
+        },
+        {
+            "name": "DAT248.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT248.ssf"
+        },
+        {
+            "name": "DAT249.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT249.ssf"
+        },
+        {
+            "name": "DAT25.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT25.ssf"
+        },
+        {
+            "name": "DAT250.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT250.ssf"
+        },
+        {
+            "name": "DAT251.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT251.ssf"
+        },
+        {
+            "name": "DAT252.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT252.ssf"
+        },
+        {
+            "name": "DAT253.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT253.ssf"
+        },
+        {
+            "name": "DAT254.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT254.ssf"
+        },
+        {
+            "name": "DAT255.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT255.ssf"
+        },
+        {
+            "name": "DAT256.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT256.ssf"
+        },
+        {
+            "name": "DAT257.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT257.ssf"
+        },
+        {
+            "name": "DAT258.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT258.ssf"
+        },
+        {
+            "name": "DAT259.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT259.ssf"
+        },
+        {
+            "name": "DAT26.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT26.ssf"
+        },
+        {
+            "name": "DAT260.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT260.ssf"
+        },
+        {
+            "name": "DAT261.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT261.ssf"
+        },
+        {
+            "name": "DAT262.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT262.ssf"
+        },
+        {
+            "name": "DAT263.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT263.ssf"
+        },
+        {
+            "name": "DAT264.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT264.ssf"
+        },
+        {
+            "name": "DAT266.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT266.ssf"
+        },
+        {
+            "name": "DAT267.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT267.ssf"
+        },
+        {
+            "name": "DAT268.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT268.ssf"
+        },
+        {
+            "name": "DAT269.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT269.ssf"
+        },
+        {
+            "name": "DAT27.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT27.ssf"
+        },
+        {
+            "name": "DAT270.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT270.ssf"
+        },
+        {
+            "name": "DAT271.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT271.ssf"
+        },
+        {
+            "name": "DAT272.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT272.ssf"
+        },
+        {
+            "name": "DAT273.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT273.ssf"
+        },
+        {
+            "name": "DAT274.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT274.ssf"
+        },
+        {
+            "name": "DAT275.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT275.ssf"
+        },
+        {
+            "name": "DAT276.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT276.ssf"
+        },
+        {
+            "name": "DAT277.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT277.ssf"
+        },
+        {
+            "name": "DAT278.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT278.ssf"
+        },
+        {
+            "name": "DAT279.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT279.ssf"
+        },
+        {
+            "name": "DAT28.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT28.ssf"
+        },
+        {
+            "name": "DAT280.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT280.ssf"
+        },
+        {
+            "name": "DAT281.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT281.ssf"
+        },
+        {
+            "name": "DAT282.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT282.ssf"
+        },
+        {
+            "name": "DAT283.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT283.ssf"
+        },
+        {
+            "name": "DAT284.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT284.ssf"
+        },
+        {
+            "name": "DAT285.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT285.ssf"
+        },
+        {
+            "name": "DAT286.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT286.ssf"
+        },
+        {
+            "name": "DAT287.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT287.ssf"
+        },
+        {
+            "name": "DAT288.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT288.ssf"
+        },
+        {
+            "name": "DAT289.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT289.ssf"
+        },
+        {
+            "name": "DAT29.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT29.ssf"
+        },
+        {
+            "name": "DAT290.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT290.ssf"
+        },
+        {
+            "name": "DAT291.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT291.ssf"
+        },
+        {
+            "name": "DAT292.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT292.ssf"
+        },
+        {
+            "name": "DAT293.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT293.ssf"
+        },
+        {
+            "name": "DAT294.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT294.ssf"
+        },
+        {
+            "name": "DAT295.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT295.ssf"
+        },
+        {
+            "name": "DAT296.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT296.ssf"
+        },
+        {
+            "name": "DAT297.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT297.ssf"
+        },
+        {
+            "name": "DAT298.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT298.ssf"
+        },
+        {
+            "name": "DAT299.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT299.ssf"
+        },
+        {
+            "name": "DAT3.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT3.ssf"
+        },
+        {
+            "name": "DAT30.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT30.ssf"
+        },
+        {
+            "name": "DAT300.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT300.ssf"
+        },
+        {
+            "name": "DAT301.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT301.ssf"
+        },
+        {
+            "name": "DAT302.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT302.ssf"
+        },
+        {
+            "name": "DAT303.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT303.ssf"
+        },
+        {
+            "name": "DAT304.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT304.ssf"
+        },
+        {
+            "name": "DAT305.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT305.ssf"
+        },
+        {
+            "name": "DAT306.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT306.ssf"
+        },
+        {
+            "name": "DAT307.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT307.ssf"
+        },
+        {
+            "name": "DAT308.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT308.ssf"
+        },
+        {
+            "name": "DAT309.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT309.ssf"
+        },
+        {
+            "name": "DAT31.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT31.ssf"
+        },
+        {
+            "name": "DAT310.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT310.ssf"
+        },
+        {
+            "name": "DAT311.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT311.ssf"
+        },
+        {
+            "name": "DAT312.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT312.ssf"
+        },
+        {
+            "name": "DAT313.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT313.ssf"
+        },
+        {
+            "name": "DAT314.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT314.ssf"
+        },
+        {
+            "name": "DAT315.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT315.ssf"
+        },
+        {
+            "name": "DAT316.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT316.ssf"
+        },
+        {
+            "name": "DAT317.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT317.ssf"
+        },
+        {
+            "name": "DAT318.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT318.ssf"
+        },
+        {
+            "name": "DAT319.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT319.ssf"
+        },
+        {
+            "name": "DAT32.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT32.ssf"
+        },
+        {
+            "name": "DAT320.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT320.ssf"
+        },
+        {
+            "name": "DAT321.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT321.ssf"
+        },
+        {
+            "name": "DAT322.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT322.ssf"
+        },
+        {
+            "name": "DAT323.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT323.ssf"
+        },
+        {
+            "name": "DAT324.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT324.ssf"
+        },
+        {
+            "name": "DAT325.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT325.ssf"
+        },
+        {
+            "name": "DAT326.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT326.ssf"
+        },
+        {
+            "name": "DAT327.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT327.ssf"
+        },
+        {
+            "name": "DAT328.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT328.ssf"
+        },
+        {
+            "name": "DAT329.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT329.ssf"
+        },
+        {
+            "name": "DAT33.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT33.ssf"
+        },
+        {
+            "name": "DAT330.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT330.ssf"
+        },
+        {
+            "name": "DAT331.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT331.ssf"
+        },
+        {
+            "name": "DAT332.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT332.ssf"
+        },
+        {
+            "name": "DAT333.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT333.ssf"
+        },
+        {
+            "name": "DAT34.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT34.ssf"
+        },
+        {
+            "name": "DAT35.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT35.ssf"
+        },
+        {
+            "name": "DAT36.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT36.ssf"
+        },
+        {
+            "name": "DAT37.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT37.ssf"
+        },
+        {
+            "name": "DAT38.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT38.ssf"
+        },
+        {
+            "name": "DAT39.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT39.ssf"
+        },
+        {
+            "name": "DAT4.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT4.ssf"
+        },
+        {
+            "name": "DAT40.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT40.ssf"
+        },
+        {
+            "name": "DAT41.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT41.ssf"
+        },
+        {
+            "name": "DAT42.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT42.ssf"
+        },
+        {
+            "name": "DAT43.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT43.ssf"
+        },
+        {
+            "name": "DAT44.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT44.ssf"
+        },
+        {
+            "name": "DAT45.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT45.ssf"
+        },
+        {
+            "name": "DAT46.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT46.ssf"
+        },
+        {
+            "name": "DAT47.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT47.ssf"
+        },
+        {
+            "name": "DAT48.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT48.ssf"
+        },
+        {
+            "name": "DAT49.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT49.ssf"
+        },
+        {
+            "name": "DAT5.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT5.ssf"
+        },
+        {
+            "name": "DAT50.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT50.ssf"
+        },
+        {
+            "name": "DAT51.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT51.ssf"
+        },
+        {
+            "name": "DAT52.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT52.ssf"
+        },
+        {
+            "name": "DAT53.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT53.ssf"
+        },
+        {
+            "name": "DAT54.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT54.ssf"
+        },
+        {
+            "name": "DAT55.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT55.ssf"
+        },
+        {
+            "name": "DAT56.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT56.ssf"
+        },
+        {
+            "name": "DAT57.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT57.ssf"
+        },
+        {
+            "name": "DAT58.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT58.ssf"
+        },
+        {
+            "name": "DAT59.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT59.ssf"
+        },
+        {
+            "name": "DAT6.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT6.ssf"
+        },
+        {
+            "name": "DAT60.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT60.ssf"
+        },
+        {
+            "name": "DAT61.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT61.ssf"
+        },
+        {
+            "name": "DAT62.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT62.ssf"
+        },
+        {
+            "name": "DAT63.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT63.ssf"
+        },
+        {
+            "name": "DAT64.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT64.ssf"
+        },
+        {
+            "name": "DAT65.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT65.ssf"
+        },
+        {
+            "name": "DAT66.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT66.ssf"
+        },
+        {
+            "name": "DAT67.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT67.ssf"
+        },
+        {
+            "name": "DAT68.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT68.ssf"
+        },
+        {
+            "name": "DAT69.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT69.ssf"
+        },
+        {
+            "name": "DAT7.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT7.ssf"
+        },
+        {
+            "name": "DAT70.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT70.ssf"
+        },
+        {
+            "name": "DAT71.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT71.ssf"
+        },
+        {
+            "name": "DAT72.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT72.ssf"
+        },
+        {
+            "name": "DAT73.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT73.ssf"
+        },
+        {
+            "name": "DAT74.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT74.ssf"
+        },
+        {
+            "name": "DAT75.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT75.ssf"
+        },
+        {
+            "name": "DAT76.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT76.ssf"
+        },
+        {
+            "name": "DAT77.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT77.ssf"
+        },
+        {
+            "name": "DAT78.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT78.ssf"
+        },
+        {
+            "name": "DAT79.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT79.ssf"
+        },
+        {
+            "name": "DAT8.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT8.ssf"
+        },
+        {
+            "name": "DAT80.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT80.ssf"
+        },
+        {
+            "name": "DAT81.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT81.ssf"
+        },
+        {
+            "name": "DAT82.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT82.ssf"
+        },
+        {
+            "name": "DAT83.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT83.ssf"
+        },
+        {
+            "name": "DAT84.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT84.ssf"
+        },
+        {
+            "name": "DAT85.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT85.ssf"
+        },
+        {
+            "name": "DAT86.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT86.ssf"
+        },
+        {
+            "name": "DAT87.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT87.ssf"
+        },
+        {
+            "name": "DAT88.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT88.ssf"
+        },
+        {
+            "name": "DAT89.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT89.ssf"
+        },
+        {
+            "name": "DAT9.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT9.ssf"
+        },
+        {
+            "name": "DAT90.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT90.ssf"
+        },
+        {
+            "name": "DAT91.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT91.ssf"
+        },
+        {
+            "name": "DAT92.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT92.ssf"
+        },
+        {
+            "name": "DAT93.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT93.ssf"
+        },
+        {
+            "name": "DAT94.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT94.ssf"
+        },
+        {
+            "name": "DAT95.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT95.ssf"
+        },
+        {
+            "name": "DAT96.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT96.ssf"
+        },
+        {
+            "name": "DAT97.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT97.ssf"
+        },
+        {
+            "name": "DAT98.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT98.ssf"
+        },
+        {
+            "name": "DAT99.ssf",
+            "type": "file",
+            "extension": ".ssf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/data/DAT99.ssf"
+        },
+        {
+            "name": "flash_detect_min.js",
+            "type": "file",
+            "extension": ".js",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/flash_detect_min.js"
+        },
+        {
+            "name": "icon.ico",
+            "type": "file",
+            "extension": ".ico",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/icons/icon.ico"
+        },
+        {
+            "name": "SSF2128.png",
+            "type": "file",
+            "extension": ".png",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/icons/SSF2128.png"
+        },
+        {
+            "name": "SSF2512.png",
+            "type": "file",
+            "extension": ".png",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/icons/SSF2512.png"
+        },
+        {
+            "name": "index.htm",
+            "type": "file",
+            "extension": ".htm",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/index.htm"
+        },
+        {
+            "name": "Instructions.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Instructions.txt"
+        },
+        {
+            "name": "launch.js",
+            "type": "file",
+            "extension": ".js",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/launch.js"
+        },
+        {
+            "name": "application.xml",
+            "type": "file",
+            "extension": ".xml",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/META-INF/AIR/application.xml"
+        },
+        {
+            "name": "catalog.xml",
+            "type": "file",
+            "extension": ".xml",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/META-INF/AIR/extensions/com.iam2bam.ane.nativejoystick/catalog.xml"
+        },
+        {
+            "name": "library.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/META-INF/AIR/extensions/com.iam2bam.ane.nativejoystick/library.swf"
+        },
+        {
+            "name": "extension.xml",
+            "type": "file",
+            "extension": ".xml",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/META-INF/AIR/extensions/com.iam2bam.ane.nativejoystick/META-INF/ANE/extension.xml"
+        },
+        {
+            "name": "library.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/META-INF/AIR/extensions/com.iam2bam.ane.nativejoystick/META-INF/ANE/Windows-x86-64/library.swf"
+        },
+        {
+            "name": "NativeJoystickDLL.dll",
+            "type": "file",
+            "extension": ".dll",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/META-INF/AIR/extensions/com.iam2bam.ane.nativejoystick/META-INF/ANE/Windows-x86-64/NativeJoystickDLL.dll"
+        },
+        {
+            "name": "hash",
+            "type": "file",
+            "extension": "",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/META-INF/AIR/hash"
+        },
+        {
+            "name": "signatures.xml",
+            "type": "file",
+            "extension": ".xml",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/META-INF/signatures.xml"
+        },
+        {
+            "name": "mimetype",
+            "type": "file",
+            "extension": "",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/mimetype"
+        },
+        {
+            "name": "SSF2.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/SSF2.exe"
+        },
+        {
+            "name": "SSF2.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/SSF2.swf"
+        },
+        {
+            "name": "SSF2Portable.swf",
+            "type": "file",
+            "extension": ".swf",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/SSF2Portable.swf"
+        },
+        {
+            "name": "swfobject.js",
+            "type": "file",
+            "extension": ".js",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/swfobject.js"
+        },
+        {
+            "name": "SUPERFIGHTERS.exe",
+            "type": "file",
+            "extension": ".exe",
+            "path": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SUPERFIGHTERS.exe"
+        }
+    ]
+}

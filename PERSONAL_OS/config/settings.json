@@ -1,10 +1,16 @@
 {
     "resources": {
-        "research_folder": "C:/Users/TU_USUARIO/Documents/Research",
-        "programming_folder": "C:/Users/TU_USUARIO/Documents/Programming",
-        "projects_folder": "C:/Users/TU_USUARIO/Documents/Projects",
-        "documents_folder": "C:/Users/TU_USUARIO/Documents"
+        "desktop": "C:/Users/Usuario/Desktop",
+        "documents": "C:/Users/Usuario/Documents",
+        "downloads": "C:/Users/Usuario/Downloads",
+        "pictures": "C:/Users/Usuario/Pictures",
+        "videos": "C:/Users/Usuario/Videos",
+        "music": "C:/Users/Usuario/Music",
+
+        "after_university": "C:/Users/Usuario/Desktop/AFTER UNIVERSITY",
+        "music_library": "C:/Users/Usuario/Music/Music"
     },
+
     "applications": {
         "vscode": "code",
         "obsidian": ""

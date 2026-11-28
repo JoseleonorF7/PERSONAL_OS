@@ -48,6 +48,15 @@
                 "open visual studio code",
                 "abrir visual studio code"
             ]
+        },
+        "scan_paths": {
+            "action": "run_tool",
+            "target": "path_manager",
+            "aliases": [
+                "scan paths",
+                "escanear rutas",
+                "extraer rutas"
+            ]
         }
     }
 }

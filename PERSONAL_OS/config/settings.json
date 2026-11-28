@@ -11,8 +11,16 @@
         "music_library": "C:/Users/Usuario/Music/Music"
     },
 
-    "applications": {
+       "applications": {
         "vscode": "code",
-        "obsidian": ""
+        "obsidian": "",
+        "chrome": "C:/Program Files/Google/Chrome/Application/chrome.exe"
+    },"projects": {
+        "personal os": "C:/Users/Usuario/Desktop/PERSONAL_OS"
+    },
+    "processes": {
+        "chrome": "chrome.exe",
+        "obsidian": "Obsidian.exe",
+        "vscode": "Code.exe"
     }
 }

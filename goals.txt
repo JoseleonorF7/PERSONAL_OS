@@ -1,0 +1,43 @@
+Hoja de ruta: siguientes niveles
+Nivel 1 — Comandos inteligentes
+Base actual
+
+Reconocimiento de voz y ejecución de comandos.
+
+Nivel 2 — Ampliar capacidades
+Siguiente paso
+
+- Abrir aplicaciones.
+- Abrir archivos y carpetas.
+- Abrir proyectos específicos.
+- Ejecutar programas y scripts.
+- Controlar procesos.
+- Ejecutar secuencias de acciones.
+  
+  Nivel 3 — Interpretación inteligente
+Que puedas decir diferentes frases para conseguir el mismo resultado.
+
+Ejemplo:
+- «Abre mi proyecto de programación».
+- «Vamos a trabajar en programación».
+- «Abre mi entorno de desarrollo».
+Todas pueden activar la misma acción.
+
+Nivel 4 — Memoria y contexto
+- Recordar proyectos recientes.
+- Mantener contexto de tareas.
+- Guardar preferencias.
+- Registrar historial de acciones.
+  
+  Nivel 5 — Automatización avanzada
+- Encadenar múltiples acciones.
+- Automatizar tareas repetitivas.
+- Ejecutar procesos programados.
+- Detectar eventos del sistema.
+  
+  Nivel 6 — Interfaz de control
+- Panel de control.
+- Estado del sistema.
+- Historial de comandos.
+- Activar y desactivar módulos.
+- Configuración centralizada.

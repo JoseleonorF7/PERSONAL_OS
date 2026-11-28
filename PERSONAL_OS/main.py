@@ -1,23 +1,12 @@
 import json
 import sys
-import logging
 from pathlib import Path
 from automation.launcher import Launcher
-from database.database import Database
 from tools.file_finder import FileFinder
 from voice.voice_listener import interpret_instruction
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = BASE_DIR / "config"
-LOG_DIR = BASE_DIR / "logs"
-LOG_DIR.mkdir(exist_ok=True)
-
-logging.basicConfig(
-    filename=LOG_DIR / "personal_os.log",
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    encoding="utf-8",
-)
 
 
 def load_json(path):
@@ -43,10 +32,6 @@ def run_tool(target):
 
 
 def run_command(command_id):
-    database = Database()
-    action = "unknown"
-    target = ""
-
     try:
         settings = load_json(CONFIG_DIR / "settings.json")
         catalog = load_json(CONFIG_DIR / "commands.json")
@@ -68,30 +53,26 @@ def run_command(command_id):
         else:
             raise ValueError(f"Acción no soportada: {action}")
 
-        logging.info("Comando '%s' ejecutado: %s", command_id, result)
-        database.register_activity(command_id, action, target, "success", result)
         print(result)
+        return result
 
     except Exception as error:
-        logging.error("Error en '%s': %s", command_id, error)
-        database.register_activity(command_id, action, target, "error", str(error))
-        print(f"Error: {error}")
+        msg = f"Error: {error}"
+        print(msg)
+        return msg
 
 
 def run_natural_phrase(phrase):
-    database = Database()
     parsed = interpret_instruction(phrase)
 
     if not parsed:
         msg = f"No se entendió la instrucción: '{phrase}'"
-        logging.warning(msg)
-        database.register_activity(phrase, "voice_interpret", "", "error", msg)
         print(msg)
-        return
+        return False
 
     if parsed["intent"] == "command":
         run_command(parsed["command_id"])
-        return
+        return True
 
     finder = FileFinder()
     matches = finder.find(
@@ -102,11 +83,8 @@ def run_natural_phrase(phrase):
     )
 
     if not matches:
-        msg = f"No se encontraron coincidencias para '{parsed['query']}'"
-        logging.info(msg)
-        database.register_activity(phrase, "find_path", parsed["query"], "error", msg)
-        print(msg)
-        return
+        print(f"No se encontraron coincidencias para '{parsed['query']}'")
+        return False
 
     if parsed["open_best"]:
         best = matches[0]
@@ -114,56 +92,29 @@ def run_natural_phrase(phrase):
         launcher = Launcher(settings)
         try:
             result = launcher.open_path(best["path"])
-            logging.info("Voz '%s' -> %s", phrase, result)
-            database.register_activity(phrase, "open_path", best["path"], "success", result)
             print(result)
+            return True
         except Exception as error:
-            logging.error("Error abriendo '%s': %s", best["path"], error)
-            database.register_activity(phrase, "open_path", best["path"], "error", str(error))
             print(f"Error: {error}")
-    else:
-        print(f"Resultados para '{parsed['query']}':")
-        for idx, item in enumerate(matches, 1):
-            print(f"  {idx}. [{item['type']}] {item['path']} (score: {item['score']})")
-        database.register_activity(phrase, "find_path", parsed["query"], "success", f"{len(matches)} coincidencias")
+            return False
 
-
-def start_voice_mode():
-    from voice.speech_recognition import SpeechRecognizer
-
-    recognizer = SpeechRecognizer()
-    print("Modo voz activo. Di una orden (Ctrl+C para salir).")
-
-    while True:
-        try:
-            input("\nPresiona ENTER para hablar...")
-            text = recognizer.listen_once()
-            if not text:
-                print("No se detectó voz clara.")
-                continue
-
-            print(f"Escuchado: \"{text}\"")
-            run_natural_phrase(text)
-        except KeyboardInterrupt:
-            print("\nModo voz finalizado.")
-            break
+    print(f"Resultados para '{parsed['query']}':")
+    for idx, item in enumerate(matches, 1):
+        print(f"  {idx}. [{item['type']}] {item['path']} (score: {item['score']})")
+    return True
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Uso:")
-        print("  python main.py <command_id>          -> Ejecuta un comando directo")
-        print("  python main.py speak \"<frase>\"       -> Prueba una frase sin micrófono")
-        print("  python main.py listen                -> Activa control por voz con Whisper")
+        print("  python main.py <command_id>")
+        print("  python main.py speak \"<frase>\"")
         sys.exit(1)
 
-    arg = sys.argv[1]
-    if arg == "listen":
-        start_voice_mode()
-    elif arg == "speak":
+    if sys.argv[1] == "speak":
         if len(sys.argv) < 3:
-            print("Ejemplo: python main.py speak \"Abre el PDF de arquitectura\"")
+            print("Ejemplo: python main.py speak \"Abrir investigación\"")
             sys.exit(1)
         run_natural_phrase(" ".join(sys.argv[2:]))
     else:
-        run_command(arg)
+        run_command(sys.argv[1])

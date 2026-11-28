@@ -39,3 +39,33 @@
 2026-11-28 11:55:19,709 - INFO - Processing audio with duration 00:08.000
 2026-11-28 11:55:19,741 - INFO - VAD filter removed 00:05.120 of audio
 2026-11-28 11:55:31,103 - INFO - Voz 'Abre la carpeta de música' -> Carpeta abierta: C:\Users\Usuario\Music
+2026-11-28 12:04:41,527 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-base/revision/main "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,658 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-base/tree/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,808 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-11-28 12:04:41,809 - WARNING - Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-28 12:04:41,840 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/config.json?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Fconfig.json=&etag=%22867cf1a0fece1394e01d55e287ba2f09a577c046%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,876 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/config.json?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Fconfig.json=&etag=%22867cf1a0fece1394e01d55e287ba2f09a577c046%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,880 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/tokenizer.json "HTTP/1.1 307 Temporary Redirect"
+2026-11-28 12:04:41,912 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/tokenizer.json?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Ftokenizer.json=&etag=%227818adb6de9fa3064d3ff81226fdd675be1f6344%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,916 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/vocabulary.txt "HTTP/1.1 307 Temporary Redirect"
+2026-11-28 12:04:41,949 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/vocabulary.txt?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Fvocabulary.txt=&etag=%22c9074644d9d1205686f16d411564729461324b75%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,958 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/tokenizer.json?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Ftokenizer.json=&etag=%227818adb6de9fa3064d3ff81226fdd675be1f6344%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,992 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/vocabulary.txt?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Fvocabulary.txt=&etag=%22c9074644d9d1205686f16d411564729461324b75%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:42,125 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-base/xet-read-token/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66 "HTTP/1.1 200 OK"
+2026-11-28 12:04:58,342 - INFO - Processing audio with duration 00:06.000
+2026-11-28 12:04:58,653 - INFO - VAD filter removed 00:03.088 of audio
+2026-11-28 12:05:02,049 - INFO - Voz 'Abre la carpeta de música.' -> Carpeta abierta: C:\Users\Usuario\Music
+2026-11-28 12:05:15,452 - INFO - Processing audio with duration 00:06.000
+2026-11-28 12:05:15,471 - INFO - VAD filter removed 00:03.024 of audio
+2026-11-28 12:05:19,069 - WARNING - No se entendió la instrucción: 'Abriu la carpeta a vídeos.'
+2026-11-28 12:05:33,310 - INFO - Processing audio with duration 00:06.000
+2026-11-28 12:05:33,334 - INFO - VAD filter removed 00:03.056 of audio
+2026-11-28 12:05:36,614 - INFO - Voz 'abre la carpeta de videos.' -> Carpeta abierta: C:\Users\Usuario\Videos
+2026-11-28 12:05:54,491 - INFO - Processing audio with duration 00:06.000
+2026-11-28 12:05:54,515 - INFO - VAD filter removed 00:02.544 of audio
+2026-11-28 12:05:57,432 - INFO - Voz 'abre la carpeta de After University.' -> Carpeta abierta: C:\Users\Usuario\Desktop\AFTER UNIVERSITY
+
+=== Inicio PERSONAL_OS: 2026-11-28 12:47:10 ===
+✅ PERSONAL_OS activo en segundo plano.
+🎙️ Escuchado: "abrir carpeta de música."
+Carpeta abierta: C:\Users\Usuario\Music

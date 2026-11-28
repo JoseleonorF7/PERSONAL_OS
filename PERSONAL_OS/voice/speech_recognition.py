@@ -1,22 +1,29 @@
 import re
 import time
+from collections import deque
 import numpy as np
 import sounddevice as sd
 from faster_whisper import WhisperModel
 
 # ------------------------------------------------------------
-# CONFIGURACIÓN (ajusta aquí si tienes GPU NVIDIA o prefieres CPU)
+# CONFIGURACIÓN OPTIMIZADA PARA RYZEN 5 3500U (CPU + BAJO CALOR)
 # ------------------------------------------------------------
 LANGUAGE = "es"
-MODEL_SIZE = "small"          # "base" o "small" para respuesta rápida; "medium"/"large-v3" si tienes GPU
-DEVICE = "auto"               # "auto", "cuda" o "cpu"
-COMPUTE_TYPE = "auto"         # "auto", "float16" (GPU) o "int8" (CPU)
+MODEL_SIZE = "base"           # Usa "tiny" si quieres aún menos consumo/temperatura
+DEVICE = "cpu"
+COMPUTE_TYPE = "int8"
+CPU_THREADS = 2
 
 SAMPLE_RATE = 16000
-MAX_SECONDS = 8.0
-SILENCE_THRESHOLD = 0.012     # Sube si hay mucho ruido ambiente; baja si hablas suave
-SILENCE_DURATION = 1.2        # Segundos de silencio para cortar automáticamente
-MIN_AUDIO_RMS = 0.008         # Ignora audios que sean solo ruido de fondo
+MAX_SECONDS = 6.0
+SILENCE_THRESHOLD = 0.015     # Sube a 0.020 si hay ruido ambiente que active el micro solo
+SILENCE_DURATION = 0.9
+MIN_AUDIO_RMS = 0.008
+
+INITIAL_PROMPT = (
+    "Comandos de voz en español: abre documentos, abrir investigacion, "
+    "abre obsidian, abre visual studio code, busca el archivo, abre el pdf, abre la carpeta."
+)
 
 HALLUCINATION_PATTERNS = [
     r"\[.*?\]",
@@ -35,7 +42,6 @@ def limpiar_transcripcion(texto: str) -> str:
     for pattern in HALLUCINATION_PATTERNS:
         texto = re.sub(pattern, "", texto, flags=re.IGNORECASE)
 
-    # Elimina signos sueltos o símbolos raros manteniendo letras, números y espacios
     texto = re.sub(r"[¿?¡!@#$%^&*~_=+|<>\"'`´]+", " ", texto)
     return " ".join(texto.split()).strip()
 
@@ -47,25 +53,20 @@ class SpeechRecognizer:
         device: str = DEVICE,
         compute_type: str = COMPUTE_TYPE,
         language: str = LANGUAGE,
+        cpu_threads: int = CPU_THREADS,
     ):
         self.language = language
-        self.model = self._load_model(model_size, device, compute_type)
+        self.model = WhisperModel(
+            model_size,
+            device=device,
+            compute_type=compute_type,
+            cpu_threads=cpu_threads,
+            num_workers=1,
+        )
 
-    def _load_model(self, model_size: str, device: str, compute_type: str) -> WhisperModel:
-        if device == "auto":
-            try:
-                return WhisperModel(model_size, device="cuda", compute_type="float16")
-            except Exception:
-                return WhisperModel(model_size, device="cpu", compute_type="int8")
-
-        resolved_compute = compute_type
-        if compute_type == "auto":
-            resolved_compute = "float16" if device == "cuda" else "int8"
-
-        return WhisperModel(model_size, device=device, compute_type=resolved_compute)
-
-    def record_audio(
+    def _record(
         self,
+        wait_indefinitely: bool,
         max_seconds: float = MAX_SECONDS,
         silence_threshold: float = SILENCE_THRESHOLD,
         silence_duration: float = SILENCE_DURATION,
@@ -75,38 +76,57 @@ class SpeechRecognizer:
         max_chunks = int(max_seconds / chunk_duration)
         silence_chunks_limit = int(silence_duration / chunk_duration)
 
+        # Guarda 0.4s previos para no cortar la primera sílaba al empezar a hablar
+        pre_buffer = deque(maxlen=4)
         frames = []
         speech_started = False
+        consecutive_speech = 0
+        last_speech_idx = 0
         silent_chunks = 0
+        wait_start = time.monotonic()
 
-        print("🎤 Escuchando... habla ahora.")
         with sd.InputStream(
             samplerate=SAMPLE_RATE,
             channels=1,
             dtype="float32",
             blocksize=chunk_samples,
         ) as stream:
-            start_time = time.monotonic()
-            for _ in range(max_chunks):
+            while True:
                 data, _ = stream.read(chunk_samples)
                 chunk = data[:, 0].copy()
-                frames.append(chunk)
-
                 rms = float(np.sqrt(np.mean(np.square(chunk))))
+
+                if not speech_started:
+                    pre_buffer.append(chunk)
+                    if rms >= silence_threshold:
+                        consecutive_speech += 1
+                        # Exige 0.2s seguidos de voz para ignorar clics o golpes cortos
+                        if consecutive_speech >= 2:
+                            speech_started = True
+                            frames.extend(pre_buffer)
+                            last_speech_idx = len(frames) - 1
+                            silent_chunks = 0
+                    else:
+                        consecutive_speech = 0
+
+                    if not wait_indefinitely and (time.monotonic() - wait_start) > max_seconds:
+                        return np.array([], dtype=np.float32)
+                    continue
+
+                frames.append(chunk)
                 if rms >= silence_threshold:
-                    speech_started = True
+                    last_speech_idx = len(frames) - 1
                     silent_chunks = 0
-                elif speech_started:
+                else:
                     silent_chunks += 1
                     if silent_chunks >= silence_chunks_limit:
                         break
-                elif (time.monotonic() - start_time) > max_seconds:
+
+                if len(frames) >= max_chunks:
                     break
 
-        if not frames:
-            return np.array([], dtype=np.float32)
-
-        audio = np.concatenate(frames).astype(np.float32)
+        end_idx = min(len(frames), last_speech_idx + 3)
+        audio = np.concatenate(frames[:end_idx]).astype(np.float32)
         return np.clip(audio, -1.0, 1.0)
 
     def transcribe_audio(self, audio: np.ndarray) -> str:
@@ -120,14 +140,16 @@ class SpeechRecognizer:
         segments, _ = self.model.transcribe(
             audio,
             language=self.language,
-            beam_size=5,
+            beam_size=1,
+            best_of=1,
             vad_filter=True,
-            vad_parameters={"min_silence_duration_ms": 500},
+            vad_parameters={"min_silence_duration_ms": 400},
             condition_on_previous_text=False,
             no_speech_threshold=0.6,
             log_prob_threshold=-1.0,
             compression_ratio_threshold=2.2,
             temperature=0.0,
+            initial_prompt=INITIAL_PROMPT,
         )
 
         partes = []
@@ -143,11 +165,11 @@ class SpeechRecognizer:
         return " ".join(partes).strip()
 
     def listen_once(self) -> str:
-        audio = self.record_audio()
+        print("🎤 Escuchando... habla ahora.")
+        audio = self._record(wait_indefinitely=False)
         return self.transcribe_audio(audio)
 
-
-if __name__ == "__main__":
-    recognizer = SpeechRecognizer()
-    text = recognizer.listen_once()
-    print(f"Transcripción limpia: '{text}'")
+    def wait_and_listen(self) -> str:
+        """Espera pasiva para segundo plano: no usa Whisper hasta detectar voz real."""
+        audio = self._record(wait_indefinitely=True)
+        return self.transcribe_audio(audio)

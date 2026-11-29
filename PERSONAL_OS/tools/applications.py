@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -9,6 +10,7 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 class ApplicationTool:
     def __init__(self, settings: dict):
         self.applications = settings.get("applications", {})
+        self.scripts = settings.get("scripts", {})
 
     def open_app(self, target: str) -> str:
         executable = self.applications.get(target)
@@ -31,14 +33,19 @@ class ApplicationTool:
         )
         return f"Aplicación iniciada: {target}"
 
-    def run_script(self, script_path: str) -> str:
-        script = Path(script_path).expanduser()
+    def run_script(self, target: str) -> str:
+        raw_path = self.scripts.get(target, target)
+        if not raw_path:
+            raise ValueError(f"No existe un script configurado: {target}")
+
+        script = Path(raw_path).expanduser()
         if not script.is_file():
             raise FileNotFoundError(f"No se encontró el script: {script}")
 
         ext = script.suffix.lower()
         if ext == ".py":
-            subprocess.Popen(["python", str(script)], cwd=str(script.parent))
+            python_exe = sys.executable.replace("pythonw.exe", "python.exe")
+            subprocess.Popen([python_exe, str(script)], cwd=str(script.parent))
         elif ext in {".bat", ".cmd"}:
             subprocess.Popen([str(script)], shell=True, cwd=str(script.parent))
         elif ext == ".ps1":

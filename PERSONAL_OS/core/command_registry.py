@@ -21,7 +21,7 @@ def build_default_registry(settings: dict) -> CommandRegistry:
 
     apps = ApplicationTool(settings)
     folders = FolderTool(settings)
-    files = FileTool()
+    files = FileTool(settings)
     projects = ProjectTool(settings)
     processes = ProcessTool(settings)
 
@@ -39,6 +39,11 @@ def build_default_registry(settings: dict) -> CommandRegistry:
             manager.export_csv()
             return f"Rutas extraídas: {len(results)} desde {folder}"
         raise ValueError(f"Herramienta no registrada: {target}")
+
+    def handle_open_file(step: dict) -> str:
+        if "target" in step:
+            return files.open_configured_file(step["target"])
+        return files.open_by_query(step["query"], step.get("extension"))
 
     def handle_find_file(step: dict) -> str:
         query = step.get("query", "")
@@ -58,7 +63,7 @@ def build_default_registry(settings: dict) -> CommandRegistry:
     registry.register("run_script", lambda s: apps.run_script(s["target"]))
     registry.register("open_resource", lambda s: folders.open_resource(s["target"]))
     registry.register("open_folder", lambda s: folders.open_by_query(s["query"]))
-    registry.register("open_file", lambda s: files.open_by_query(s["query"], s.get("extension")))
+    registry.register("open_file", handle_open_file)
     registry.register("find_file", handle_find_file)
     registry.register("open_project", lambda s: projects.open_project(s["query"]))
     registry.register("close_process", lambda s: processes.close_process(s["target"]))

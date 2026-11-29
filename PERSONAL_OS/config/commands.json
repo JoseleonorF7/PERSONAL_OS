@@ -4,93 +4,168 @@
             "action": "open_resource",
             "target": "desktop",
             "aliases": [
-                "open desktop",
-                "abrir escritorio"
+                "abrir escritorio",
+                "open desktop"
             ]
         },
         "open_documents": {
             "action": "open_resource",
             "target": "documents",
             "aliases": [
-                "open documents",
-                "abrir documentos"
+                "abrir documentos",
+                "open documents"
             ]
         },
         "open_downloads": {
             "action": "open_resource",
             "target": "downloads",
             "aliases": [
-                "open downloads",
-                "abrir descargas"
+                "abrir descargas",
+                "open downloads"
             ]
         },
         "open_pictures": {
             "action": "open_resource",
             "target": "pictures",
             "aliases": [
-                "open pictures",
                 "abrir imagenes",
-                "abrir imágenes"
+                "abrir fotos",
+                "open pictures"
             ]
         },
         "open_videos": {
             "action": "open_resource",
             "target": "videos",
             "aliases": [
-                "open videos",
-                "abrir videos"
+                "abrir videos",
+                "open videos"
             ]
         },
         "open_music": {
             "action": "open_resource",
             "target": "music",
             "aliases": [
-                "open music",
                 "abrir musica",
-                "abrir música"
+                "open music"
             ]
         },
         "open_after_university": {
             "action": "open_resource",
             "target": "after_university",
             "aliases": [
-                "open after university",
-                "abrir after university"
+                "abrir after university",
+                "after university"
             ]
         },
         "open_music_library": {
             "action": "open_resource",
             "target": "music_library",
             "aliases": [
-                "open music library",
-                "abrir music library",
-                "abrir carpeta music"
-            ]
-        },
-        "open_obsidian": {
-            "action": "open_app",
-            "target": "obsidian",
-            "aliases": [
-                "open obsidian",
-                "abrir obsidian"
+                "abrir biblioteca de musica",
+                "abrir musica library"
             ]
         },
         "open_vscode": {
             "action": "open_app",
             "target": "vscode",
             "aliases": [
-                "open vs code",
-                "open visual studio code",
-                "abrir visual studio code"
+                "abrir visual studio code",
+                "abrir vs code",
+                "open vs code"
+            ]
+        },
+        "open_obsidian": {
+            "action": "open_app",
+            "target": "obsidian",
+            "aliases": [
+                "abrir obsidian",
+                "open obsidian"
+            ]
+        },
+        "open_chrome": {
+            "action": "open_app",
+            "target": "chrome",
+            "aliases": [
+                "abrir chrome",
+                "abrir google chrome",
+                "open chrome"
+            ]
+        },
+        "open_notas": {
+            "action": "open_file",
+            "target": "notas_txt",
+            "aliases": [
+                "abrir notas",
+                "abre mis notas"
+            ]
+        },
+        "open_horario": {
+            "action": "open_file",
+            "target": "horario_pdf",
+            "aliases": [
+                "abrir horario",
+                "abre mi horario"
+            ]
+        },
+        "open_personal_os": {
+            "action": "open_project",
+            "query": "personal os",
+            "aliases": [
+                "abrir personal os",
+                "abrir proyecto personal os"
+            ]
+        },
+        "run_extraer_rutas": {
+            "action": "run_script",
+            "target": "extraer_rutas",
+            "aliases": [
+                "ejecutar extractor de rutas",
+                "lanzar extractor"
+            ]
+        },
+        "close_chrome": {
+            "action": "close_process",
+            "target": "chrome",
+            "aliases": [
+                "cierra chrome",
+                "cerrar chrome"
+            ]
+        },
+        "close_obsidian": {
+            "action": "close_process",
+            "target": "obsidian",
+            "aliases": [
+                "cierra obsidian",
+                "cerrar obsidian"
+            ]
+        },
+        "close_vscode": {
+            "action": "close_process",
+            "target": "vscode",
+            "aliases": [
+                "cierra visual studio code",
+                "cerrar visual studio code",
+                "cierra vs code"
+            ]
+        },
+        "work_mode": {
+            "action": "sequence",
+            "steps": [
+                "open_personal_os",
+                "open_after_university"
+            ],
+            "aliases": [
+                "modo trabajo",
+                "iniciar entorno de trabajo"
             ]
         },
         "scan_paths": {
             "action": "run_tool",
             "target": "path_manager",
             "aliases": [
-                "scan paths",
                 "escanear rutas",
-                "extraer rutas"
+                "extraer rutas",
+                "scan paths"
             ]
         }
     }

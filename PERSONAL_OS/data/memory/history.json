@@ -1,0 +1,100 @@
+{
+    "events": [
+        {
+            "timestamp": "2026-11-29T19:03:29",
+            "input": "abre Personal OS",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-11-29T19:06:54",
+            "input": "abre Chrome",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:07:30",
+            "input": "cierra la última aplicación",
+            "intent": "close_process",
+            "target": "chrome",
+            "success": true,
+            "message": "Proceso cerrado: chrome.exe"
+        },
+        {
+            "timestamp": "2026-11-29T19:09:27",
+            "input": "abre mi navegador",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:09:47",
+            "input": "abre documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-11-29T19:10:00",
+            "input": "abre su carpeta",
+            "intent": "open_folder",
+            "target": "C:/Users/Usuario/Desktop/PERSONAL_OS",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-11-29T19:10:16",
+            "input": "abre certificado grado",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-11-29T19:10:32",
+            "input": "abre el último archivo",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-11-29T19:10:48",
+            "input": "abre Chrome",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:11:05",
+            "input": "repítelo",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:11:10",
+            "input": "repítelo",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:11:50",
+            "input": "abre una carpeta que no existe",
+            "intent": "open_folder",
+            "target": "que no existe",
+            "success": false,
+            "message": "No se encontró la carpeta: que no existe"
+        }
+    ]
+}

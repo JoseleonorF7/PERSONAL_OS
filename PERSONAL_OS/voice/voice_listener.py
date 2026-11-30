@@ -1,10 +1,13 @@
 import json
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-COMMANDS_FILE = BASE_DIR / "config" / "commands.json"
+CONFIG_DIR = BASE_DIR / "config"
+COMMANDS_FILE = CONFIG_DIR / "commands.json"
+SETTINGS_FILE = CONFIG_DIR / "settings.json"
 
 EXTENSION_KEYWORDS = {
     "pdf": ".pdf",
@@ -23,77 +26,304 @@ EXTENSION_KEYWORDS = {
     "pptx": ".pptx",
 }
 
+LEAD_IN_PHRASES = [
+    "por favor", "oye", "hey", "ahora", "entonces", "luego",
+    "me puedes", "puedes", "podrias", "quisiera", "necesito que",
+    "quiero que", "vamos a",
+]
+
+OPEN_VERBS = {
+    "abre", "abreme", "abrir", "quiero", "necesito", "pon", "ponme", "poner",
+    "ejecuta", "ejecutar", "inicia", "iniciar", "lanza", "lanzar",
+    "corre", "correr", "muestra", "muestrame", "mostrar", "ensena", "ensename",
+    "ensenar", "ver", "ve", "llevame", "entra", "entrar", "activa", "activar",
+    "trabajar", "programa", "programar", "vuelve", "volver", "regresa",
+}
+
+CLOSE_VERBS = {
+    "cierra", "cierrame", "cerrar", "mata", "matar", "termina", "terminar",
+    "deten", "detener", "quita", "quitar", "apaga", "apagar",
+}
+
+SEARCH_VERBS = {
+    "busca", "buscame", "buscar", "encuentra", "encontrar", "localiza", "localizar",
+}
+
 FILLER_WORDS = {
-    "el", "la", "los", "las", "un", "una", "mi", "mis", "de", "del",
-    "por", "favor", "programa", "aplicacion", "app", "carpeta",
-    "folder", "archivo", "documento", "proceso",
+    "el", "la", "los", "las", "un", "una", "mi", "mis", "su", "sus", "en", "a", "al",
+    "de", "del", "por", "favor", "programa", "aplicacion", "app", "carpeta",
+    "carpetas", "folder", "directorio", "archivo", "fichero", "documento", "proceso", "script",
+}
+
+CONCEPT_SYNONYMS = {
+    "google": "chrome",
+    "google chrome": "chrome",
+    "internet": "chrome",
+    "visual studio": "vscode",
+    "visual studio code": "vscode",
+    "vs code": "vscode",
+    "entorno de desarrollo": "vscode",
+    "boveda": "obsidian",
+    "segundo cerebro": "obsidian",
+    "escritorio": "desktop",
+    "documentos": "documents",
+    "descargas": "downloads",
+    "imagenes": "pictures",
+    "fotos": "pictures",
+    "videos": "videos",
+    "musica": "music",
+    "biblioteca de musica": "music_library",
+    "after university": "after_university",
+    "horario": "horario_pdf",
+    "notas": "notas_txt",
+    "extractor de rutas": "extraer_rutas",
+    "rutas": "extraer_rutas",
+    "modo trabajo": "work_mode",
+    "entorno de trabajo": "work_mode",
+    "jornada": "work_mode",
+    "trabajar": "work_mode",
+}
+
+CONTEXT_QUERIES = {
+    "que estaba haciendo": "current_context",
+    "en que estaba": "current_context",
+    "que hacia": "current_context",
+    "cual es mi proyecto activo": "current_context",
+    "proyecto activo": "current_context",
+    "estado actual": "current_context",
+    "que hice": "recent_history",
+    "ultimas acciones": "recent_history",
+    "historial": "recent_history",
+    "acciones recientes": "recent_history",
+    "que abri recientemente": "recent_history",
+    "ultimos errores": "recent_errors",
+    "errores recientes": "recent_errors",
+    "que fallo": "recent_errors",
+}
+
+REPEAT_PHRASES = {
+    "repitelo", "repite eso", "hazlo otra vez", "otra vez", "de nuevo", "repite la orden",
 }
 
 
-def normalize_text(text):
+def normalize_text(text: str) -> str:
     text = text.lower().strip()
     text = unicodedata.normalize("NFD", text)
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")
     text = re.sub(r"[^\w\s]", " ", text)
+    text = text.replace("_", " ")
     return " ".join(text.split())
 
 
-def recognize_command(text):
-    with open(COMMANDS_FILE, "r", encoding="utf-8") as file:
-        catalog = json.load(file)
+def _load_json(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
 
-    normalized_text = normalize_text(text)
 
-    for command_id, command in catalog.get("commands", {}).items():
+def _strip_lead_ins(norm_text: str) -> str:
+    changed = True
+    while changed:
+        changed = False
+        for phrase in LEAD_IN_PHRASES:
+            if norm_text.startswith(phrase + " "):
+                norm_text = norm_text[len(phrase):].strip()
+                changed = True
+    return norm_text
+
+
+def _apply_synonym(phrase: str) -> str:
+    norm = normalize_text(phrase)
+    return CONCEPT_SYNONYMS.get(norm, norm)
+
+
+def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
+    if not target_phrase or not section:
+        return None
+
+    candidates = [target_phrase, _apply_synonym(target_phrase)]
+
+    for cand in candidates:
+        for key in section:
+            key_norm = normalize_text(key)
+            base_norm = key_norm
+            for suf in strip_suffixes:
+                if base_norm.endswith(" " + suf):
+                    base_norm = base_norm[: -(len(suf) + 1)].strip()
+            if cand == key_norm or cand == base_norm:
+                return key
+
+    best_key = None
+    best_score = 0.0
+    for cand in candidates:
+        for key in section:
+            key_norm = normalize_text(key)
+            score = SequenceMatcher(None, cand, key_norm).ratio()
+            if score > best_score:
+                best_score = score
+                best_key = key
+
+    return best_key if best_score >= 0.80 else None
+
+
+def recognize_command(text: str, catalog: dict | None = None) -> str | None:
+    catalog = catalog or _load_json(COMMANDS_FILE)
+    normalized_text = _strip_lead_ins(normalize_text(text))
+    commands = catalog.get("commands", {})
+
+    for command_id, command in commands.items():
         for alias in command.get("aliases", []):
             if normalized_text == normalize_text(alias):
                 return command_id
 
-    simplified = re.sub(r"^(abre|abreme|inicia|ejecuta|abrir)\b", "abrir", normalized_text)
-    simplified = re.sub(r"^(cierra|cierrame|mata|deten|cerrar)\b", "cerrar", simplified)
-    tokens = [
-        t for t in simplified.split()
-        if t not in {"el", "la", "los", "las", "mi", "mis", "de", "del", "carpeta", "aplicacion", "programa"}
-    ]
-    simplified_clean = " ".join(tokens)
-
-    for command_id, command in catalog.get("commands", {}).items():
-        for alias in command.get("aliases", []):
-            if simplified_clean == normalize_text(alias):
-                return command_id
+    synonym_mapped = _apply_synonym(normalized_text)
+    if synonym_mapped in commands:
+        return synonym_mapped
 
     return None
 
 
-def interpret_instruction(text):
-    command_id = recognize_command(text)
-    if command_id:
-        return {"intent": "command", "command_id": command_id}
+def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
+    cleaned = _strip_lead_ins(norm_text)
+    words = cleaned.split()
+    if not words:
+        return "unknown", []
+
+    first = words[0]
+    if first in CLOSE_VERBS:
+        rest = words[1:]
+        while rest and rest[0] in CLOSE_VERBS:
+            rest = rest[1:]
+        return "close", rest
+
+    if first in SEARCH_VERBS:
+        rest = words[1:]
+        while rest and rest[0] in SEARCH_VERBS:
+            rest = rest[1:]
+        return "search", rest
+
+    if first in OPEN_VERBS:
+        rest = words[1:]
+        while rest and (rest[0] in OPEN_VERBS or rest[0] in {"a", "en"}):
+            rest = rest[1:]
+        return "open", rest
+
+    return "open", words
+
+
+def interpret_instruction(
+    text: str,
+    settings: dict | None = None,
+    catalog: dict | None = None,
+) -> dict | None:
+    settings = settings or _load_json(SETTINGS_FILE)
+    catalog = catalog or _load_json(COMMANDS_FILE)
 
     normalized = normalize_text(text)
     if not normalized:
         return None
 
-    words = normalized.split()
-    first = words[0]
-    remaining = words[1:]
+    stripped = _strip_lead_ins(normalized)
 
-    if first in {"cierra", "cierrame", "cerrar", "mata", "deten", "termina"}:
-        target = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
-        return {"intent": "close_process", "target": target} if target else None
+    # 1. Consultas de memoria y repetición (Nivel 4)
+    if stripped in CONTEXT_QUERIES:
+        return {"intent": "memory_query", "query_type": CONTEXT_QUERIES[stripped]}
 
-    if first in {"busca", "buscar", "encuentra", "encontrar", "localiza", "localizar"}:
-        open_best = False
-    elif first in {"abre", "abreme", "abrir", "ejecuta", "inicia"}:
-        open_best = True
-    else:
+    if stripped in REPEAT_PHRASES:
+        return {"intent": "context", "target_type": "repeat_last"}
+
+    # 2. Comandos exactos en commands.json
+    command_id = recognize_command(text, catalog=catalog)
+    if command_id:
+        return {"intent": "command", "command_id": command_id}
+
+    if stripped in CONCEPT_SYNONYMS:
+        mapped = CONCEPT_SYNONYMS[stripped]
+        if mapped in catalog.get("commands", {}):
+            return {"intent": "command", "command_id": mapped}
+
+    mode, remaining = _detect_intent_and_rest(normalized)
+    if mode == "unknown" or not remaining:
         return None
 
-    if "proyecto" in remaining:
-        query_words = [w for w in remaining if w not in FILLER_WORDS and w != "proyecto"]
-        query = " ".join(query_words).strip()
-        return {"intent": "open_project", "query": query} if query else None
+    raw_entity = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
 
+    # 3. Referencias de contexto previo (Nivel 4)
+    if mode == "open" and any(w in remaining for w in {"carpeta", "carpetas"}) and not raw_entity:
+        if any(w in remaining for w in {"su", "sus", "esa", "proyecto"}):
+            return {"intent": "context", "target_type": "project_folder"}
+
+    if mode == "open" and "carpeta" in remaining and "proyecto" in remaining:
+        return {"intent": "context", "target_type": "project_folder"}
+
+    if mode == "open" and "ultimo" in remaining and "archivo" in remaining:
+        return {"intent": "context", "target_type": "last_file"}
+
+    if mode == "open" and "proyecto" in remaining:
+        proj_query = " ".join(
+            w for w in remaining if w not in FILLER_WORDS and w not in {"proyecto", "ultimo", "ultima"}
+        ).strip()
+        if not proj_query:
+            return {"intent": "context", "target_type": "last_project"}
+        proj_key = _match_key(proj_query, settings.get("projects", {})) or proj_query
+        return {"intent": "step", "step": {"action": "open_project", "query": proj_key}}
+
+    if mode == "close" and (
+        raw_entity in {"eso", "ultima", "ultimo"}
+        or set(remaining) <= {"la", "el", "ultima", "ultimo", "aplicacion", "app", "eso"}
+    ):
+        return {"intent": "context", "target_type": "last_app_close"}
+
+    if not raw_entity:
+        return None
+
+    # 4. Preferencias del usuario (Nivel 4)
+    if raw_entity in {"editor", "editor de codigo"}:
+        action = "close_process" if mode == "close" else "open_app"
+        return {"intent": "preference", "pref_key": "preferred_editor", "action": action}
+
+    if raw_entity in {"navegador", "browser"}:
+        action = "close_process" if mode == "close" else "open_app"
+        return {"intent": "preference", "pref_key": "preferred_browser", "action": action}
+
+    mapped_entity = _apply_synonym(raw_entity)
+
+    # 5. Cierre de procesos
+    if mode == "close":
+        proc_target = _match_key(raw_entity, settings.get("processes", {})) or mapped_entity
+        return {"intent": "step", "step": {"action": "close_process", "target": proc_target}}
+
+    # 6. Resolución contra commands.json y settings.json
+    if mode == "open":
+        if mapped_entity in catalog.get("commands", {}):
+            return {"intent": "command", "command_id": mapped_entity}
+
+        app_key = _match_key(raw_entity, settings.get("applications", {}))
+        if app_key:
+            return {"intent": "step", "step": {"action": "open_app", "target": app_key}}
+
+        res_key = _match_key(raw_entity, settings.get("resources", {}))
+        if res_key:
+            return {"intent": "step", "step": {"action": "open_resource", "target": res_key}}
+
+        proj_key = _match_key(raw_entity, settings.get("projects", {}))
+        if proj_key:
+            return {"intent": "step", "step": {"action": "open_project", "query": proj_key}}
+
+        file_key = _match_key(
+            raw_entity,
+            settings.get("files", {}),
+            strip_suffixes=("pdf", "txt", "docx", "doc", "xlsx"),
+        )
+        if file_key:
+            return {"intent": "step", "step": {"action": "open_file", "target": file_key}}
+
+        script_key = _match_key(raw_entity, settings.get("scripts", {}))
+        if script_key:
+            return {"intent": "step", "step": {"action": "run_script", "target": script_key}}
+
+    # 7. Búsqueda dinámica en FileFinder
     item_type = None
     extension = None
     query_words = []
@@ -119,6 +349,7 @@ def interpret_instruction(text):
     if not query:
         return None
 
+    open_best = mode != "search"
     if item_type is None and open_best:
         return {"intent": "open_any", "query": query}
 

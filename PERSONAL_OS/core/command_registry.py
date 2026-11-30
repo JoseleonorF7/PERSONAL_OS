@@ -62,7 +62,10 @@ def build_default_registry(settings: dict) -> CommandRegistry:
     registry.register("open_app", lambda s: apps.open_app(s["target"]))
     registry.register("run_script", lambda s: apps.run_script(s["target"]))
     registry.register("open_resource", lambda s: folders.open_resource(s["target"]))
-    registry.register("open_folder", lambda s: folders.open_by_query(s["query"]))
+    registry.register(
+        "open_folder",
+        lambda s: folders.open_path(s["path"]) if "path" in s else folders.open_by_query(s["query"]),
+    )
     registry.register("open_file", handle_open_file)
     registry.register("find_file", handle_find_file)
     registry.register("open_project", lambda s: projects.open_project(s["query"]))

@@ -1,7 +1,9 @@
 import json
 from pathlib import Path
 from core.command_registry import build_default_registry
+from core.context_manager import ContextManager
 from core.execution_engine import ExecutionEngine
+from core.memory_manager import MemoryManager
 from voice.voice_listener import interpret_instruction
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -14,6 +16,10 @@ def load_json(path: Path) -> dict:
 
 
 class CommandRouter:
+    def __init__(self):
+        self.memory = MemoryManager()
+        self.context = ContextManager(self.memory)
+
     def _build_runtime(self):
         settings = load_json(CONFIG_DIR / "settings.json")
         catalog = load_json(CONFIG_DIR / "commands.json")
@@ -21,75 +27,112 @@ class CommandRouter:
         engine = ExecutionEngine(registry, catalog)
         return settings, catalog, engine
 
-    def run_command_id(self, command_id: str) -> str:
+    def run_command_id(self, command_id: str, raw_input: str | None = None) -> str:
+        action = "unknown"
+        target = command_id
         try:
             _, catalog, engine = self._build_runtime()
             command = catalog.get("commands", {}).get(command_id)
             if not command:
                 raise ValueError(f"Comando no registrado: {command_id}")
 
+            action = command.get("action", "unknown")
+            target = command.get("target") or command.get("query") or command_id
+
             result = engine.execute_step(command)
+            self.memory.record_execution(
+                raw_input=raw_input or command_id,
+                action=action,
+                target=target,
+                success=True,
+                message=result,
+            )
             print(result, flush=True)
             return result
         except Exception as error:
             msg = f"Error: {error}"
+            self.memory.record_execution(
+                raw_input=raw_input or command_id,
+                action=action,
+                target=target,
+                success=False,
+                message=str(error),
+            )
             print(msg, flush=True)
             return msg
 
-    def run_phrase(self, phrase: str) -> bool:
-        settings, catalog, engine = self._build_runtime()
-        parsed = interpret_instruction(phrase)
-
-        if not parsed:
-            print(f"No se entendió la instrucción: '{phrase}'", flush=True)
-            return False
-
-        intent = parsed["intent"]
-
-        if intent == "command":
-            self.run_command_id(parsed["command_id"])
-            return True
-
+    def _execute_and_record(self, engine: ExecutionEngine, step: dict, raw_phrase: str) -> bool:
+        action = step.get("action", "unknown")
+        target = step.get("target") or step.get("query") or step.get("path") or ""
         try:
-            if intent == "close_process":
-                step = {"action": "close_process", "target": parsed["target"]}
-            elif intent == "open_project":
-                step = {"action": "open_project", "query": parsed["query"]}
-            elif intent == "search":
-                if parsed["item_type"] == "folder":
-                    step = {"action": "open_folder", "query": parsed["query"]}
-                elif parsed["open_best"]:
-                    step = {
-                        "action": "open_file",
-                        "query": parsed["query"],
-                        "extension": parsed.get("extension"),
-                    }
-                else:
-                    step = {
-                        "action": "find_file",
-                        "query": parsed["query"],
-                        "extension": parsed.get("extension"),
-                    }
-            elif intent == "open_any":
-                query = parsed["query"]
-                if query in settings.get("applications", {}):
-                    step = {"action": "open_app", "target": query}
-                else:
-                    # Intenta archivo primero; si falla, carpeta
-                    try:
-                        res = engine.execute_step({"action": "open_file", "query": query})
-                        print(res, flush=True)
-                        return True
-                    except FileNotFoundError:
-                        step = {"action": "open_folder", "query": query}
-            else:
-                print(f"Intención no soportada: {intent}", flush=True)
-                return False
-
             result = engine.execute_step(step)
+            self.memory.record_execution(
+                raw_input=raw_phrase,
+                action=action,
+                target=str(target),
+                success=True,
+                message=result,
+            )
             print(result, flush=True)
             return True
-
         except Exception as error:
+            self.memory.record_execution(
+                raw_input=raw_phrase,
+                action=action,
+                target=str(target),
+                success=False,
+                message=str(error),
+            )
             print(f"Error: {error}", flush=True)
             return False
+
+    def run_phrase(self, phrase: str) -> bool:
+        settings, catalog, engine = self._build_runtime()
+        parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
+        resolved = self.context.resolve(parsed, settings=settings)
+
+        if not resolved:
+            msg = f"No se entendió la instrucción: '{phrase}'"
+            self.memory.record_execution(phrase, "interpret", "", False, msg)
+            print(msg, flush=True)
+            return False
+
+        intent = resolved["intent"]
+
+        if intent == "response":
+            print(resolved["message"], flush=True)
+            return True
+
+        if intent == "command":
+            self.run_command_id(resolved["command_id"], raw_input=phrase)
+            return True
+
+        if intent == "step":
+            return self._execute_and_record(engine, resolved["step"], phrase)
+
+        if intent == "search":
+            if resolved["item_type"] == "folder":
+                step = {"action": "open_folder", "query": resolved["query"]}
+            elif resolved["open_best"]:
+                step = {
+                    "action": "open_file",
+                    "query": resolved["query"],
+                    "extension": resolved.get("extension"),
+                }
+            else:
+                step = {
+                    "action": "find_file",
+                    "query": resolved["query"],
+                    "extension": resolved.get("extension"),
+                }
+            return self._execute_and_record(engine, step, phrase)
+
+        if intent == "open_any":
+            query = resolved["query"]
+            try:
+                return self._execute_and_record(engine, {"action": "open_file", "query": query}, phrase)
+            except Exception:
+                return self._execute_and_record(engine, {"action": "open_folder", "query": query}, phrase)
+
+        print(f"Intención no soportada: {intent}", flush=True)
+        return False

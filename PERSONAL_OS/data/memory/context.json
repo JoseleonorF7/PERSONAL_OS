@@ -2,9 +2,9 @@
     "active_project": "personal os",
     "last_project": "personal os",
     "last_application": "obsidian",
-    "last_resource": "after_university",
+    "last_resource": "documents",
     "last_file": "certificado_colegio",
-    "last_action": "open_discovered_app",
-    "last_target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
-    "last_command": "\"Abre calculadora\""
+    "last_action": "open_resource",
+    "last_target": "documents",
+    "last_command": "abre documentos."
 }

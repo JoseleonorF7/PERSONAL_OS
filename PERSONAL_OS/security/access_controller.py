@@ -67,9 +67,15 @@ class AccessController:
             return self.path_validator.is_path_allowed(scripts[target])
 
         elif action == "close_process":
-            target = step.get("target", "")
-            if target not in settings.get("processes", {}):
-                return False, f"Proceso no autorizado para cierre por IA: {target}"
+            from tools.processes import ProcessTool
+
+            target = str(step.get("target", "")).strip()
+            if not target:
+                return False, "close_process requiere 'target'."
+            proc_tool = ProcessTool(settings)
+            image_name = proc_tool.resolve_image_name(target)
+            if proc_tool.is_protected(image_name):
+                return False, f"Proceso crítico protegido por seguridad: {image_name}"
 
         elif action == "open_folder":
             if "path" in step:

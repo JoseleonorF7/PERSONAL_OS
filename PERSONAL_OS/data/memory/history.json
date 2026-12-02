@@ -903,6 +903,54 @@
             "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
             "success": true,
             "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T12:19:59",
+            "input": "\"Abre calculadora\"",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T12:20:32",
+            "input": "\"Cierra calculadora\"",
+            "intent": "close_process",
+            "target": "calculadora",
+            "success": true,
+            "message": "Proceso cerrado: CalculatorApp.exe"
+        },
+        {
+            "timestamp": "2026-12-02T12:20:35",
+            "input": "\"Cierra explorer\"",
+            "intent": "close_process",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Proceso crítico protegido por seguridad: explorer.exe"
+        },
+        {
+            "timestamp": "2026-12-02T12:21:02",
+            "input": "\"Cierra explorer\"",
+            "intent": "close_process",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Proceso crítico protegido por seguridad: explorer.exe"
+        },
+        {
+            "timestamp": "2026-12-02T12:21:40",
+            "input": "abre documentos.",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-02T12:22:44",
+            "input": "abre grom",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': grom"
         }
     ]
 }

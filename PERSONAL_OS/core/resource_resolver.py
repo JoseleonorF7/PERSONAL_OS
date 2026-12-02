@@ -100,10 +100,10 @@ class ResourceResolver:
 
         if action == "close":
             target = str(step.get("target") or "").strip()
+            if not target:
+                raise ValueError("El paso 'close' requiere 'target'.")
             proc_key = self._find_exact_key(target, settings.get("processes", {}))
-            if not proc_key:
-                raise ValueError(f"Proceso no autorizado para cierre: {target}")
-            return [{"action": "close_process", "target": proc_key}]
+            return [{"action": "close_process", "target": proc_key or target}]
 
         if action == "run":
             target = str(step.get("target") or "").strip()

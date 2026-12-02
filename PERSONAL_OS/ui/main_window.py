@@ -32,10 +32,13 @@ class CommandWorker(QThread):
     confirm_signal = Signal(list, object, object)
     done_signal = Signal(bool)
 
+    
     def __init__(self, phrase: str):
         super().__init__()
         self.phrase = phrase
 
+
+    
     def _ask_confirm(self, steps: list[dict]) -> bool:
         event = threading.Event()
         holder = {"ok": False}
@@ -55,7 +58,23 @@ class CommandWorker(QThread):
             self.output_signal.emit(f"Error inesperado: {error}")
             self.done_signal.emit(False)
 
+class VoiceWorker(QThread):
+    recognized_signal = Signal(str)
+    error_signal = Signal(str)
 
+    def __init__(self, recognizer_holder: dict):
+        super().__init__()
+        self.recognizer_holder = recognizer_holder
+
+    def run(self):
+        try:
+            if self.recognizer_holder.get("instance") is None:
+                from voice.speech_recognition import SpeechRecognizer
+                self.recognizer_holder["instance"] = SpeechRecognizer()
+            text = self.recognizer_holder["instance"].listen_once()
+            self.recognized_signal.emit(text or "")
+        except Exception as error:
+            self.error_signal.emit(str(error))
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -72,6 +91,8 @@ class MainWindow(QMainWindow):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_processes_and_context)
         self.timer.start(4000)
+        self.voice_holder = {"instance": None}
+        self.voice_worker: VoiceWorker | None = None
 
     def _build_ui(self):
         central = QWidget()
@@ -86,6 +107,9 @@ class MainWindow(QMainWindow):
 
         self.btn_send = QPushButton("Ejecutar")
         self.btn_send.clicked.connect(self.on_send_command)
+        self.btn_voice = QPushButton("🎙️ Hablar")
+        self.btn_voice.clicked.connect(self.on_voice_clicked)
+        top_bar.addWidget(self.btn_voice)
 
         self.status_label = QLabel("Estado: Listo")
         top_bar.addWidget(self.input_cmd, stretch=1)
@@ -272,3 +296,29 @@ class MainWindow(QMainWindow):
         self.btn_send.setEnabled(True)
         self.status_label.setText("Estado: Listo" if ok else "Estado: Finalizado con aviso")
         self.refresh_state()
+        
+    def on_voice_clicked(self):
+        if (self.worker and self.worker.isRunning()) or (self.voice_worker and self.voice_worker.isRunning()):
+            return
+        self.btn_voice.setEnabled(False)
+        self.status_label.setText("Estado: Escuchando (habla ahora)...")
+        self.console_out.append("\n🎙️ Escuchando...")
+
+        self.voice_worker = VoiceWorker(self.voice_holder)
+        self.voice_worker.recognized_signal.connect(self.on_voice_recognized)
+        self.voice_worker.error_signal.connect(self.on_voice_error)
+        self.voice_worker.start()
+
+    def on_voice_recognized(self, text: str):
+        self.btn_voice.setEnabled(True)
+        if not text:
+            self.status_label.setText("Estado: No se detectó voz")
+            self.console_out.append("No se detectó voz clara.")
+            return
+        self.console_out.append(f"🎙️ Reconocido: \"{text}\"")
+        self.run_phrase(text)
+
+    def on_voice_error(self, err: str):
+        self.btn_voice.setEnabled(True)
+        self.status_label.setText("Estado: Error de micrófono")
+        self.console_out.append(f"Error de voz: {err}")

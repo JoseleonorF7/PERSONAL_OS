@@ -43,6 +43,39 @@ class AppDiscoverer:
         self.index_file = index_file or APPS_INDEX_FILE
         self.index_file.parent.mkdir(parents=True, exist_ok=True)
 
+    def _scan_uwp_apps(self) -> list[dict]:
+        import subprocess
+
+        cmd = [
+            "powershell", "-NoProfile", "-Command",
+            "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json -Compress",
+        ]
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=8)
+            if res.returncode != 0 or not res.stdout.strip():
+                return []
+            data = json.loads(res.stdout)
+            if isinstance(data, dict):
+                data = [data]
+        except Exception:
+            return []
+
+        items = []
+        for entry in data:
+            name = str(entry.get("Name", "")).strip()
+            appid = str(entry.get("AppID", "")).strip()
+            norm = normalize_app_name(name)
+            if not name or not appid or not norm or any(bad in norm for bad in SKIP_KEYWORDS):
+                continue
+            items.append({
+                "name": name,
+                "norm_name": norm,
+                "kind": "uwp",
+                "source": "StartApps",
+                "target": appid,
+            })
+        return items
+    
     def _scan_shortcuts(self) -> list[dict]:
         items: list[dict] = []
         for root in get_allowed_shortcut_roots():
@@ -116,6 +149,7 @@ class AppDiscoverer:
             self._scan_configured_apps()
             + self._scan_steam_games()
             + self._scan_shortcuts()
+            + self._scan_uwp_apps()
         )
         dedup: dict[str, dict] = {}
         for item in raw_items:

@@ -34,6 +34,16 @@ class ApplicationTool:
             os.startfile(str(shortcut_path))
             return f"Programa iniciado: {name or shortcut_path.stem}"
 
+        if kind == "uwp":
+            if not re.fullmatch(r"[A-Za-z0-9._!\\-]+", target):
+                raise PermissionError(f"AppID UWP no válido: {target}")
+            subprocess.Popen(
+                ["explorer.exe", f"shell:AppsFolder\\{target}"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return f"Aplicación iniciada: {name or target}"
+        
         raise ValueError(f"Tipo de aplicación descubierta no soportado: {kind}")
 
     def open_app(self, target: str) -> str:

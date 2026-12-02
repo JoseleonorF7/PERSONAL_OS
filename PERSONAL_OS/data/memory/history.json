@@ -895,6 +895,14 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Cisco Packet Tracer/Cisco Packet Tracer.lnk",
             "success": true,
             "message": "Programa iniciado: Cisco Packet Tracer"
+        },
+        {
+            "timestamp": "2026-12-02T12:09:38",
+            "input": "\"Abre calculadora\"",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
         }
     ]
 }

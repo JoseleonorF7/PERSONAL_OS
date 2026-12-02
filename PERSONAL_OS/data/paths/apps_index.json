@@ -1,7 +1,14 @@
 {
-    "generated_at": "2026-12-02T11:48:46",
-    "total": 134,
+    "generated_at": "2026-12-02T12:07:14",
+    "total": 176,
     "items": [
+        {
+            "name": "3D Viewer",
+            "norm_name": "3d viewer",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.Microsoft3DViewer_8wekyb3d8bbwe!Microsoft.Microsoft3DViewer"
+        },
         {
             "name": "Access",
             "norm_name": "access",
@@ -66,6 +73,27 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Brave.lnk"
         },
         {
+            "name": "Calculator",
+            "norm_name": "calculator",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"
+        },
+        {
+            "name": "Calendar",
+            "norm_name": "calendar",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "microsoft.windowscommunicationsapps_8wekyb3d8bbwe!microsoft.windowslive.calendar"
+        },
+        {
+            "name": "Camera",
+            "norm_name": "camera",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.WindowsCamera_8wekyb3d8bbwe!App"
+        },
+        {
             "name": "Character Map",
             "norm_name": "character map",
             "kind": "shortcut",
@@ -99,6 +127,13 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/ClipGrab/ClipGrab en la Web.url"
+        },
+        {
+            "name": "Clock",
+            "norm_name": "clock",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.WindowsAlarms_8wekyb3d8bbwe!App"
         },
         {
             "name": "Command Prompt",
@@ -136,6 +171,20 @@
             "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/System Tools/Control Panel.lnk"
         },
         {
+            "name": "Copilot",
+            "norm_name": "copilot",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe!Microsoft.MicrosoftOfficeHub"
+        },
+        {
+            "name": "Cortana",
+            "norm_name": "cortana",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.549981C3F5F10_8wekyb3d8bbwe!App"
+        },
+        {
             "name": "DeepL",
             "norm_name": "deepl",
             "kind": "shortcut",
@@ -148,6 +197,13 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/DeepL auto-start.lnk"
+        },
+        {
+            "name": "Defragment and Optimize Drives",
+            "norm_name": "defragment and optimize drives",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\dfrgui.exe"
         },
         {
             "name": "dfrgui",
@@ -185,6 +241,13 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Documentation for UWP Apps.lnk"
         },
         {
+            "name": "El Tiempo",
+            "norm_name": "el tiempo",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.BingWeather_8wekyb3d8bbwe!App"
+        },
+        {
             "name": "Event Viewer",
             "norm_name": "event viewer",
             "kind": "shortcut",
@@ -199,11 +262,25 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Excel.lnk"
         },
         {
+            "name": "Feedback Hub",
+            "norm_name": "feedback hub",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe!App"
+        },
+        {
             "name": "File Explorer",
             "norm_name": "file explorer",
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/System Tools/File Explorer.lnk"
+        },
+        {
+            "name": "Game Bar",
+            "norm_name": "game bar",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe!App"
         },
         {
             "name": "Git Bash",
@@ -311,11 +388,25 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/iSCSI Initiator.lnk"
         },
         {
+            "name": "Local Security Policy",
+            "norm_name": "local security policy",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.AutoGenerated.{4386CE31-01C0-9B9B-C6ED-93F874A6ADB1}"
+        },
+        {
             "name": "Lovers in a Dangerous Spacetime",
             "norm_name": "lovers in a dangerous spacetime",
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Lovers in a Dangerous Spacetime [GOG.com]/Lovers in a Dangerous Spacetime.lnk"
+        },
+        {
+            "name": "Magnifier",
+            "norm_name": "magnifier",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\magnify.exe"
         },
         {
             "name": "Magnify",
@@ -325,11 +416,32 @@
             "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Accessibility/Magnify.lnk"
         },
         {
+            "name": "Mail",
+            "norm_name": "mail",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "microsoft.windowscommunicationsapps_8wekyb3d8bbwe!microsoft.windowslive.mail"
+        },
+        {
+            "name": "Maps",
+            "norm_name": "maps",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.WindowsMaps_8wekyb3d8bbwe!App"
+        },
+        {
             "name": "Math Input Panel",
             "norm_name": "math input panel",
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Math Input Panel.lnk"
+        },
+        {
+            "name": "Media Player",
+            "norm_name": "media player",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"
         },
         {
             "name": "Memory Diagnostics Tool",
@@ -346,6 +458,27 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Microsoft Edge.lnk"
         },
         {
+            "name": "Microsoft Store",
+            "norm_name": "microsoft store",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.WindowsStore_8wekyb3d8bbwe!App"
+        },
+        {
+            "name": "Mixed Reality Portal",
+            "norm_name": "mixed reality portal",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.MixedReality.Portal_8wekyb3d8bbwe!App"
+        },
+        {
+            "name": "Movies & TV",
+            "norm_name": "movies tv",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.ZuneVideo_8wekyb3d8bbwe!Microsoft.ZuneVideo"
+        },
+        {
             "name": "Narrator",
             "norm_name": "narrator",
             "kind": "shortcut",
@@ -358,6 +491,13 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Notepad.lnk"
+        },
+        {
+            "name": "Notion",
+            "norm_name": "notion",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "com.notion.app.desktop.notion_87smfmv0eebam!com.notion.app.desktop.notion"
         },
         {
             "name": "Nuevo acceso directo",
@@ -416,6 +556,13 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/OneNote.lnk"
         },
         {
+            "name": "OneNote for Windows 10",
+            "norm_name": "onenote for windows 10",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.Office.OneNote_8wekyb3d8bbwe!microsoft.onenoteim"
+        },
+        {
             "name": "OSGeo4W Setup",
             "norm_name": "osgeo4w setup",
             "kind": "shortcut",
@@ -428,6 +575,13 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/QGIS 3.44.10/OSGeo4W Shell.lnk"
+        },
+        {
+            "name": "Outlook",
+            "norm_name": "outlook",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows"
         },
         {
             "name": "Outlook (classic)",
@@ -444,6 +598,13 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Paint.lnk"
         },
         {
+            "name": "Paint 3D",
+            "norm_name": "paint 3d",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.MSPaint_8wekyb3d8bbwe!Microsoft.MSPaint"
+        },
+        {
             "name": "Papelera de reciclaje",
             "norm_name": "papelera de reciclaje",
             "kind": "shortcut",
@@ -456,6 +617,20 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Performance Monitor.lnk"
+        },
+        {
+            "name": "Phone Link",
+            "norm_name": "phone link",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.YourPhone_8wekyb3d8bbwe!App"
+        },
+        {
+            "name": "Photos",
+            "norm_name": "photos",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.Windows.Photos_8wekyb3d8bbwe!App"
         },
         {
             "name": "PowerPoint",
@@ -521,6 +696,13 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Python 3.14/Python 3.14 Module Docs (64-bit).lnk"
         },
         {
+            "name": "Python install manager",
+            "norm_name": "python install manager",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "PythonSoftwareFoundation.PythonManager_3847v3x7pw1km!Py.Manager.Exe"
+        },
+        {
             "name": "QGIS Desktop 3.44.10",
             "norm_name": "qgis desktop 3 44 10",
             "kind": "shortcut",
@@ -561,6 +743,13 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Quick Assist.lnk"
+        },
+        {
+            "name": "Recovery Drive",
+            "norm_name": "recovery drive",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\RecoveryDrive.exe"
         },
         {
             "name": "RecoveryDrive",
@@ -668,11 +857,25 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/services.lnk"
         },
         {
+            "name": "Settings",
+            "norm_name": "settings",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"
+        },
+        {
             "name": "Setup",
             "norm_name": "setup",
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/QGIS 3.44.10/Setup.lnk"
+        },
+        {
+            "name": "Skype",
+            "norm_name": "skype",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.SkypeApp_kzf8qxf38zg5c!App"
         },
         {
             "name": "Skype Empresarial",
@@ -682,11 +885,25 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Skype Empresarial.lnk"
         },
         {
+            "name": "Snip & Sketch",
+            "norm_name": "snip sketch",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.ScreenSketch_8wekyb3d8bbwe!App"
+        },
+        {
             "name": "Snipping Tool",
             "norm_name": "snipping tool",
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Snipping Tool.lnk"
+        },
+        {
+            "name": "Solitaire & Casual Games",
+            "norm_name": "solitaire casual games",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe!App"
         },
         {
             "name": "Speech Recognition",
@@ -708,6 +925,13 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Steps Recorder.lnk"
+        },
+        {
+            "name": "Sticky Notes",
+            "norm_name": "sticky notes",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe!App"
         },
         {
             "name": "Super Nintendo",
@@ -750,6 +974,20 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Task Scheduler.lnk"
+        },
+        {
+            "name": "This PC",
+            "norm_name": "this pc",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.Windows.Computer"
+        },
+        {
+            "name": "Tips",
+            "norm_name": "tips",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.Getstarted_8wekyb3d8bbwe!App"
         },
         {
             "name": "Tools for Desktop Apps",
@@ -815,6 +1053,13 @@
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/VideoLAN/VLC media player skinned.lnk"
         },
         {
+            "name": "Voice Recorder",
+            "norm_name": "voice recorder",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe!App"
+        },
+        {
             "name": "vscode",
             "norm_name": "vscode",
             "kind": "configured",
@@ -822,11 +1067,32 @@
             "target": "vscode"
         },
         {
+            "name": "WhatsApp",
+            "norm_name": "whatsapp",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"
+        },
+        {
+            "name": "Windows Administrative Tools",
+            "norm_name": "windows administrative tools",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.Windows.AdministrativeTools"
+        },
+        {
             "name": "Windows App Cert Kit",
             "norm_name": "windows app cert kit",
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows App Certification Kit/Windows App Cert Kit.lnk"
+        },
+        {
+            "name": "Windows Backup",
+            "norm_name": "windows backup",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "MicrosoftWindows.Client.CBS_cw5n1h2txyewy!WindowsBackup"
         },
         {
             "name": "Windows Defender Firewall with Advanced Security",
@@ -848,6 +1114,13 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Windows Media Player.lnk"
+        },
+        {
+            "name": "Windows Memory Diagnostic",
+            "norm_name": "windows memory diagnostic",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\MdSched.exe"
         },
         {
             "name": "Windows PowerShell",
@@ -878,11 +1151,25 @@
             "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Windows PowerShell/Windows PowerShell (x86).lnk"
         },
         {
+            "name": "Windows Security",
+            "norm_name": "windows security",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.Windows.SecHealthUI_cw5n1h2txyewy!SecHealthUI"
+        },
+        {
             "name": "Windows Software Development Kit",
             "norm_name": "windows software development kit",
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Windows Software Development Kit.lnk"
+        },
+        {
+            "name": "Windows Speech Recognition",
+            "norm_name": "windows speech recognition",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.AutoGenerated.{AA38DFA8-4049-61D7-43D2-6D6E828EDA65}"
         },
         {
             "name": "WinRAR",
@@ -911,6 +1198,13 @@
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Wordpad.lnk"
+        },
+        {
+            "name": "Xbox Console Companion",
+            "norm_name": "xbox console companion",
+            "kind": "uwp",
+            "source": "StartApps",
+            "target": "Microsoft.XboxApp_8wekyb3d8bbwe!Microsoft.XboxApp"
         },
         {
             "name": "YogaDNS",

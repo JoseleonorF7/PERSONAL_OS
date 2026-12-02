@@ -246,7 +246,9 @@ class MainWindow(QMainWindow):
         self.status_label.setText("Estado: Procesando...")
 
         self.worker = CommandWorker(phrase)
-        self.worker.output_signal.connect(self.console_out.append)
+        self.worker.output_signal.connect(
+            lambda txt: self.console_out.append(str(txt)) if txt is not None else None
+        )
         self.worker.confirm_signal.connect(self.on_confirm_requested)
         self.worker.done_signal.connect(self.on_worker_done)
         self.worker.start()

@@ -95,6 +95,9 @@ class AccessController:
                     p.is_relative_to(r) for r in get_allowed_shortcut_roots()
                 )
                 return ok, "OK" if ok else f"Acceso directo fuera de rutas permitidas: {p}"
+            if kind == "uwp":
+                ok = bool(re.fullmatch(r"[A-Za-z0-9._!\\-]+", target))
+                return ok, "OK" if ok else f"AppID UWP inválido: {target}"
             return False, f"Tipo de app no autorizado: {kind}"
 
         return True, "OK"

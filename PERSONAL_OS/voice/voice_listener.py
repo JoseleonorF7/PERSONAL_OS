@@ -37,7 +37,7 @@ OPEN_VERBS = {
     "ejecuta", "ejecutar", "inicia", "iniciar", "lanza", "lanzar",
     "corre", "correr", "muestra", "muestrame", "mostrar", "ensena", "ensename",
     "ensenar", "ver", "ve", "llevame", "entra", "entrar", "activa", "activar",
-    "trabajar", "programa", "programar", "vuelve", "volver", "regresa",
+    "trabajar", "programa", "programar", "vuelve", "volver", "regresa","abra"
 }
 
 CLOSE_VERBS = {
@@ -368,6 +368,12 @@ def interpret_instruction(
                     "target": m["target"],
                 },
             }
+    if mode == "search" and any(k in stripped for k in ("en mis archivos", "por contenido", "que hable de", "que diga")):
+        content_q = " ".join(
+            w for w in remaining if w not in FILLER_WORDS and w not in {"contenido", "hable", "diga", "sobre", "archivos"}
+        ).strip()
+        if content_q:
+            return {"intent": "step", "step": {"action": "search_content", "query": content_q}}
     # 7. Búsqueda dinámica en FileFinder
     item_type = None
     extension = None

@@ -48,9 +48,9 @@ class AccessController:
             return self.path_validator.is_path_allowed(files[target])
 
         elif action == "find_file":
-            query = str(step.get("query", "")).strip()
-            if not query:
-                return False, "find_file requiere una consulta 'query' no vacía."
+                   query = str(step.get("query", "")).strip()
+                   if not query:
+                       return False, "find_file requiere una consulta 'query' no vacía."
 
         elif action == "open_project":
             query = step.get("query", "")

@@ -991,6 +991,94 @@
             "target": "",
             "success": false,
             "message": "Ejecución cancelada por el usuario (acción sensible)."
+        },
+        {
+            "timestamp": "2026-12-02T12:31:28",
+            "input": "abre Google Chrome.",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T12:31:43",
+            "input": "abre Calculadora y Obsidian.",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T12:31:44",
+            "input": "abre Calculadora y Obsidian.",
+            "intent": "open_app",
+            "target": "obsidian",
+            "success": true,
+            "message": "Aplicación iniciada: obsidian"
+        },
+        {
+            "timestamp": "2026-12-02T12:32:24",
+            "input": "Búscame la carpeta de After University y...",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe after university en el catálogo."
+        },
+        {
+            "timestamp": "2026-12-02T12:32:52",
+            "input": "Bojka me odsirian y abril.",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe Bojka me odsirian y abril."
+        },
+        {
+            "timestamp": "2026-12-02T12:33:38",
+            "input": "Abra Obsidian y la carpeta de documentos.",
+            "intent": "open_app",
+            "target": "obsidian",
+            "success": true,
+            "message": "Aplicación iniciada: obsidian"
+        },
+        {
+            "timestamp": "2026-12-02T12:33:38",
+            "input": "Abra Obsidian y la carpeta de documentos.",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-02T12:59:36",
+            "input": "actualiza el indice",
+            "intent": "refresh_index",
+            "target": "",
+            "success": true,
+            "message": "Índice actualizado: 176 apps/juegos, 26558 archivos/carpetas."
+        },
+        {
+            "timestamp": "2026-12-02T13:00:26",
+            "input": "abre Cisco Packet Tracer",
+            "intent": "open_discovered_app",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Cisco Packet Tracer/Cisco Packet Tracer.lnk",
+            "success": true,
+            "message": "Programa iniciado: Cisco Packet Tracer"
+        },
+        {
+            "timestamp": "2026-12-02T13:44:45",
+            "input": "abre el archivo Cedula oficial.pdf",
+            "intent": "open_file",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Archivo no autorizado."
+        },
+        {
+            "timestamp": "2026-12-02T13:46:04",
+            "input": "abre el archivo Cedula oficial Y RUV.pdf",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Documents/PERSONALES/Cedula oficial Y RUV.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Cedula oficial Y RUV.pdf"
         }
     ]
 }

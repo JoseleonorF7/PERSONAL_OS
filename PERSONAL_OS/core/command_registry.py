@@ -24,6 +24,20 @@ def build_default_registry(settings: dict) -> CommandRegistry:
     files = FileTool(settings)
     projects = ProjectTool(settings)
     processes = ProcessTool(settings)
+    
+    def handle_search_content(step: dict) -> str:
+        from tools.content_search import ContentSearchTool
+
+        query = step.get("query", "")
+        matches = ContentSearchTool().search(query=query, limit=5)
+        if not matches:
+            return f"No se encontró contenido coincidente para '{query}'."
+        lines = [f"Coincidencias de contenido para '{query}':"]
+        for idx, m in enumerate(matches, 1):
+            lines.append(f"  {idx}. {m['path']}\n     ...{m['snippet']}...")
+        return "\n".join(lines)
+
+    registry.register("search_content", handle_search_content)
 
     def handle_run_tool(step: dict) -> str:
         target = step.get("target")

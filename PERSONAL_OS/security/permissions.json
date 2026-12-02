@@ -9,7 +9,8 @@
         "run_script",
         "close_process",
         "open_discovered_app",
-        "refresh_index"
+        "refresh_index",
+         "search_content"
     ],
     "confirm_actions": [
         "close_process",

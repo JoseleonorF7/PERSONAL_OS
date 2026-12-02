@@ -15,8 +15,8 @@ COMPUTE_TYPE = "int8"
 CPU_THREADS = 2
 
 SAMPLE_RATE = 16000
-MAX_SECONDS = 4.5
-SILENCE_DURATION = 0.6
+MAX_SECONDS = 6
+SILENCE_DURATION = 0.85
 SILENCE_THRESHOLD = 0.015     # Sube a 0.020 si hay ruido ambiente que active el micro solo
 MIN_AUDIO_RMS = 0.008
 
@@ -91,6 +91,14 @@ class SpeechRecognizer:
             dtype="float32",
             blocksize=chunk_samples,
         ) as stream:
+            # Calibrar 0.3s de ruido ambiente (ventilador / música)
+            noise_samples = []
+            for _ in range(3):
+                n_data, _ = stream.read(chunk_samples)
+                noise_samples.append(float(np.sqrt(np.mean(np.square(n_data[:, 0])))))
+            ambient_rms = float(np.mean(noise_samples)) if noise_samples else 0.0
+            effective_threshold = max(silence_threshold, min(ambient_rms * 2.0, 0.06))
+            
             while True:
                 data, _ = stream.read(chunk_samples)
                 chunk = data[:, 0].copy()
@@ -98,7 +106,7 @@ class SpeechRecognizer:
 
                 if not speech_started:
                     pre_buffer.append(chunk)
-                    if rms >= silence_threshold:
+                    if rms >= effective_threshold:
                         consecutive_speech += 1
                         # Exige 0.2s seguidos de voz para ignorar clics o golpes cortos
                         if consecutive_speech >= 2:
@@ -114,7 +122,7 @@ class SpeechRecognizer:
                     continue
 
                 frames.append(chunk)
-                if rms >= silence_threshold:
+                if rms >= effective_threshold:
                     last_speech_idx = len(frames) - 1
                     silent_chunks = 0
                 else:

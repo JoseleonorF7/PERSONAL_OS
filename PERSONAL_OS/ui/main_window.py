@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QTextEdit,
     QVBoxLayout,
     QWidget,
+    QComboBox,
 )
 
 from core.command_router import CONFIG_DIR, CommandRouter, load_json
@@ -66,6 +67,7 @@ class VoiceWorker(QThread):
         super().__init__()
         self.recognizer_holder = recognizer_holder
 
+
     def run(self):
         try:
             if self.recognizer_holder.get("instance") is None:
@@ -75,6 +77,32 @@ class VoiceWorker(QThread):
             self.recognized_signal.emit(text or "")
         except Exception as error:
             self.error_signal.emit(str(error))
+
+class ExplorerSearchWorker(QThread):
+    results_signal = Signal(list)
+
+    def __init__(self, mode: str, query: str):
+        super().__init__()
+        self.mode = mode
+        self.query = query
+
+    def run(self):
+        from tools.app_discoverer import AppDiscoverer
+        from tools.content_search import ContentSearchTool
+        from tools.file_finder import FileFinder
+
+        results = []
+        if self.mode == "apps":
+            for m in AppDiscoverer().find(self.query, limit=25, min_score=0.45):
+                results.append({"label": f"[APP/{m['kind']}] {m['name']}", "action": "app", "data": m})
+        elif self.mode == "files":
+            for m in FileFinder().find(self.query, limit=25):
+                results.append({"label": f"[{m['type'].upper()}] {m['name']} — {m['path']}", "action": m["type"], "data": m})
+        elif self.mode == "content":
+            for m in ContentSearchTool().search(self.query, limit=15):
+                results.append({"label": f"[CONTENIDO] {m['name']} — ...{m['snippet']}...", "action": "file", "data": m})
+        self.results_signal.emit(results)
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -83,7 +111,8 @@ class MainWindow(QMainWindow):
 
         self.router_ro = CommandRouter()
         self.worker: CommandWorker | None = None
-
+        self.explorer_results: list[dict] = []
+        self.search_worker: ExplorerSearchWorker | None = None
         self._build_ui()
         self.refresh_state()
 
@@ -175,6 +204,29 @@ class MainWindow(QMainWindow):
         tab_hist_layout.addWidget(QLabel("Errores recientes:"))
         tab_hist_layout.addWidget(self.list_errors, stretch=1)
         right_tabs.addTab(tab_history, "Historial y Errores")
+        # Tab 3: Explorador interactivo (Nivel 6.4)
+        tab_explorer = QWidget()
+        exp_layout = QVBoxLayout(tab_explorer)
+
+        exp_bar = QHBoxLayout()
+        self.exp_mode = QComboBox()
+        self.exp_mode.addItems(["Apps y Juegos", "Archivos y Carpetas", "Por Contenido"])
+        self.exp_query = QLineEdit()
+        self.exp_query.setPlaceholderText("Buscar en el índice local...")
+        self.exp_query.returnPressed.connect(self.on_explorer_search)
+        btn_exp = QPushButton("Buscar")
+        btn_exp.clicked.connect(self.on_explorer_search)
+        exp_bar.addWidget(self.exp_mode)
+        exp_bar.addWidget(self.exp_query, stretch=1)
+        exp_bar.addWidget(btn_exp)
+
+        self.list_explorer = QListWidget()
+        self.list_explorer.itemDoubleClicked.connect(self.on_explorer_double_click)
+        exp_layout.addLayout(exp_bar)
+        exp_layout.addWidget(QLabel("Doble clic en un resultado para abrirlo:"))
+        exp_layout.addWidget(self.list_explorer, stretch=1)
+
+        right_tabs.addTab(tab_explorer, "Explorador (6.4)")
 
         splitter.addWidget(right_tabs)
         splitter.setSizes([600, 450])
@@ -197,6 +249,13 @@ class MainWindow(QMainWindow):
     def refresh_processes_and_context(self):
         settings = load_json(CONFIG_DIR / "settings.json")
         ctx = self.router_ro.memory.get_context()
+        self.lbl_context.setText(
+            f"Proyecto activo: {ctx.get('active_project') or 'ninguno'}\n"
+            f"Última app: {ctx.get('last_application') or 'ninguna'}\n"
+            f"Último recurso: {ctx.get('last_resource') or 'ninguno'}\n"
+            f"Última orden: {ctx.get('last_command') or 'ninguna'}"
+        )
+
         apps_total = 0
         if APPS_INDEX_FILE.is_file():
             try:
@@ -212,16 +271,6 @@ class MainWindow(QMainWindow):
                 pass
 
         self.lbl_index.setText(f"Índice local: {apps_total} apps/juegos | {paths_total} archivos/carpetas")
-
-        # Resumen del índice local (base para 6.2 Descubrimiento automático)
-        if PATHS_INDEX_FILE.is_file():
-            try:
-                data = json.loads(PATHS_INDEX_FILE.read_text(encoding="utf-8"))
-                self.lbl_index.setText(f"Índice local: {data.get('total', 0)} elementos ({data.get('source_folder')})")
-            except Exception:
-                self.lbl_index.setText("Índice local: error al leer paths.json")
-        else:
-            self.lbl_index.setText("Índice local: no generado")
 
         proc_tool = ProcessTool(settings)
         self.list_processes.clear()
@@ -322,3 +371,37 @@ class MainWindow(QMainWindow):
         self.btn_voice.setEnabled(True)
         self.status_label.setText("Estado: Error de micrófono")
         self.console_out.append(f"Error de voz: {err}")
+        
+    def on_explorer_search(self):
+        query = self.exp_query.text().strip()
+        if not query:
+            return
+        mode_map = {0: "apps", 1: "files", 2: "content"}
+        mode = mode_map.get(self.exp_mode.currentIndex(), "apps")
+        self.list_explorer.clear()
+        self.list_explorer.addItem("Buscando...")
+        self.search_worker = ExplorerSearchWorker(mode, query)
+        self.search_worker.results_signal.connect(self.on_explorer_results)
+        self.search_worker.start()
+
+    def on_explorer_results(self, results: list):
+        self.explorer_results = results
+        self.list_explorer.clear()
+        if not results:
+            self.list_explorer.addItem("Sin resultados.")
+            return
+        for r in results:
+            self.list_explorer.addItem(r["label"])
+
+    def on_explorer_double_click(self):
+        row = self.list_explorer.currentRow()
+        if row < 0 or row >= len(self.explorer_results):
+            return
+        item = self.explorer_results[row]
+        data = item["data"]
+        if item["action"] == "app":
+            self.run_phrase(f"abre {data['name']}")
+        elif item["action"] == "folder":
+            self.run_phrase(f"abre la carpeta {data['name']}")
+        else:
+            self.run_phrase(f"abre el archivo {data['name']}")

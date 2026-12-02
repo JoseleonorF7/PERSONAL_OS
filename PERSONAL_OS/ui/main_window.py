@@ -24,6 +24,7 @@ from tools.processes import ProcessTool
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PATHS_INDEX_FILE = BASE_DIR / "data" / "paths" / "paths.json"
+APPS_INDEX_FILE = BASE_DIR / "data" / "paths" / "apps_index.json"
 
 
 class CommandWorker(QThread):
@@ -165,19 +166,28 @@ class MainWindow(QMainWindow):
             btn.clicked.connect(lambda checked=False, name=ws_name: self.run_phrase(f"Prepara mi entorno de {name}"))
             self.ws_layout.addWidget(btn)
 
-        btn_scan = QPushButton("Escanear rutas")
-        btn_scan.clicked.connect(lambda: self.run_phrase("Ejecuta el script extraer rutas"))
-        self.ws_layout.addWidget(btn_scan)
+        btn_reindex = QPushButton("Reindexar PC (Apps + Archivos)")
+        btn_reindex.clicked.connect(lambda: self.run_phrase("actualiza el indice"))
+        self.ws_layout.addWidget(btn_reindex)
 
     def refresh_processes_and_context(self):
         settings = load_json(CONFIG_DIR / "settings.json")
         ctx = self.router_ro.memory.get_context()
-        self.lbl_context.setText(
-            f"Proyecto activo: {ctx.get('active_project') or 'ninguno'}\n"
-            f"Última app: {ctx.get('last_application') or 'ninguna'}\n"
-            f"Último recurso: {ctx.get('last_resource') or 'ninguno'}\n"
-            f"Última orden: {ctx.get('last_command') or 'ninguna'}"
-        )
+        apps_total = 0
+        if APPS_INDEX_FILE.is_file():
+            try:
+                apps_total = json.loads(APPS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+            except Exception:
+                pass
+
+        paths_total = 0
+        if PATHS_INDEX_FILE.is_file():
+            try:
+                paths_total = json.loads(PATHS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+            except Exception:
+                pass
+
+        self.lbl_index.setText(f"Índice local: {apps_total} apps/juegos | {paths_total} archivos/carpetas")
 
         # Resumen del índice local (base para 6.2 Descubrimiento automático)
         if PATHS_INDEX_FILE.is_file():

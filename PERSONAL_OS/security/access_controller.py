@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from security.path_validator import PathValidator
 
@@ -38,10 +39,12 @@ class AccessController:
             return self.path_validator.is_path_allowed(settings["resources"][target])
 
         elif action == "open_file":
+            if "path" in step:
+                return self.path_validator.is_path_allowed(step["path"])
             target = step.get("target", "")
             files = settings.get("files", {})
             if not target or target not in files:
-                return False, "La IA solo puede abrir archivos registrados en settings.json (use find_file para buscar)."
+                return False, "Archivo no autorizado."
             return self.path_validator.is_path_allowed(files[target])
 
         elif action == "find_file":
@@ -74,5 +77,24 @@ class AccessController:
             query = str(step.get("query", "")).strip()
             if not query:
                 return False, "open_folder requiere 'path' o 'query'."
+
+        elif action == "open_discovered_app":
+            kind = step.get("kind", "")
+            target = step.get("target", "")
+            if kind == "configured":
+                ok = target in settings.get("applications", {})
+                return ok, "OK" if ok else f"App no registrada: {target}"
+            if kind == "steam":
+                ok = bool(re.fullmatch(r"steam://rungameid/\d+", target))
+                return ok, "OK" if ok else "URI Steam inválida"
+            if kind == "shortcut":
+                from tools.app_discoverer import get_allowed_shortcut_roots
+
+                p = Path(target).resolve()
+                ok = p.is_file() and p.suffix.lower() in {".lnk", ".url"} and any(
+                    p.is_relative_to(r) for r in get_allowed_shortcut_roots()
+                )
+                return ok, "OK" if ok else f"Acceso directo fuera de rutas permitidas: {p}"
+            return False, f"Tipo de app no autorizado: {kind}"
 
         return True, "OK"

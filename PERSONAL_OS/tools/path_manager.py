@@ -1,3 +1,4 @@
+import os
 import csv
 import json
 from datetime import datetime
@@ -14,6 +15,42 @@ class PathManager:
         self.output_dir = self.base_dir / "data" / "paths"
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
+    def scan_allowed_roots(self, permissions_file: Path | None = None) -> list[dict]:
+        perm_path = permissions_file or (self.base_dir / "security" / "permissions.json")
+        rules = json.loads(perm_path.read_text(encoding="utf-8"))
+        roots = [Path(p).expanduser() for p in rules.get("allowed_root_paths", [])]
+        ignored_dirs = {"node_modules", ".git", "__pycache__", ".venv", "venv", "$recycle.bin"}
+
+        seen_paths: set[str] = set()
+        self.records = []
+        self.source_folder = "allowed_root_paths"
+        self.extensions_filter = []
+
+        for root in roots:
+            if not root.is_dir():
+                continue
+            for dirpath, dirnames, filenames in os.walk(root):
+                dirnames[:] = [d for d in dirnames if d.lower() not in ignored_dirs and not d.startswith(".")]
+                current = Path(dirpath)
+                for d in dirnames:
+                    full = (current / d).resolve()
+                    s_full = str(full).replace("\\", "/")
+                    if s_full not in seen_paths:
+                        seen_paths.add(s_full)
+                        self.records.append({"name": d, "type": "folder", "extension": "", "path": s_full})
+                for f in filenames:
+                    full = (current / f).resolve()
+                    s_full = str(full).replace("\\", "/")
+                    if s_full not in seen_paths:
+                        seen_paths.add(s_full)
+                        self.records.append({
+                            "name": f,
+                            "type": "file",
+                            "extension": full.suffix.lower(),
+                            "path": s_full,
+                        })
+        return self.records
+    
     def select_folder(self):
         root = Tk()
         root.withdraw()

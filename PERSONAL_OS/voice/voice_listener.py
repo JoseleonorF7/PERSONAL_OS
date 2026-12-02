@@ -261,8 +261,8 @@ def interpret_instruction(
         return {"intent": "memory_query", "query_type": CONTEXT_QUERIES[stripped]}
 
 
-    if stripped in REPEAT_PHRASES:
-        return {"intent": "context", "target_type": "repeat_last"}
+    if stripped in {"actualiza el indice", "actualizar indice", "reindexar", "reindexar pc", "escanea aplicaciones"}:
+        return {"intent": "step", "step": {"action": "refresh_index"}}
 
     # 2. Comandos exactos en commands.json
     command_id = recognize_command(text, catalog=catalog)
@@ -353,7 +353,21 @@ def interpret_instruction(
         script_key = _match_key(raw_entity, settings.get("scripts", {}))
         if script_key:
             return {"intent": "step", "step": {"action": "run_script", "target": script_key}}
-
+        from tools.app_discoverer import AppDiscoverer
+        discovered = AppDiscoverer().find(raw_entity, limit=1, min_score=0.85)
+        if discovered:
+            m = discovered[0]
+            if m["kind"] == "configured":
+                return {"intent": "step", "step": {"action": "open_app", "target": m["target"]}}
+            return {
+                "intent": "step",
+                "step": {
+                    "action": "open_discovered_app",
+                    "name": m["name"],
+                    "kind": m["kind"],
+                    "target": m["target"],
+                },
+            }
     # 7. Búsqueda dinámica en FileFinder
     item_type = None
     extension = None

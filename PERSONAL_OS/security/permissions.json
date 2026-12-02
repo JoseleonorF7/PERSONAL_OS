@@ -7,7 +7,9 @@
         "find_file",
         "open_project",
         "run_script",
-        "close_process"
+        "close_process",
+        "open_discovered_app",
+        "refresh_index"
     ],
     "confirm_actions": [
         "close_process",

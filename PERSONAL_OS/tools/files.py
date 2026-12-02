@@ -12,6 +12,14 @@ class FileTool:
         self.finder = FileFinder()
         self.path_validator = path_validator or PathValidator(PERMISSIONS_FILE)
 
+    
+    def open_path(self, raw_path: str) -> str:
+        file_path = Path(raw_path).expanduser()
+        self._ensure_allowed(file_path)
+        if not file_path.is_file():
+            raise FileNotFoundError(f"No se encontró el archivo: {file_path}")
+        os.startfile(str(file_path))
+        return f"Archivo abierto: {file_path}"
     def _ensure_allowed(self, file_path: Path) -> None:
         ok, reason = self.path_validator.is_path_allowed(str(file_path))
         if not ok:

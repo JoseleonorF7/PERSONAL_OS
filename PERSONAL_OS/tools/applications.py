@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,29 @@ class ApplicationTool:
     def __init__(self, settings: dict):
         self.applications = settings.get("applications", {})
         self.scripts = settings.get("scripts", {})
+    
+    def open_discovered(self, target: str, kind: str, name: str = "") -> str:
+        if kind == "configured":
+            return self.open_app(target)
+
+        if kind == "steam":
+            if not re.fullmatch(r"steam://rungameid/\d+", target):
+                raise PermissionError(f"URI de Steam no válida: {target}")
+            os.startfile(target)
+            return f"Juego iniciado: {name or target}"
+
+        if kind == "shortcut":
+            from tools.app_discoverer import get_allowed_shortcut_roots
+
+            shortcut_path = Path(target).resolve()
+            if shortcut_path.suffix.lower() not in {".lnk", ".url"} or not shortcut_path.is_file():
+                raise PermissionError(f"Acceso directo no válido: {shortcut_path}")
+            if not any(shortcut_path.is_relative_to(r) for r in get_allowed_shortcut_roots()):
+                raise PermissionError(f"Acceso directo fuera de carpetas permitidas: {shortcut_path}")
+            os.startfile(str(shortcut_path))
+            return f"Programa iniciado: {name or shortcut_path.stem}"
+
+        raise ValueError(f"Tipo de aplicación descubierta no soportado: {kind}")
 
     def open_app(self, target: str) -> str:
         executable = self.applications.get(target)

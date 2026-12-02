@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from pathlib import Path
 
 
 def _norm(text: str) -> str:
@@ -11,6 +12,15 @@ def _norm(text: str) -> str:
 
 
 class ResourceResolver:
+    def __init__(self):
+        from security.path_validator import PathValidator
+        from tools.app_discoverer import AppDiscoverer
+        from tools.file_finder import FileFinder
+
+        self.app_discoverer = AppDiscoverer()
+        self.file_finder = FileFinder()
+        self.path_validator = PathValidator(Path(__file__).resolve().parent.parent / "security" / "permissions.json")
+
     def _find_exact_key(self, name: str, section: dict) -> str | None:
         target_norm = _norm(name)
         if not target_norm:
@@ -29,7 +39,7 @@ class ResourceResolver:
                 expanded.extend(self.resolve_open_target(item, settings))
             return expanded
 
-        # 2. ¿Es una aplicación, proyecto, carpeta o archivo autorizado?
+        # 2. ¿Es una aplicación, proyecto, carpeta o archivo autorizado en settings.json?
         app_key = self._find_exact_key(target, settings.get("applications", {}))
         if app_key:
             return [{"action": "open_app", "target": app_key}]
@@ -45,6 +55,28 @@ class ResourceResolver:
         file_key = self._find_exact_key(target, settings.get("files", {}))
         if file_key:
             return [{"action": "open_file", "target": file_key}]
+
+        # 3. ¿Está en el índice de apps/juegos descubiertos?
+        app_matches = self.app_discoverer.find(target, limit=1, min_score=0.82)
+        if app_matches:
+            m = app_matches[0]
+            if m["kind"] == "configured":
+                return [{"action": "open_app", "target": m["target"]}]
+            return [{
+                "action": "open_discovered_app",
+                "name": m["name"],
+                "kind": m["kind"],
+                "target": m["target"],
+            }]
+
+        # 4. ¿Está en el índice local de carpetas/archivos autorizados?
+        file_matches = self.file_finder.find(target, limit=1)
+        if file_matches and file_matches[0]["score"] >= 0.85:
+            m = file_matches[0]
+            if self.path_validator.is_path_allowed(m["path"])[0]:
+                if m["type"] == "folder":
+                    return [{"action": "open_folder", "path": m["path"]}]
+                return [{"action": "open_file", "path": m["path"]}]
 
         raise ValueError(f"Recurso autorizado no encontrado para 'open': {target}")
 
@@ -80,5 +112,4 @@ class ResourceResolver:
                 raise ValueError(f"Script no registrado: {target}")
             return [{"action": "run_script", "target": script_key}]
 
-        # Si ya viene tipado internamente (ej: desde Python directo), pasarlo tal cual
         return [step]

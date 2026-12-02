@@ -1,0 +1,944 @@
+{
+    "generated_at": "2026-12-02T11:48:46",
+    "total": 134,
+    "items": [
+        {
+            "name": "Access",
+            "norm_name": "access",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Access.lnk"
+        },
+        {
+            "name": "Administrador de grabaciones de Skype Empresarial",
+            "norm_name": "administrador de grabaciones de skype empresarial",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Herramientas de Microsoft Office/Administrador de grabaciones de Skype Empresarial.lnk"
+        },
+        {
+            "name": "Administrative Tools",
+            "norm_name": "administrative tools",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/System Tools/Administrative Tools.lnk"
+        },
+        {
+            "name": "Android Studio",
+            "norm_name": "android studio",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Android Studio/Android Studio.lnk"
+        },
+        {
+            "name": "Application Verifier (WOW)",
+            "norm_name": "application verifier wow",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Application Verifier (X86)/Application Verifier (WOW).lnk"
+        },
+        {
+            "name": "Application Verifier (X64)",
+            "norm_name": "application verifier x64",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Application Verifier (X64)/Application Verifier (X64).lnk"
+        },
+        {
+            "name": "AutoHotkey Dash",
+            "norm_name": "autohotkey dash",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/AutoHotkey Dash.lnk"
+        },
+        {
+            "name": "AutoHotkey Window Spy",
+            "norm_name": "autohotkey window spy",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/AutoHotkey Window Spy.lnk"
+        },
+        {
+            "name": "Brave",
+            "norm_name": "brave",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Brave.lnk"
+        },
+        {
+            "name": "Character Map",
+            "norm_name": "character map",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/System Tools/Character Map.lnk"
+        },
+        {
+            "name": "chrome",
+            "norm_name": "chrome",
+            "kind": "configured",
+            "source": "settings.json",
+            "target": "chrome"
+        },
+        {
+            "name": "Cisco Packet Tracer",
+            "norm_name": "cisco packet tracer",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Cisco Packet Tracer/Cisco Packet Tracer.lnk"
+        },
+        {
+            "name": "ClipGrab",
+            "norm_name": "clipgrab",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/ClipGrab/ClipGrab.lnk"
+        },
+        {
+            "name": "ClipGrab en la Web",
+            "norm_name": "clipgrab en la web",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/ClipGrab/ClipGrab en la Web.url"
+        },
+        {
+            "name": "Command Prompt",
+            "norm_name": "command prompt",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/System Tools/Command Prompt.lnk"
+        },
+        {
+            "name": "Component Services",
+            "norm_name": "component services",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Component Services.lnk"
+        },
+        {
+            "name": "computer",
+            "norm_name": "computer",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/System Tools/computer.lnk"
+        },
+        {
+            "name": "Computer Management",
+            "norm_name": "computer management",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Computer Management.lnk"
+        },
+        {
+            "name": "Control Panel",
+            "norm_name": "control panel",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/System Tools/Control Panel.lnk"
+        },
+        {
+            "name": "DeepL",
+            "norm_name": "deepl",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/DeepL.lnk"
+        },
+        {
+            "name": "DeepL auto-start",
+            "norm_name": "deepl auto start",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/DeepL auto-start.lnk"
+        },
+        {
+            "name": "dfrgui",
+            "norm_name": "dfrgui",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/dfrgui.lnk"
+        },
+        {
+            "name": "Disk Cleanup",
+            "norm_name": "disk cleanup",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Disk Cleanup.lnk"
+        },
+        {
+            "name": "Documentation",
+            "norm_name": "documentation",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/VideoLAN/Documentation.lnk"
+        },
+        {
+            "name": "Documentation for Desktop Apps",
+            "norm_name": "documentation for desktop apps",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Documentation for Desktop Apps.lnk"
+        },
+        {
+            "name": "Documentation for UWP Apps",
+            "norm_name": "documentation for uwp apps",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Documentation for UWP Apps.lnk"
+        },
+        {
+            "name": "Event Viewer",
+            "norm_name": "event viewer",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Event Viewer.lnk"
+        },
+        {
+            "name": "Excel",
+            "norm_name": "excel",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Excel.lnk"
+        },
+        {
+            "name": "File Explorer",
+            "norm_name": "file explorer",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/System Tools/File Explorer.lnk"
+        },
+        {
+            "name": "Git Bash",
+            "norm_name": "git bash",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Git/Git Bash.lnk"
+        },
+        {
+            "name": "Git CMD",
+            "norm_name": "git cmd",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Git/Git CMD.lnk"
+        },
+        {
+            "name": "Git FAQs (Frequently Asked Questions)",
+            "norm_name": "git faqs frequently asked questions",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Git/Git FAQs (Frequently Asked Questions).url"
+        },
+        {
+            "name": "Git GUI",
+            "norm_name": "git gui",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Git/Git GUI.lnk"
+        },
+        {
+            "name": "Git Release Notes",
+            "norm_name": "git release notes",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Git/Git Release Notes.lnk"
+        },
+        {
+            "name": "Google Chrome",
+            "norm_name": "google chrome",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Google Chrome.lnk"
+        },
+        {
+            "name": "Google Drive",
+            "norm_name": "google drive",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Chrome Apps/Google Drive.lnk"
+        },
+        {
+            "name": "Grammarly",
+            "norm_name": "grammarly",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Grammarly.lnk"
+        },
+        {
+            "name": "GRASS GIS 8.4.2",
+            "norm_name": "grass gis 8 4 2",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/QGIS 3.44.10/GRASS GIS 8.4.2.lnk"
+        },
+        {
+            "name": "IDLE (Python 3.12 64-bit)",
+            "norm_name": "idle python 3 12 64 bit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Python 3.12/IDLE (Python 3.12 64-bit).lnk"
+        },
+        {
+            "name": "IDLE (Python 3.14 64-bit)",
+            "norm_name": "idle python 3 14 64 bit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Python 3.14/IDLE (Python 3.14 64-bit).lnk"
+        },
+        {
+            "name": "Immersive Control Panel",
+            "norm_name": "immersive control panel",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Immersive Control Panel.lnk"
+        },
+        {
+            "name": "IntelliJ IDEA Community Edition 2024.1.2",
+            "norm_name": "intellij idea community edition 2024 1 2",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/JetBrains/IntelliJ IDEA Community Edition 2024.1.2.lnk"
+        },
+        {
+            "name": "Internet Explorer",
+            "norm_name": "internet explorer",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Accessories/Internet Explorer.lnk"
+        },
+        {
+            "name": "iSCSI Initiator",
+            "norm_name": "iscsi initiator",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/iSCSI Initiator.lnk"
+        },
+        {
+            "name": "Lovers in a Dangerous Spacetime",
+            "norm_name": "lovers in a dangerous spacetime",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Lovers in a Dangerous Spacetime [GOG.com]/Lovers in a Dangerous Spacetime.lnk"
+        },
+        {
+            "name": "Magnify",
+            "norm_name": "magnify",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Accessibility/Magnify.lnk"
+        },
+        {
+            "name": "Math Input Panel",
+            "norm_name": "math input panel",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Math Input Panel.lnk"
+        },
+        {
+            "name": "Memory Diagnostics Tool",
+            "norm_name": "memory diagnostics tool",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Memory Diagnostics Tool.lnk"
+        },
+        {
+            "name": "Microsoft Edge",
+            "norm_name": "microsoft edge",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Microsoft Edge.lnk"
+        },
+        {
+            "name": "Narrator",
+            "norm_name": "narrator",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Accessibility/Narrator.lnk"
+        },
+        {
+            "name": "Notepad",
+            "norm_name": "notepad",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Notepad.lnk"
+        },
+        {
+            "name": "Nuevo acceso directo",
+            "norm_name": "nuevo acceso directo",
+            "kind": "shortcut",
+            "source": "Desktop",
+            "target": "C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE BRAIN TUMOR/Nuevo acceso directo.lnk"
+        },
+        {
+            "name": "OBS Studio",
+            "norm_name": "obs studio",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/OBS Studio.lnk"
+        },
+        {
+            "name": "obsidian",
+            "norm_name": "obsidian",
+            "kind": "configured",
+            "source": "settings.json",
+            "target": "obsidian"
+        },
+        {
+            "name": "ODBC Data Sources (32-bit)",
+            "norm_name": "odbc data sources 32 bit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/ODBC Data Sources (32-bit).lnk"
+        },
+        {
+            "name": "ODBC Data Sources (64-bit)",
+            "norm_name": "odbc data sources 64 bit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/ODBC Data Sources (64-bit).lnk"
+        },
+        {
+            "name": "Ollama",
+            "norm_name": "ollama",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Ollama.lnk"
+        },
+        {
+            "name": "On-Screen Keyboard",
+            "norm_name": "on screen keyboard",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Accessibility/On-Screen Keyboard.lnk"
+        },
+        {
+            "name": "OneNote",
+            "norm_name": "onenote",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/OneNote.lnk"
+        },
+        {
+            "name": "OSGeo4W Setup",
+            "norm_name": "osgeo4w setup",
+            "kind": "shortcut",
+            "source": "Desktop",
+            "target": "C:/Users/Usuario/Desktop/MARY/QGIS 3.44.10/OSGeo4W Setup.lnk"
+        },
+        {
+            "name": "OSGeo4W Shell",
+            "norm_name": "osgeo4w shell",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/QGIS 3.44.10/OSGeo4W Shell.lnk"
+        },
+        {
+            "name": "Outlook (classic)",
+            "norm_name": "outlook classic",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Outlook (classic).lnk"
+        },
+        {
+            "name": "Paint",
+            "norm_name": "paint",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Paint.lnk"
+        },
+        {
+            "name": "Papelera de reciclaje",
+            "norm_name": "papelera de reciclaje",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Papelera de reciclaje.lnk"
+        },
+        {
+            "name": "Performance Monitor",
+            "norm_name": "performance monitor",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Performance Monitor.lnk"
+        },
+        {
+            "name": "PowerPoint",
+            "norm_name": "powerpoint",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/PowerPoint.lnk"
+        },
+        {
+            "name": "Preferencias de idioma de Office",
+            "norm_name": "preferencias de idioma de office",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Herramientas de Microsoft Office/Preferencias de idioma de Office.lnk"
+        },
+        {
+            "name": "Print Management",
+            "norm_name": "print management",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Print Management.lnk"
+        },
+        {
+            "name": "Project",
+            "norm_name": "project",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Project.lnk"
+        },
+        {
+            "name": "Project Server Accounts",
+            "norm_name": "project server accounts",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Herramientas de Microsoft Office/Project Server Accounts.lnk"
+        },
+        {
+            "name": "Python 3.12 (64-bit)",
+            "norm_name": "python 3 12 64 bit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Python 3.12/Python 3.12 (64-bit).lnk"
+        },
+        {
+            "name": "Python 3.12 Module Docs (64-bit)",
+            "norm_name": "python 3 12 module docs 64 bit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Python 3.12/Python 3.12 Module Docs (64-bit).lnk"
+        },
+        {
+            "name": "Python 3.14 (64-bit)",
+            "norm_name": "python 3 14 64 bit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Python 3.14/Python 3.14 (64-bit).lnk"
+        },
+        {
+            "name": "Python 3.14 Module Docs (64-bit)",
+            "norm_name": "python 3 14 module docs 64 bit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Python 3.14/Python 3.14 Module Docs (64-bit).lnk"
+        },
+        {
+            "name": "QGIS Desktop 3.44.10",
+            "norm_name": "qgis desktop 3 44 10",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/QGIS 3.44.10/QGIS Desktop 3.44.10.lnk"
+        },
+        {
+            "name": "QGIS-OSGeo4W-3.44.10-1 - Acceso directo",
+            "norm_name": "qgis osgeo4w 3 44 10 1 acceso directo",
+            "kind": "shortcut",
+            "source": "Desktop",
+            "target": "C:/Users/Usuario/Desktop/MARY/pdfs/QGIS-OSGeo4W-3.44.10-1 - Acceso directo.lnk"
+        },
+        {
+            "name": "Qt Designer with QGIS 3.44.10 custom widgets",
+            "norm_name": "qt designer with qgis 3 44 10 custom widgets",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/QGIS 3.44.10/Qt Designer with QGIS 3.44.10 custom widgets.lnk"
+        },
+        {
+            "name": "Qt Linguist",
+            "norm_name": "qt linguist",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Cisco Packet Tracer/Qt Linguist.lnk"
+        },
+        {
+            "name": "Que hay de nuevo en la última versión",
+            "norm_name": "que hay de nuevo en la ultima version",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/WinRAR/Que hay de nuevo en la última versión.lnk"
+        },
+        {
+            "name": "Quick Assist",
+            "norm_name": "quick assist",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Quick Assist.lnk"
+        },
+        {
+            "name": "RecoveryDrive",
+            "norm_name": "recoverydrive",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/RecoveryDrive.lnk"
+        },
+        {
+            "name": "Reference Documentation",
+            "norm_name": "reference documentation",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Java Development Kit/Reference Documentation.url"
+        },
+        {
+            "name": "Registry Editor",
+            "norm_name": "registry editor",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Registry Editor.lnk"
+        },
+        {
+            "name": "Release Notes",
+            "norm_name": "release notes",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/VideoLAN/Release Notes.lnk"
+        },
+        {
+            "name": "Remote Desktop Connection",
+            "norm_name": "remote desktop connection",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Remote Desktop Connection.lnk"
+        },
+        {
+            "name": "Resource Monitor",
+            "norm_name": "resource monitor",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Resource Monitor.lnk"
+        },
+        {
+            "name": "Roblox Player",
+            "norm_name": "roblox player",
+            "kind": "shortcut",
+            "source": "Desktop",
+            "target": "C:/Users/Usuario/Desktop/MARY/pdfs/Roblox Player.lnk"
+        },
+        {
+            "name": "Roblox Studio",
+            "norm_name": "roblox studio",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Roblox/Roblox Studio.lnk"
+        },
+        {
+            "name": "Run",
+            "norm_name": "run",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/System Tools/Run.lnk"
+        },
+        {
+            "name": "SAGA GIS 9.11.1",
+            "norm_name": "saga gis 9 11 1",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/QGIS 3.44.10/SAGA GIS 9.11.1.lnk"
+        },
+        {
+            "name": "Sample Desktop Apps",
+            "norm_name": "sample desktop apps",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Sample Desktop Apps.lnk"
+        },
+        {
+            "name": "Sample UWP Apps",
+            "norm_name": "sample uwp apps",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Sample UWP Apps.lnk"
+        },
+        {
+            "name": "Saves",
+            "norm_name": "saves",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Cisco Packet Tracer/Saves.lnk"
+        },
+        {
+            "name": "Security Configuration Management",
+            "norm_name": "security configuration management",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Security Configuration Management.lnk"
+        },
+        {
+            "name": "services",
+            "norm_name": "services",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/services.lnk"
+        },
+        {
+            "name": "Setup",
+            "norm_name": "setup",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/QGIS 3.44.10/Setup.lnk"
+        },
+        {
+            "name": "Skype Empresarial",
+            "norm_name": "skype empresarial",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Skype Empresarial.lnk"
+        },
+        {
+            "name": "Snipping Tool",
+            "norm_name": "snipping tool",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Snipping Tool.lnk"
+        },
+        {
+            "name": "Speech Recognition",
+            "norm_name": "speech recognition",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessibility/Speech Recognition.lnk"
+        },
+        {
+            "name": "Spreadsheet Compare",
+            "norm_name": "spreadsheet compare",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Herramientas de Microsoft Office/Spreadsheet Compare.lnk"
+        },
+        {
+            "name": "Steps Recorder",
+            "norm_name": "steps recorder",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Steps Recorder.lnk"
+        },
+        {
+            "name": "Super Nintendo",
+            "norm_name": "super nintendo",
+            "kind": "shortcut",
+            "source": "Desktop",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Super Nintendo.lnk"
+        },
+        {
+            "name": "Support",
+            "norm_name": "support",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Lovers in a Dangerous Spacetime [GOG.com]/Documents/Support.url"
+        },
+        {
+            "name": "System Configuration",
+            "norm_name": "system configuration",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/System Configuration.lnk"
+        },
+        {
+            "name": "System Information",
+            "norm_name": "system information",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/System Information.lnk"
+        },
+        {
+            "name": "Task Manager",
+            "norm_name": "task manager",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/System Tools/Task Manager.lnk"
+        },
+        {
+            "name": "Task Scheduler",
+            "norm_name": "task scheduler",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Task Scheduler.lnk"
+        },
+        {
+            "name": "Tools for Desktop Apps",
+            "norm_name": "tools for desktop apps",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Tools for Desktop Apps.lnk"
+        },
+        {
+            "name": "Tools for UWP Apps",
+            "norm_name": "tools for uwp apps",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Tools for UWP Apps.lnk"
+        },
+        {
+            "name": "VideoLAN Website",
+            "norm_name": "videolan website",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/VideoLAN/VideoLAN Website.lnk"
+        },
+        {
+            "name": "Visio",
+            "norm_name": "visio",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Visio.lnk"
+        },
+        {
+            "name": "Visual Studio Code",
+            "norm_name": "visual studio code",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Visual Studio Code/Visual Studio Code.lnk"
+        },
+        {
+            "name": "Visual Studio Installer",
+            "norm_name": "visual studio installer",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Visual Studio Installer.lnk"
+        },
+        {
+            "name": "VLC media player",
+            "norm_name": "vlc media player",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/VideoLAN/VLC media player.lnk"
+        },
+        {
+            "name": "VLC media player - reset preferences and cache files",
+            "norm_name": "vlc media player reset preferences and cache files",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/VideoLAN/VLC media player - reset preferences and cache files.lnk"
+        },
+        {
+            "name": "VLC media player skinned",
+            "norm_name": "vlc media player skinned",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/VideoLAN/VLC media player skinned.lnk"
+        },
+        {
+            "name": "vscode",
+            "norm_name": "vscode",
+            "kind": "configured",
+            "source": "settings.json",
+            "target": "vscode"
+        },
+        {
+            "name": "Windows App Cert Kit",
+            "norm_name": "windows app cert kit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows App Certification Kit/Windows App Cert Kit.lnk"
+        },
+        {
+            "name": "Windows Defender Firewall with Advanced Security",
+            "norm_name": "windows defender firewall with advanced security",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Administrative Tools/Windows Defender Firewall with Advanced Security.lnk"
+        },
+        {
+            "name": "Windows Fax and Scan",
+            "norm_name": "windows fax and scan",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Windows Fax and Scan.lnk"
+        },
+        {
+            "name": "Windows Media Player",
+            "norm_name": "windows media player",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Windows Media Player.lnk"
+        },
+        {
+            "name": "Windows PowerShell",
+            "norm_name": "windows powershell",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Windows PowerShell/Windows PowerShell.lnk"
+        },
+        {
+            "name": "Windows PowerShell ISE",
+            "norm_name": "windows powershell ise",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows PowerShell/Windows PowerShell ISE.lnk"
+        },
+        {
+            "name": "Windows PowerShell ISE (x86)",
+            "norm_name": "windows powershell ise x86",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows PowerShell/Windows PowerShell ISE (x86).lnk"
+        },
+        {
+            "name": "Windows PowerShell (x86)",
+            "norm_name": "windows powershell x86",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Windows PowerShell/Windows PowerShell (x86).lnk"
+        },
+        {
+            "name": "Windows Software Development Kit",
+            "norm_name": "windows software development kit",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Windows Software Development Kit.lnk"
+        },
+        {
+            "name": "WinRAR",
+            "norm_name": "winrar",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/WinRAR/WinRAR.lnk"
+        },
+        {
+            "name": "Wireshark",
+            "norm_name": "wireshark",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Wireshark.lnk"
+        },
+        {
+            "name": "Word",
+            "norm_name": "word",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Word.lnk"
+        },
+        {
+            "name": "Wordpad",
+            "norm_name": "wordpad",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Accessories/Wordpad.lnk"
+        },
+        {
+            "name": "YogaDNS",
+            "norm_name": "yogadns",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/YogaDNS.lnk"
+        },
+        {
+            "name": "YogaDNS Service Manager",
+            "norm_name": "yogadns service manager",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/YogaDNS/YogaDNS Service Manager.lnk"
+        },
+        {
+            "name": "YouTube",
+            "norm_name": "youtube",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Aplicaciones de Chrome/YouTube.lnk"
+        },
+        {
+            "name": "Zoom Workplace",
+            "norm_name": "zoom workplace",
+            "kind": "shortcut",
+            "source": "Programs",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Zoom/Zoom Workplace.lnk"
+        }
+    ]
+}

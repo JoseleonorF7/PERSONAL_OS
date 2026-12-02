@@ -871,6 +871,30 @@
             "target": "",
             "success": false,
             "message": "Ejecución cancelada por el usuario (acción sensible)."
+        },
+        {
+            "timestamp": "2026-12-02T11:51:05",
+            "input": "calculadora",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': calculadora"
+        },
+        {
+            "timestamp": "2026-12-02T11:52:03",
+            "input": "\"Abre Calculadora\"",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': calculadora"
+        },
+        {
+            "timestamp": "2026-12-02T11:58:02",
+            "input": "abre 'Cisco Packet Tracer'",
+            "intent": "open_discovered_app",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Cisco Packet Tracer/Cisco Packet Tracer.lnk",
+            "success": true,
+            "message": "Programa iniciado: Cisco Packet Tracer"
         }
     ]
 }

@@ -238,9 +238,26 @@ class CommandRouter:
 
         if intent == "search":
             if resolved["item_type"] == "folder":
-                step = {"action": "open_folder", "query": resolved["query"]}
+                if resolved["open_best"]:
+                    from tools.folders import FolderTool
+                    matches = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
+                    if not matches:
+                        self._emit(f"No se encontró la carpeta: {resolved['query']}")
+                        return False
+                    step = {"action": "open_folder", "path": matches[0]["path"]}
+                else:
+                    step = {"action": "open_folder", "query": resolved["query"]}
             elif resolved["open_best"]:
-                step = {"action": "open_file", "query": resolved["query"], "extension": resolved.get("extension")}
+                from tools.files import FileTool
+                matches = FileTool(settings).find_files(
+                    query=resolved["query"],
+                    extension=resolved.get("extension"),
+                    limit=1,
+                )
+                if not matches:
+                    self._emit(f"No se encontró el archivo: {resolved['query']}")
+                    return False
+                step = {"action": "open_file", "path": matches[0]["path"]}
             else:
                 step = {"action": "find_file", "query": resolved["query"], "extension": resolved.get("extension")}
             return self._validate_and_execute_plan([step], phrase, settings, engine)

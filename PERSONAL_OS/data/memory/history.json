@@ -1079,6 +1079,14 @@
             "target": "C:/Users/Usuario/Documents/PERSONALES/Cedula oficial Y RUV.pdf",
             "success": true,
             "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Cedula oficial Y RUV.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T14:05:24",
+            "input": "\"abre el archivo Cedula oficial.pdf\"",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Documents/PERSONALES/Cedula oficial.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Cedula oficial.pdf"
         }
     ]
 }

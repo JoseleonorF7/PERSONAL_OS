@@ -99,9 +99,8 @@ class ExplorerSearchWorker(QThread):
             for m in FileFinder().find(self.query, limit=25):
                 results.append({"label": f"[{m['type'].upper()}] {m['name']} — {m['path']}", "action": m["type"], "data": m})
         elif self.mode == "content":
-            for m in ContentSearchTool().search(self.query, limit=15):
+            for m in ContentSearchTool().search(self.query, limit=15, cancel_check=self.isInterruptionRequested):
                 results.append({"label": f"[CONTENIDO] {m['name']} — ...{m['snippet']}...", "action": "file", "data": m})
-        self.results_signal.emit(results)
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -405,3 +404,13 @@ class MainWindow(QMainWindow):
             self.run_phrase(f"abre la carpeta {data['name']}")
         else:
             self.run_phrase(f"abre el archivo {data['name']}")
+        
+    def closeEvent(self, event):
+        if self.search_worker and self.search_worker.isRunning():
+            self.search_worker.requestInterruption()
+            self.search_worker.wait(1500)
+        if self.worker and self.worker.isRunning():
+            self.worker.wait(1500)
+        if self.voice_worker and self.voice_worker.isRunning():
+            self.voice_worker.wait(1500)
+        event.accept()

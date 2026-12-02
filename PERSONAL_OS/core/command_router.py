@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from core.ai_engine import AIEngine
 from core.command_registry import build_default_registry
 from core.context_manager import ContextManager
 from core.execution_engine import ExecutionEngine
@@ -8,6 +9,11 @@ from voice.voice_listener import interpret_instruction
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
+
+AI_TRIGGER_KEYWORDS = (
+    "prepara", "organiza", "entorno", "continua", "tarea",
+    "comprueba", "necesito para", "y ", "luego", "despues",
+)
 
 
 def load_json(path: Path) -> dict:
@@ -19,6 +25,7 @@ class CommandRouter:
     def __init__(self):
         self.memory = MemoryManager()
         self.context = ContextManager(self.memory)
+        self.ai_engine = AIEngine(self.memory)
 
     def _build_runtime(self):
         settings = load_json(CONFIG_DIR / "settings.json")
@@ -86,16 +93,45 @@ class CommandRouter:
             print(f"Error: {error}", flush=True)
             return False
 
+    def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
+        print("[AI] Consultando planificador local (Qwen3 1.7B)...", flush=True)
+        try:
+            plan_result = self.ai_engine.plan_request(phrase, settings=settings)
+        except Exception as error:
+            msg = f"Error en motor de IA: {error}"
+            self.memory.record_execution(phrase, "ai_plan", "", False, msg)
+            print(msg, flush=True)
+            return False
+
+        if not plan_result["ok"]:
+            self.memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
+            print(plan_result["message"], flush=True)
+            return False
+
+        all_ok = True
+        for step in plan_result["steps"]:
+            if not self._execute_and_record(engine, step, phrase):
+                all_ok = False
+        return all_ok
+
+    def _should_prefer_ai(self, phrase: str, parsed: dict | None) -> bool:
+        lower = phrase.lower()
+        if any(k in lower for k in AI_TRIGGER_KEYWORDS):
+            # Si Nivel 3 no devolvió comando exacto ni paso directo, delegar a la IA
+            if not parsed or parsed.get("intent") in {"open_any", "search"}:
+                return True
+        return parsed is None
+
     def run_phrase(self, phrase: str) -> bool:
         settings, catalog, engine = self._build_runtime()
         parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
-        resolved = self.context.resolve(parsed, settings=settings)
 
+        if self._should_prefer_ai(phrase, parsed):
+            return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+        resolved = self.context.resolve(parsed, settings=settings)
         if not resolved:
-            msg = f"No se entendió la instrucción: '{phrase}'"
-            self.memory.record_execution(phrase, "interpret", "", False, msg)
-            print(msg, flush=True)
-            return False
+            return self._run_with_ai(phrase, settings=settings, engine=engine)
 
         intent = resolved["intent"]
 
@@ -130,9 +166,19 @@ class CommandRouter:
         if intent == "open_any":
             query = resolved["query"]
             try:
-                return self._execute_and_record(engine, {"action": "open_file", "query": query}, phrase)
+                return self._execute_and_record(
+                    engine,
+                    {"action": "open_file", "query": query},
+                    phrase,
+                )
             except Exception:
-                return self._execute_and_record(engine, {"action": "open_folder", "query": query}, phrase)
+                try:
+                    return self._execute_and_record(
+                        engine,
+                        {"action": "open_folder", "query": query},
+                        phrase,
+                    )
+                except Exception:
+                    return self._run_with_ai(phrase, settings=settings, engine=engine)
 
-        print(f"Intención no soportada: {intent}", flush=True)
-        return False
+        return self._run_with_ai(phrase, settings=settings, engine=engine)

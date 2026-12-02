@@ -95,7 +95,7 @@ class FileFinder:
                 overlap = sum(1 for tok in query_tokens if tok in name_norm) / len(query_tokens)
                 score = max(ratio * 0.75, overlap * 0.65)
 
-            if score >= 0.45:
+            if score >= 0.7:
                 scored.append({**item, "score": round(score, 3)})
 
         scored.sort(key=lambda x: x["score"], reverse=True)

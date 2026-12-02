@@ -1,0 +1,3647 @@
+﻿
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\ai\prompts\planner_system.txt
+========================================
+Eres el planificador local de PERSONAL_OS en Windows.
+Convierte la peticiÃ³n del usuario en un JSON compacto (en una sola lÃ­nea) usando ÃšNICAMENTE las claves exactas de "Recursos".
+
+Formato obligatorio:
+{"goal":"resumen corto","steps":[...],"message":"resumen"}
+
+Acciones permitidas (mÃ¡ximo 3 pasos):
+- {"action":"open_app","target":"<clave exacta de applications>"}
+- {"action":"open_resource","target":"<clave exacta de resources>"}
+- {"action":"open_project","query":"<clave exacta de projects>"}
+- {"action":"open_file","target":"<clave exacta de files>"}
+- {"action":"find_file","query":"<nombre exacto pedido por el usuario>","extension":".pdf"}
+- {"action":"run_script","target":"<clave exacta de scripts>"}
+- {"action":"close_process","target":"<clave exacta de processes>"}
+
+Reglas estrictas:
+1. NO inventes archivos, PDFs ni bÃºsquedas si el usuario NO pidiÃ³ explÃ­citamente un archivo o documento.
+2. Si pide "entorno de programaciÃ³n" o similar, usa solo apps/proyectos relevantes (ej: open_project o open_app con vscode) y nada mÃ¡s.
+3. No agregues pasos de relleno. Si basta 1 o 2 pasos, devuelve solo 1 o 2 pasos.
+4. Si pide borrar, formatear o ejecutar comandos del sistema, devuelve "steps":[] y explica por quÃ© en "message".
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\ai\schemas\plan_schema.json
+========================================
+{
+    "type": "object",
+    "required": ["goal", "steps"],
+    "properties": {
+        "goal": {"type": "string"},
+        "steps": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+                "type": "object",
+                "required": ["action"],
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "open_app",
+                            "open_resource",
+                            "open_folder",
+                            "open_file",
+                            "find_file",
+                            "open_project",
+                            "run_script",
+                            "close_process"
+                        ]
+                    },
+                    "target": {"type": "string"},
+                    "query": {"type": "string"},
+                    "extension": {"type": "string"}
+                }
+            }
+        },
+        "message": {"type": "string"}
+    }
+}
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\ai\ollama_client.py
+========================================
+import json
+import re
+import urllib.error
+import urllib.request
+
+
+class OllamaClient:
+    def __init__(
+        self,
+        base_url: str = "http://127.0.0.1:11434",
+        model: str = "qwen3:1.7b",
+        timeout: int = 90,
+    ):
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.timeout = timeout
+
+    def is_available(self) -> bool:
+        try:
+            req = urllib.request.Request(f"{self.base_url}/api/tags", method="GET")
+            with urllib.request.urlopen(req, timeout=2) as resp:
+                return resp.status == 200
+        except Exception:
+            return False
+
+    def generate_json(self, system_prompt: str, user_prompt: str, schema: dict | None = None) -> dict:
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "think": False,
+            "keep_alive": "5m",
+            "format": "json",
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": f"{user_prompt}\n/no_think"},
+            ],
+            "options": {
+                "temperature": 0.1,
+                "num_ctx": 1024,
+                "num_thread": 3,
+                "num_predict": 400,
+            },
+        }
+
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.base_url}/api/chat",
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.URLError as error:
+            raise ConnectionError(f"Ollama no estÃ¡ activo en {self.base_url}: {error}")
+
+        content = body.get("message", {}).get("content", "").strip()
+        content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
+
+        if not content:
+            raise ValueError("El modelo devolviÃ³ una respuesta vacÃ­a.")
+
+        try:
+            return json.loads(content)
+        except json.JSONDecodeError as error:
+            match = re.search(r"\{.*\}", content, flags=re.DOTALL)
+            if match:
+                try:
+                    return json.loads(match.group(0))
+                except json.JSONDecodeError:
+                    pass
+            print(f"\n[ERROR JSON]: {error}\n[RESPUESTA]:\n{content}\n", flush=True)
+            raise ValueError("Qwen3 devolviÃ³ un JSON invÃ¡lido o incompleto.")
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\ai\__init__.py
+========================================
+
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\config\commands.json
+========================================
+{
+    "commands": {
+        "open_desktop": {
+            "action": "open_resource",
+            "target": "desktop",
+            "aliases": [
+                "abrir escritorio",
+                "open desktop"
+            ]
+        },
+        "open_documents": {
+            "action": "open_resource",
+            "target": "documents",
+            "aliases": [
+                "abrir documentos",
+                "open documents"
+            ]
+        },
+        "open_downloads": {
+            "action": "open_resource",
+            "target": "downloads",
+            "aliases": [
+                "abrir descargas",
+                "open downloads"
+            ]
+        },
+        "open_pictures": {
+            "action": "open_resource",
+            "target": "pictures",
+            "aliases": [
+                "abrir imagenes",
+                "abrir fotos",
+                "open pictures"
+            ]
+        },
+        "open_videos": {
+            "action": "open_resource",
+            "target": "videos",
+            "aliases": [
+                "abrir videos",
+                "open videos"
+            ]
+        },
+        "open_music": {
+            "action": "open_resource",
+            "target": "music",
+            "aliases": [
+                "abrir musica",
+                "open music"
+            ]
+        },
+        "open_after_university": {
+            "action": "open_resource",
+            "target": "after_university",
+            "aliases": [
+                "abrir after university",
+                "after university"
+            ]
+        },
+        "open_music_library": {
+            "action": "open_resource",
+            "target": "music_library",
+            "aliases": [
+                "abrir biblioteca de musica",
+                "abrir musica library"
+            ]
+        },
+        "open_vscode": {
+            "action": "open_app",
+            "target": "vscode",
+            "aliases": [
+                "abrir visual studio code",
+                "abrir vs code",
+                "open vs code"
+            ]
+        },
+        "open_obsidian": {
+            "action": "open_app",
+            "target": "obsidian",
+            "aliases": [
+                "abrir obsidian",
+                "open obsidian"
+            ]
+        },
+        "open_chrome": {
+            "action": "open_app",
+            "target": "chrome",
+            "aliases": [
+                "abrir chrome",
+                "abrir google chrome",
+                "open chrome"
+            ]
+        },
+        "open_notas": {
+            "action": "open_file",
+            "target": "notas_txt",
+            "aliases": [
+                "abrir notas",
+                "abre mis notas"
+            ]
+        },
+        "open_horario": {
+            "action": "open_file",
+            "target": "horario_pdf",
+            "aliases": [
+                "abrir horario",
+                "abre mi horario"
+            ]
+        },
+        "open_personal_os": {
+            "action": "open_project",
+            "query": "personal os",
+            "aliases": [
+                "abrir personal os",
+                "abrir proyecto personal os"
+            ]
+        },
+        "run_extraer_rutas": {
+            "action": "run_script",
+            "target": "extraer_rutas",
+            "aliases": [
+                "ejecutar extractor de rutas",
+                "lanzar extractor"
+            ]
+        },
+        "close_chrome": {
+            "action": "close_process",
+            "target": "chrome",
+            "aliases": [
+                "cierra chrome",
+                "cerrar chrome"
+            ]
+        },
+        "close_obsidian": {
+            "action": "close_process",
+            "target": "obsidian",
+            "aliases": [
+                "cierra obsidian",
+                "cerrar obsidian"
+            ]
+        },
+        "close_vscode": {
+            "action": "close_process",
+            "target": "vscode",
+            "aliases": [
+                "cierra visual studio code",
+                "cerrar visual studio code",
+                "cierra vs code"
+            ]
+        },
+        "work_mode": {
+            "action": "sequence",
+            "steps": [
+                "open_personal_os",
+                "open_after_university"
+            ],
+            "aliases": [
+                "modo trabajo",
+                "iniciar entorno de trabajo"
+            ]
+        },
+        "scan_paths": {
+            "action": "run_tool",
+            "target": "path_manager",
+            "aliases": [
+                "escanear rutas",
+                "extraer rutas",
+                "scan paths"
+            ]
+        }
+    }
+}
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\config\settings.json
+========================================
+{
+    "resources": {
+        "desktop": "C:/Users/Usuario/Desktop",
+        "documents": "C:/Users/Usuario/Documents",
+        "downloads": "C:/Users/Usuario/Downloads",
+        "pictures": "C:/Users/Usuario/Pictures",
+        "videos": "C:/Users/Usuario/Videos",
+        "music": "C:/Users/Usuario/Music",
+        "after_university": "C:/Users/Usuario/Desktop/AFTER UNIVERSITY",
+        "music_library": "C:/Users/Usuario/Music/Music"
+    },
+    "applications": {
+        "vscode": "code",
+        "obsidian": "C:/Users/Usuario/AppData/Local/Programs/Obsidian/Obsidian.exe",
+        "chrome": "C:/Program Files/Google/Chrome/Application/chrome.exe"
+    },
+    "files": {
+        "certificado_grado": "C:/Users/Usuario/Documents/PERSONALES/Certificates/Acta de grado - universidad.pdf",
+    "certificado_colegio": "C:/Users/Usuario/Documents/PERSONALES/Certificates/acta de grado colegio.pdf",
+    "libro_1984": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1984.pdf"
+    },
+    "projects": {
+        "personal os": "C:/Users/Usuario/Desktop/PERSONAL_OS"
+    },
+    "scripts": {
+        "extraer_rutas": "C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/tools/path_manager.py"
+    },
+    "processes": {
+        "chrome": "chrome.exe",
+        "obsidian": "Obsidian.exe",
+        "vscode": "Code.exe"
+    }
+}
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\core\ai_engine.py
+========================================
+from ai.ollama_client import OllamaClient
+from core.memory_manager import MemoryManager
+from core.plan_validator import PlanValidator
+from core.planner import Planner
+
+
+class AIEngine:
+    def __init__(self, memory: MemoryManager):
+        self.memory = memory
+        self.client = OllamaClient()
+        self.planner = Planner(self.client)
+        self.validator = PlanValidator()
+
+    def plan_request(self, user_request: str, settings: dict) -> dict:
+        if not self.client.is_available():
+            return {
+                "ok": False,
+                "steps": [],
+                "message": "Ollama no estÃ¡ ejecutÃ¡ndose. Ãbrelo o inicia 'ollama serve'.",
+            }
+
+        context = self.memory.get_context()
+        raw_plan = self.planner.create_plan(user_request, settings=settings, context=context)
+        ok, steps, message = self.validator.validate(raw_plan, settings=settings)
+
+        return {
+            "ok": ok,
+            "goal": raw_plan.get("goal", user_request),
+            "steps": steps,
+            "message": raw_plan.get("message") or message if ok else message,
+        }
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\core\command_registry.py
+========================================
+from tools.applications import ApplicationTool
+from tools.files import FileTool
+from tools.folders import FolderTool
+from tools.processes import ProcessTool
+from tools.projects import ProjectTool
+
+
+class CommandRegistry:
+    def __init__(self):
+        self._handlers = {}
+
+    def register(self, action_name: str, handler) -> None:
+        self._handlers[action_name] = handler
+
+    def get(self, action_name: str):
+        return self._handlers.get(action_name)
+
+
+def build_default_registry(settings: dict) -> CommandRegistry:
+    registry = CommandRegistry()
+
+    apps = ApplicationTool(settings)
+    folders = FolderTool(settings)
+    files = FileTool(settings)
+    projects = ProjectTool(settings)
+    processes = ProcessTool(settings)
+
+    def handle_run_tool(step: dict) -> str:
+        target = step.get("target")
+        if target == "path_manager":
+            from tools.path_manager import PathManager
+
+            manager = PathManager()
+            folder = manager.select_folder()
+            if not folder:
+                return "Escaneo cancelado por el usuario."
+            results = manager.scan(folder, recursive=True)
+            manager.export_json()
+            manager.export_csv()
+            return f"Rutas extraÃ­das: {len(results)} desde {folder}"
+        raise ValueError(f"Herramienta no registrada: {target}")
+
+    def handle_open_file(step: dict) -> str:
+        if "target" in step:
+            return files.open_configured_file(step["target"])
+        return files.open_by_query(step["query"], step.get("extension"))
+
+    def handle_find_file(step: dict) -> str:
+        query = step.get("query", "")
+        matches = files.find_files(
+            query=query,
+            extension=step.get("extension"),
+            limit=5,
+        )
+        if not matches:
+            return f"No se encontraron archivos para '{query}'"
+        lines = [f"Resultados para '{query}':"]
+        for idx, item in enumerate(matches, 1):
+            lines.append(f"  {idx}. {item['path']} (score: {item['score']})")
+        return "\n".join(lines)
+
+    registry.register("open_app", lambda s: apps.open_app(s["target"]))
+    registry.register("run_script", lambda s: apps.run_script(s["target"]))
+    registry.register("open_resource", lambda s: folders.open_resource(s["target"]))
+    registry.register(
+        "open_folder",
+        lambda s: folders.open_path(s["path"]) if "path" in s else folders.open_by_query(s["query"]),
+    )
+    registry.register("open_file", handle_open_file)
+    registry.register("find_file", handle_find_file)
+    registry.register("open_project", lambda s: projects.open_project(s["query"]))
+    registry.register("close_process", lambda s: processes.close_process(s["target"]))
+    registry.register("run_tool", handle_run_tool)
+
+    return registry
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\core\command_router.py
+========================================
+import json
+from pathlib import Path
+from core.ai_engine import AIEngine
+from core.command_registry import build_default_registry
+from core.context_manager import ContextManager
+from core.execution_engine import ExecutionEngine
+from core.memory_manager import MemoryManager
+from voice.voice_listener import interpret_instruction
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+CONFIG_DIR = BASE_DIR / "config"
+
+AI_TRIGGER_KEYWORDS = (
+    "prepara", "organiza", "entorno", "continua", "tarea",
+    "comprueba", "necesito para", "y ", "luego", "despues",
+)
+
+
+def load_json(path: Path) -> dict:
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+class CommandRouter:
+    def __init__(self):
+        self.memory = MemoryManager()
+        self.context = ContextManager(self.memory)
+        self.ai_engine = AIEngine(self.memory)
+
+    def _build_runtime(self):
+        settings = load_json(CONFIG_DIR / "settings.json")
+        catalog = load_json(CONFIG_DIR / "commands.json")
+        registry = build_default_registry(settings)
+        engine = ExecutionEngine(registry, catalog)
+        return settings, catalog, engine
+
+    def run_command_id(self, command_id: str, raw_input: str | None = None) -> str:
+        action = "unknown"
+        target = command_id
+        try:
+            _, catalog, engine = self._build_runtime()
+            command = catalog.get("commands", {}).get(command_id)
+            if not command:
+                raise ValueError(f"Comando no registrado: {command_id}")
+
+            action = command.get("action", "unknown")
+            target = command.get("target") or command.get("query") or command_id
+
+            result = engine.execute_step(command)
+            self.memory.record_execution(
+                raw_input=raw_input or command_id,
+                action=action,
+                target=target,
+                success=True,
+                message=result,
+            )
+            print(result, flush=True)
+            return result
+        except Exception as error:
+            msg = f"Error: {error}"
+            self.memory.record_execution(
+                raw_input=raw_input or command_id,
+                action=action,
+                target=target,
+                success=False,
+                message=str(error),
+            )
+            print(msg, flush=True)
+            return msg
+
+    def _execute_and_record(self, engine: ExecutionEngine, step: dict, raw_phrase: str) -> bool:
+        action = step.get("action", "unknown")
+        target = step.get("target") or step.get("query") or step.get("path") or ""
+        try:
+            result = engine.execute_step(step)
+            self.memory.record_execution(
+                raw_input=raw_phrase,
+                action=action,
+                target=str(target),
+                success=True,
+                message=result,
+            )
+            print(result, flush=True)
+            return True
+        except Exception as error:
+            self.memory.record_execution(
+                raw_input=raw_phrase,
+                action=action,
+                target=str(target),
+                success=False,
+                message=str(error),
+            )
+            print(f"Error: {error}", flush=True)
+            return False
+
+    def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
+        print("[AI] Consultando planificador local (Qwen3 1.7B)...", flush=True)
+        try:
+            plan_result = self.ai_engine.plan_request(phrase, settings=settings)
+        except Exception as error:
+            msg = f"Error en motor de IA: {error}"
+            self.memory.record_execution(phrase, "ai_plan", "", False, msg)
+            print(msg, flush=True)
+            return False
+
+        if not plan_result["ok"]:
+            self.memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
+            print(plan_result["message"], flush=True)
+            return False
+
+        all_ok = True
+        for step in plan_result["steps"]:
+            if not self._execute_and_record(engine, step, phrase):
+                all_ok = False
+        return all_ok
+
+    def _should_prefer_ai(self, phrase: str, parsed: dict | None) -> bool:
+        lower = phrase.lower()
+        if any(k in lower for k in AI_TRIGGER_KEYWORDS):
+            # Si Nivel 3 no devolviÃ³ comando exacto ni paso directo, delegar a la IA
+            if not parsed or parsed.get("intent") in {"open_any", "search"}:
+                return True
+        return parsed is None
+
+    def run_phrase(self, phrase: str) -> bool:
+        settings, catalog, engine = self._build_runtime()
+        parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
+
+        if self._should_prefer_ai(phrase, parsed):
+            return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+        resolved = self.context.resolve(parsed, settings=settings)
+        if not resolved:
+            return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+        intent = resolved["intent"]
+
+        if intent == "response":
+            print(resolved["message"], flush=True)
+            return True
+
+        if intent == "command":
+            self.run_command_id(resolved["command_id"], raw_input=phrase)
+            return True
+
+        if intent == "step":
+            return self._execute_and_record(engine, resolved["step"], phrase)
+
+        if intent == "search":
+            if resolved["item_type"] == "folder":
+                step = {"action": "open_folder", "query": resolved["query"]}
+            elif resolved["open_best"]:
+                step = {
+                    "action": "open_file",
+                    "query": resolved["query"],
+                    "extension": resolved.get("extension"),
+                }
+            else:
+                step = {
+                    "action": "find_file",
+                    "query": resolved["query"],
+                    "extension": resolved.get("extension"),
+                }
+            return self._execute_and_record(engine, step, phrase)
+
+        if intent == "open_any":
+            query = resolved["query"]
+            try:
+                return self._execute_and_record(
+                    engine,
+                    {"action": "open_file", "query": query},
+                    phrase,
+                )
+            except Exception:
+                try:
+                    return self._execute_and_record(
+                        engine,
+                        {"action": "open_folder", "query": query},
+                        phrase,
+                    )
+                except Exception:
+                    return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+        return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\core\context_manager.py
+========================================
+from core.memory_manager import MemoryManager
+
+
+class ContextManager:
+    def __init__(self, memory: MemoryManager):
+        self.memory = memory
+
+    def _format_current_context(self) -> str:
+        ctx = self.memory.get_context()
+        active_project = ctx.get("active_project") or "ninguno"
+        last_app = ctx.get("last_application") or "ninguna"
+        last_resource = ctx.get("last_resource") or "ninguna"
+        last_cmd = ctx.get("last_command") or "ninguna"
+        return (
+            f"Contexto actual:\n"
+            f"  - Proyecto activo: {active_project}\n"
+            f"  - Ãšltima aplicaciÃ³n: {last_app}\n"
+            f"  - Ãšltima carpeta/recurso: {last_resource}\n"
+            f"  - Ãšltima orden: {last_cmd}"
+        )
+
+    def _format_recent_history(self) -> str:
+        events = self.memory.get_history(limit=5)
+        if not events:
+            return "TodavÃ­a no hay historial de acciones."
+        lines = ["Ãšltimas acciones:"]
+        for ev in events:
+            icon = "OK" if ev.get("success") else "ERROR"
+            lines.append(f"  - [{icon}] {ev.get('input')} -> {ev.get('intent')} ({ev.get('target')})")
+        return "\n".join(lines)
+
+    def _format_recent_errors(self) -> str:
+        errors = self.memory.get_errors(limit=5)
+        if not errors:
+            return "No hay errores registrados recientemente."
+        lines = ["Ãšltimos errores:"]
+        for err in errors:
+            lines.append(f"  - {err.get('timestamp')}: {err.get('input')} -> {err.get('message')}")
+        return "\n".join(lines)
+
+    def resolve(self, parsed: dict | None, settings: dict) -> dict | None:
+        if not parsed:
+            return None
+
+        intent = parsed["intent"]
+
+        # 1. Consultas directas a la memoria
+        if intent == "memory_query":
+            qtype = parsed.get("query_type")
+            if qtype == "recent_history":
+                return {"intent": "response", "message": self._format_recent_history()}
+            if qtype == "recent_errors":
+                return {"intent": "response", "message": self._format_recent_errors()}
+            return {"intent": "response", "message": self._format_current_context()}
+
+        # 2. Preferencias (ej: "abre mi editor", "cierra mi navegador")
+        if intent == "preference":
+            pref_key = parsed["pref_key"]
+            target = self.memory.get_preference(pref_key)
+            if not target:
+                return {"intent": "response", "message": f"No hay preferencia configurada para {pref_key}."}
+            return {
+                "intent": "step",
+                "step": {"action": parsed["action"], "target": target},
+            }
+
+        # 3. Ã“rdenes dependientes de contexto previo
+        if intent == "context":
+            target_type = parsed.get("target_type")
+
+            if target_type == "last_project":
+                project = self.memory.recall("last_project") or self.memory.get_preference("default_project")
+                if not project:
+                    return {"intent": "response", "message": "No recuerdo ningÃºn proyecto reciente."}
+                return {"intent": "step", "step": {"action": "open_project", "query": project}}
+
+            if target_type == "project_folder":
+                project = self.memory.recall("active_project") or self.memory.recall("last_project")
+                if not project:
+                    return {"intent": "response", "message": "No hay ningÃºn proyecto activo para abrir su carpeta."}
+                projects_cfg = settings.get("projects", {})
+                if project in projects_cfg:
+                    return {"intent": "step", "step": {"action": "open_folder", "path": projects_cfg[project]}}
+                return {"intent": "step", "step": {"action": "open_folder", "query": project}}
+
+            if target_type == "last_file":
+                last_file = self.memory.recall("last_file")
+                if not last_file:
+                    return {"intent": "response", "message": "No recuerdo ningÃºn archivo abierto recientemente."}
+                if last_file in settings.get("files", {}):
+                    return {"intent": "step", "step": {"action": "open_file", "target": last_file}}
+                return {"intent": "step", "step": {"action": "open_file", "query": last_file}}
+
+            if target_type == "last_app_close":
+                last_app = self.memory.recall("last_application")
+                if not last_app:
+                    return {"intent": "response", "message": "No recuerdo ninguna aplicaciÃ³n abierta recientemente."}
+                return {"intent": "step", "step": {"action": "close_process", "target": last_app}}
+
+            if target_type == "repeat_last":
+                last_action = self.memory.recall("last_action")
+                last_target = self.memory.recall("last_target")
+                if not last_action or not last_target:
+                    return {"intent": "response", "message": "No hay una acciÃ³n anterior para repetir."}
+                if last_action == "open_project":
+                    return {"intent": "step", "step": {"action": "open_project", "query": last_target}}
+                return {"intent": "step", "step": {"action": last_action, "target": last_target}}
+
+        return parsed
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\core\execution_engine.py
+========================================
+from core.command_registry import CommandRegistry
+
+
+class ExecutionEngine:
+    def __init__(self, registry: CommandRegistry, catalog: dict):
+        self.registry = registry
+        self.commands = catalog.get("commands", {})
+
+    def execute_step(self, step: dict) -> str:
+        action = step.get("action")
+
+        if action == "sequence":
+            results = []
+            for sub_step in step.get("steps", []):
+                if isinstance(sub_step, str):
+                    cmd_def = self.commands.get(sub_step)
+                    if not cmd_def:
+                        raise ValueError(f"Paso de secuencia no encontrado: {sub_step}")
+                    results.append(self.execute_step(cmd_def))
+                else:
+                    results.append(self.execute_step(sub_step))
+            return "\n".join(results)
+
+        handler = self.registry.get(action)
+        if not handler:
+            raise ValueError(f"AcciÃ³n no soportada: {action}")
+
+        return handler(step)
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\core\memory_manager.py
+========================================
+from pathlib import Path
+from memory.long_term import LongTermMemory
+from memory.preferences import PreferencesMemory
+from memory.short_term import ShortTermMemory
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+MEMORY_DIR = BASE_DIR / "data" / "memory"
+
+
+class MemoryManager:
+    def __init__(self, memory_dir: Path | None = None):
+        target_dir = memory_dir or MEMORY_DIR
+        self.short_term = ShortTermMemory(target_dir / "context.json")
+        self.long_term = LongTermMemory(target_dir / "history.json")
+        self.preferences = PreferencesMemory(target_dir / "preferences.json")
+
+    def remember(self, key: str, value) -> None:
+        self.short_term.set(key, value)
+
+    def recall(self, key: str, default=None):
+        return self.short_term.get(key, default)
+
+    def forget(self, key: str) -> None:
+        self.short_term.delete(key)
+
+    def get_context(self) -> dict:
+        return self.short_term.get_all()
+
+    def add_history(self, event: dict) -> None:
+        self.long_term.add_event(event)
+
+    def get_history(self, limit: int = 10) -> list[dict]:
+        return self.long_term.get_events(limit=limit)
+
+    def get_errors(self, limit: int = 10) -> list[dict]:
+        return self.long_term.get_errors(limit=limit)
+
+    def get_preference(self, key: str, default=None):
+        return self.preferences.get(key, default)
+
+    def set_preference(self, key: str, value) -> None:
+        self.preferences.set(key, value)
+
+    def record_execution(
+        self,
+        raw_input: str,
+        action: str,
+        target: str,
+        success: bool,
+        message: str = "",
+    ) -> None:
+        self.add_history({
+            "input": raw_input,
+            "intent": action,
+            "target": target,
+            "success": success,
+            "message": message,
+        })
+
+        if not success:
+            return
+
+        self.remember("last_action", action)
+        self.remember("last_target", target)
+        self.remember("last_command", raw_input)
+
+        if action == "open_project":
+            self.remember("active_project", target)
+            self.remember("last_project", target)
+        elif action == "open_app":
+            self.remember("last_application", target)
+        elif action == "open_resource":
+            self.remember("last_resource", target)
+        elif action == "open_file":
+            self.remember("last_file", target)
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\core\planner.py
+========================================
+import json
+from pathlib import Path
+from ai.ollama_client import OllamaClient
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+PROMPT_FILE = BASE_DIR / "ai" / "prompts" / "planner_system.txt"
+
+
+class Planner:
+    def __init__(self, client: OllamaClient | None = None):
+        self.client = client or OllamaClient()
+        self.system_prompt = PROMPT_FILE.read_text(encoding="utf-8")
+
+    def create_plan(self, user_request: str, settings: dict, context: dict) -> dict:
+        compact_resources = {
+            k: list(settings.get(k, {}).keys())
+            for k in ("applications", "resources", "projects", "files", "scripts", "processes")
+            if settings.get(k)
+        }
+        compact_context = {k: v for k, v in context.items() if v}
+
+        user_prompt = (
+            f"PeticiÃ³n: {user_request}\n"
+            f"Recursos: {json.dumps(compact_resources, ensure_ascii=False)}\n"
+            f"Contexto: {json.dumps(compact_context, ensure_ascii=False)}"
+        )
+
+        plan = self.client.generate_json(
+            system_prompt=self.system_prompt,
+            user_prompt=user_prompt,
+        )
+        print("[AI PLAN]")
+        print(json.dumps(plan, ensure_ascii=False, indent=2))
+        return plan
+
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\core\plan_validator.py
+========================================
+from security.access_controller import AccessController
+
+
+class PlanValidator:
+    def __init__(self, access_controller: AccessController | None = None):
+        self.access = access_controller or AccessController()
+
+    def validate(self, plan: dict, settings: dict) -> tuple[bool, list[dict], str]:
+        if not isinstance(plan, dict):
+            return False, [], "El plan generado no tiene formato de objeto."
+
+        steps = plan.get("steps")
+        if not isinstance(steps, list):
+            return False, [], "El plan no contiene una lista de pasos vÃ¡lida."
+
+        if not steps:
+            return False, [], plan.get("message") or "La IA no encontrÃ³ acciones seguras para ejecutar."
+
+        if len(steps) > self.access.max_steps:
+            return False, [], f"El plan supera el lÃ­mite de {self.access.max_steps} pasos."
+
+        validated_steps = []
+        for idx, step in enumerate(steps, 1):
+            if not isinstance(step, dict):
+                return False, [], f"El paso {idx} no es vÃ¡lido."
+
+            ok, reason = self.access.authorize_step(step, settings)
+            if not ok:
+                return False, [], f"Paso {idx} rechazado: {reason}"
+
+            validated_steps.append(step)
+
+        return True, validated_steps, "Plan validado."
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\core\__init__.py
+========================================
+
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\data\memory\context.json
+========================================
+{
+    "active_project": "personal os",
+    "last_project": "personal os",
+    "last_application": "chrome",
+    "last_resource": "documents",
+    "last_file": "certificado_colegio",
+    "last_action": "open_project",
+    "last_target": "personal os",
+    "last_command": "Prepara mi entorno de programaciÃ³n"
+}
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\data\memory\history.json
+========================================
+{
+    "events": [
+        {
+            "timestamp": "2026-11-29T19:03:29",
+            "input": "abre Personal OS",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-11-29T19:06:54",
+            "input": "abre Chrome",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "AplicaciÃ³n iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:07:30",
+            "input": "cierra la Ãºltima aplicaciÃ³n",
+            "intent": "close_process",
+            "target": "chrome",
+            "success": true,
+            "message": "Proceso cerrado: chrome.exe"
+        },
+        {
+            "timestamp": "2026-11-29T19:09:27",
+            "input": "abre mi navegador",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "AplicaciÃ³n iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:09:47",
+            "input": "abre documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-11-29T19:10:00",
+            "input": "abre su carpeta",
+            "intent": "open_folder",
+            "target": "C:/Users/Usuario/Desktop/PERSONAL_OS",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-11-29T19:10:16",
+            "input": "abre certificado grado",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-11-29T19:10:32",
+            "input": "abre el Ãºltimo archivo",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-11-29T19:10:48",
+            "input": "abre Chrome",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "AplicaciÃ³n iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:11:05",
+            "input": "repÃ­telo",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "AplicaciÃ³n iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:11:10",
+            "input": "repÃ­telo",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "AplicaciÃ³n iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-11-29T19:11:50",
+            "input": "abre una carpeta que no existe",
+            "intent": "open_folder",
+            "target": "que no existe",
+            "success": false,
+            "message": "No se encontrÃ³ la carpeta: que no existe"
+        },
+        {
+            "timestamp": "2026-11-30T10:48:25",
+            "input": "Este desleste es muy raro, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para",
+            "intent": "open_file",
+            "target": "este desleste es muy raro para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃƒÂ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf"
+        },
+        {
+            "timestamp": "2026-11-30T10:48:42",
+            "input": "El color es asÃ­ que ha hecho una idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de",
+            "intent": "open_file",
+            "target": "color es asi que ha hecho idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\BOOK AND IDEAS\\BOOK AND IDEAS.rar"
+        },
+        {
+            "timestamp": "2026-11-30T10:48:59",
+            "input": "La conocida pasada...",
+            "intent": "open_file",
+            "target": "conocida pasada",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: conocida pasada"
+        },
+        {
+            "timestamp": "2026-11-30T10:49:10",
+            "input": "Y no hay que saber que estamos con, ni me quien eres. Estamos de vuelta con.",
+            "intent": "open_file",
+            "target": "y no hay que saber que estamos con ni me quien eres estamos vuelta con",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: y no hay que saber que estamos con ni me quien eres estamos vuelta con"
+        },
+        {
+            "timestamp": "2026-11-30T10:49:21",
+            "input": "Y ahora un poquito de como marco ese ante y despuÃ©s le doy mil en los unidos, no tiene que ir a la viata.",
+            "intent": "open_file",
+            "target": "y ahora poquito como marco ese ante y despues le doy mil unidos no tiene que ir viata",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: y ahora poquito como marco ese ante y despues le doy mil unidos no tiene que ir viata"
+        },
+        {
+            "timestamp": "2026-11-30T10:49:33",
+            "input": "En completo se va a llamar que se me va a llamar a la serie de informaciÃ³n.",
+            "intent": "open_file",
+            "target": "completo se va llamar que se me va llamar serie informacion",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: completo se va llamar que se me va llamar serie informacion"
+        },
+        {
+            "timestamp": "2026-11-30T10:49:43",
+            "input": "No hay por un dÃ­a, recuerdos, que...",
+            "intent": "open_file",
+            "target": "no hay dia recuerdos que",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: no hay dia recuerdos que"
+        },
+        {
+            "timestamp": "2026-11-30T10:50:09",
+            "input": "Encontarla, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que",
+            "intent": "open_file",
+            "target": "encontarla no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: encontarla no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que"
+        },
+        {
+            "timestamp": "2026-11-30T10:50:26",
+            "input": "No sÃ©, receta de la sala, que no paso de agua.",
+            "intent": "open_file",
+            "target": "no se receta sala que no paso agua",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: no se receta sala que no paso agua"
+        },
+        {
+            "timestamp": "2026-11-30T10:50:43",
+            "input": "Me conceda el seÃ±Ã³n y en ese momento, el confesiono de Ã¡nita es muy llomping.",
+            "intent": "open_file",
+            "target": "me conceda senon y ese momento confesiono anita es muy llomping",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: me conceda senon y ese momento confesiono anita es muy llomping"
+        },
+        {
+            "timestamp": "2026-11-30T10:51:10",
+            "input": "A lo que sÃ­ me voy a dar, a lo que sÃ­ me voy a dar.",
+            "intent": "open_file",
+            "target": "lo que si me voy dar lo que si me voy dar",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: lo que si me voy dar lo que si me voy dar"
+        },
+        {
+            "timestamp": "2026-11-30T10:51:30",
+            "input": "Obviamente la vida de que estÃ¡ volviendo.",
+            "intent": "open_file",
+            "target": "obviamente vida que esta volviendo",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: obviamente vida que esta volviendo"
+        },
+        {
+            "timestamp": "2026-11-30T10:52:23",
+            "input": "Y no es de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura",
+            "intent": "open_file",
+            "target": "y no es pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: y no es pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura"
+        },
+        {
+            "timestamp": "2026-11-30T10:53:02",
+            "input": "Para que la gente conozca de Dios, atravese de la plataforma y con los mensajes contuntentes.",
+            "intent": "open_file",
+            "target": "para que gente conozca dios atravese plataforma y con mensajes contuntentes",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: para que gente conozca dios atravese plataforma y con mensajes contuntentes"
+        },
+        {
+            "timestamp": "2026-11-30T10:53:22",
+            "input": "y me quien eres. Estamos en vuelta con, de me quien eres.",
+            "intent": "open_file",
+            "target": "y me quien eres estamos vuelta con me quien eres",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: y me quien eres estamos vuelta con me quien eres"
+        },
+        {
+            "timestamp": "2026-11-30T10:54:24",
+            "input": "Comandos de voz en espaÃ±ol, abre documentos, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre",
+            "intent": "open_file",
+            "target": "comandos voz espanol abre documentos abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: comandos voz espanol abre documentos abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre"
+        },
+        {
+            "timestamp": "2026-11-30T10:54:35",
+            "input": "Este es muy bonito que una tica de trabajo conmigo eso y yo salgo, se que me entraba.",
+            "intent": "open_file",
+            "target": "este es muy bonito que tica trabajo conmigo eso y yo salgo se que me entraba",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: este es muy bonito que tica trabajo conmigo eso y yo salgo se que me entraba"
+        },
+        {
+            "timestamp": "2026-11-30T10:55:24",
+            "input": "El truco para el volto de la pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf,",
+            "intent": "open_file",
+            "target": "truco para volto abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: truco para volto abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf"
+        },
+        {
+            "timestamp": "2026-11-30T10:55:46",
+            "input": "Se convierte en pasores, los pasÃ³ muy rullos, yo me quiebra, que sofuÃ© en el 2015.",
+            "intent": "open_file",
+            "target": "se convierte pasores paso muy rullos yo me quiebra que sofue 2015",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: se convierte pasores paso muy rullos yo me quiebra que sofue 2015"
+        },
+        {
+            "timestamp": "2026-11-30T10:56:26",
+            "input": "Que uno tiene que guiar un encar, jala una muy bonita y con romÃ¡ntico todos los aÃ±os,",
+            "intent": "open_file",
+            "target": "que uno tiene que guiar encar jala muy bonita y con romantico todos anos",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: que uno tiene que guiar encar jala muy bonita y con romantico todos anos"
+        },
+        {
+            "timestamp": "2026-11-30T10:56:37",
+            "input": "Entonces, cuando tu te compras con un...",
+            "intent": "open_file",
+            "target": "cuando tu te compras con",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: cuando tu te compras con"
+        },
+        {
+            "timestamp": "2026-11-30T10:57:37",
+            "input": "Muy buenÃ­simo pero creo que si alguien...",
+            "intent": "open_file",
+            "target": "muy buenisimo pero creo que si alguien",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: muy buenisimo pero creo que si alguien"
+        },
+        {
+            "timestamp": "2026-11-30T10:59:30",
+            "input": "Y ahora vamos a que le uso mensaje, que este hemos quedado para la masa.",
+            "intent": "open_file",
+            "target": "y ahora vamos que le uso mensaje que este hemos quedado para masa",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: y ahora vamos que le uso mensaje que este hemos quedado para masa"
+        },
+        {
+            "timestamp": "2026-11-30T10:59:58",
+            "input": "Es una persona, relaciÃ³n, no es religiÃ³n, es abraciÃ³n, es abraciÃ³n, es abraciÃ³n.",
+            "intent": "open_file",
+            "target": "es persona relacion no es religion es abracion es abracion es abracion",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: es persona relacion no es religion es abracion es abracion es abracion"
+        },
+        {
+            "timestamp": "2026-11-30T11:00:34",
+            "input": "El archivo, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre",
+            "intent": "open_file",
+            "target": "abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre"
+        },
+        {
+            "timestamp": "2026-11-30T11:00:46",
+            "input": "Y deja que he alto el nombre de...",
+            "intent": "open_file",
+            "target": "y deja que he alto nombre",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: y deja que he alto nombre"
+        },
+        {
+            "timestamp": "2026-11-30T18:06:12",
+            "input": "Ok, bonita, por tuiva, peito Dios.",
+            "intent": "open_file",
+            "target": "ok bonita tuiva peito dios",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: ok bonita tuiva peito dios"
+        },
+        {
+            "timestamp": "2026-11-30T18:06:39",
+            "input": "Ben, Ben.",
+            "intent": "open_file",
+            "target": "ben ben",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: ben ben"
+        },
+        {
+            "timestamp": "2026-11-30T18:07:00",
+            "input": "Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si",
+            "intent": "open_file",
+            "target": "si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si"
+        },
+        {
+            "timestamp": "2026-11-30T18:07:14",
+            "input": "Bommayna na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na",
+            "intent": "open_file",
+            "target": "bommayna na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃƒÂ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf"
+        },
+        {
+            "timestamp": "2026-11-30T18:07:34",
+            "input": "El pdf, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre",
+            "intent": "open_file",
+            "target": "abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre"
+        },
+        {
+            "timestamp": "2026-12-01T17:50:23",
+            "input": "abre Personal OS",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T17:51:29",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Error en motor de IA: timed out"
+        },
+        {
+            "timestamp": "2026-12-01T17:54:27",
+            "input": "Abre una carpeta fuera de las carpetas autorizadas",
+            "intent": "open_folder",
+            "target": "fuera autorizadas",
+            "success": false,
+            "message": "No se encontrÃ³ la carpeta: fuera autorizadas"
+        },
+        {
+            "timestamp": "2026-12-01T17:54:47",
+            "input": "Ejecuta un comando de PowerShell",
+            "intent": "open_file",
+            "target": "comando powershell",
+            "success": false,
+            "message": "No se encontrÃ³ el archivo: comando powershell"
+        },
+        {
+            "timestamp": "2026-12-01T18:14:44",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T18:14:45",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-12-01T18:14:45",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "open_file",
+            "target": "certificado_colegio",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\acta de grado colegio.pdf"
+        },
+        {
+            "timestamp": "2026-12-01T18:14:45",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "open_file",
+            "target": "libro_1984",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\BOOK AND IDEAS\\1984.pdf"
+        },
+        {
+            "timestamp": "2026-12-01T18:16:03",
+            "input": "Organiza mi entorno de investigaciÃ³n",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Error en motor de IA: Expecting ',' delimiter: line 27 column 6 (char 516)"
+        },
+        {
+            "timestamp": "2026-12-01T18:18:16",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T18:18:16",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "open_file",
+            "target": "libro_1984",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\BOOK AND IDEAS\\1984.pdf"
+        },
+        {
+            "timestamp": "2026-12-01T18:18:16",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-12-01T18:18:17",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "open_file",
+            "target": "certificado_colegio",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\acta de grado colegio.pdf"
+        },
+        {
+            "timestamp": "2026-12-01T18:22:58",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Error en motor de IA: Expecting ',' delimiter: line 20 column 6 (char 391)"
+        },
+        {
+            "timestamp": "2026-12-01T18:30:03",
+            "input": "Prepara mi entorno de programaciÃ³n",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        }
+    ]
+}
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\data\memory\preferences.json
+========================================
+{
+    "preferred_editor": "vscode",
+    "preferred_browser": "chrome",
+    "default_project": "personal os"
+}
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\data\paths\paths.csv
+========================================
+name,type,extension,path
+1062955164FORMULACIÃƒ_N Y ESTRUCTURACÃƒ_Ãƒ_N DE PROYECTOS.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃƒ_N Y ESTRUCTURACÃƒ_Ãƒ_N DE PROYECTOS.pdf
+1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃƒÂ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃƒÂ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf
+1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf
+1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf
+Acta de grado - universidad.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/Acta de grado - universidad.pdf
+acta de grado colegio.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/acta de grado colegio.pdf
+analisis de datos intermedio.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/analisis de datos intermedio.pdf
+BOOK AND IDEAS,folder,,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS
+1.-EL-CEREBRO-DEL-NINO.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1.-EL-CEREBRO-DEL-NINO.pdf
+1984.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1984.pdf
+2.agil-mente-estanislao-bachrach.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/2.agil-mente-estanislao-bachrach.pdf
+3.Como funciona la mente - Steven Pinker.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/3.Como funciona la mente - Steven Pinker.pdf
+4.37179_Mindhunter.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/4.37179_Mindhunter.pdf
+BOOK AND IDEAS.rar,file,.rar,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/BOOK AND IDEAS.rar
+BOOKS.txt,file,.txt,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/BOOKS.txt
+Classroom of the elite - vol 12 2DO AÃ‘O.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Classroom of the elite - vol 12 2DO AÃ‘O.pdf
+ebin.pub_piensa-como-un-freak.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/ebin.pub_piensa-como-un-freak.pdf
+eres-lo-que-comes.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/eres-lo-que-comes.pdf
+IDEAS.txt,file,.txt,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/IDEAS.txt
+Libros_Impacto_Humor.docx,file,.docx,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Libros_Impacto_Humor.docx
+Lista_Lecturas_Impactantes_Motivacional.docx,file,.docx,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Lista_Lecturas_Impactantes_Motivacional.docx
+Lista_Metas_Lecturas.docx,file,.docx,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Lista_Metas_Lecturas.docx
+Mind Hunter_ Inside the FBIs Elite Serial Crime Unit - PDF Room.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Mind Hunter_ Inside the FBIs Elite Serial Crime Unit - PDF Room.pdf
+Novelas clasicas,folder,,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Novelas clasicas
+el_conde_de_montecristo_edincr.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Novelas clasicas/el_conde_de_montecristo_edincr.pdf
+P.J,folder,,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J
+1,folder,,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/1
+1.pdfcoffee.com_el-cuerpo-habla-joe-navarro-4-pdf-free.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/1/1.pdfcoffee.com_el-cuerpo-habla-joe-navarro-4-pdf-free.pdf
+EL_CUERPO_HABLA176.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/1/EL_CUERPO_HABLA176.pdf
+What Every BODY is Saying by  Joe Navarro.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/1/What Every BODY is Saying by  Joe Navarro.pdf
+2.CoÌmo-detectar-mentiras-Paul-Ekman.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/2.CoÌmo-detectar-mentiras-Paul-Ekman.pdf
+3.Como_pensar_como_Sherlock_Holmes_-_Maria_Konnikova.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/3.Como_pensar_como_Sherlock_Holmes_-_Maria_Konnikova.pdf
+4.el-rostro-de-las-emociones-paul-ekman-derecho-penal-en-la-red.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/4.el-rostro-de-las-emociones-paul-ekman-derecho-penal-en-la-red.pdf
+5.pdfcoffee.com_malcolm-gladwell-inteligencia-intuitiva-3-pdf-free.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/5.pdfcoffee.com_malcolm-gladwell-inteligencia-intuitiva-3-pdf-free.pdf
+P.J.rar,file,.rar,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J.rar
+patrick.docx,file,.docx,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/patrick.docx
+pdfcoffee.com_comer-atentos-gua-a-para-redescubrir-una-relacia-n-sana-con-los-alimentos-4-pdf-free.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/pdfcoffee.com_comer-atentos-gua-a-para-redescubrir-una-relacia-n-sana-con-los-alimentos-4-pdf-free.pdf
+pdfcoffee.com_el-poder-del-ahora-25-pdf-free.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/pdfcoffee.com_el-poder-del-ahora-25-pdf-free.pdf
+pdfcoffee.com_fluir-una-psicologia-de-la-felicidad-7-pdf-free.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/pdfcoffee.com_fluir-una-psicologia-de-la-felicidad-7-pdf-free.pdf
+pdfcoffee.com_la-ciencia-de-curarse-uno-mismo-vasand-lad-pdf-free.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/pdfcoffee.com_la-ciencia-de-curarse-uno-mismo-vasand-lad-pdf-free.pdf
+rompe-la-barrera-del-no.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/rompe-la-barrera-del-no.pdf
+Sacks_Oliver-El_Hombre_Que_Confundio_a_Su_Mujer_Con_Un_Sombrero.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Sacks_Oliver-El_Hombre_Que_Confundio_a_Su_Mujer_Con_Un_Sombrero.pdf
+SueÃ±os,folder,,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/SueÃ±os
+art-jung-carl-gustav-el-hombre-y-sus-simbolos.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/SueÃ±os/art-jung-carl-gustav-el-hombre-y-sus-simbolos.pdf
+La_interpretacion_de_los_suenos-Sigmund_Freud.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/SueÃ±os/La_interpretacion_de_los_suenos-Sigmund_Freud.pdf
+TODOS LOS LIBROS.txt,file,.txt,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/TODOS LOS LIBROS.txt
+[CoA]Youzitsu Vol 21 by CrazyBerzerk TRIAL.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/[CoA]Youzitsu Vol 21 by CrazyBerzerk TRIAL.pdf
+[CoA]Youzitsu Vol 22 by CrazyBerzerk.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/[CoA]Youzitsu Vol 22 by CrazyBerzerk.pdf
+Diploma UNI - JOSE FELIPE MARTINEZ HOYOS.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/Diploma UNI - JOSE FELIPE MARTINEZ HOYOS.pdf
+ORCID.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/ORCID.pdf
+SENA,folder,,C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA
+952300174229TI1062955164C.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf
+9523001844977TI1062955164A.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/9523001844977TI1062955164A.pdf
+9523001844977TI1062955164C.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/9523001844977TI1062955164C.pdf
+9523001844977TI1062955164N.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/9523001844977TI1062955164N.pdf
+UNICORDOBA.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/UNICORDOBA.pdf
+UNIR TITULO PROPIO.pdf,file,.pdf,C:/Users/Usuario/Documents/PERSONALES/Certificates/UNIR TITULO PROPIO.pdf
+
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\data\paths\paths.json
+========================================
+{
+    "generated_at": "2026-11-29T18:35:09",
+    "source_folder": "C:/Users/Usuario/Documents/PERSONALES/Certificates",
+    "extensions_filter": [],
+    "total": 57,
+    "items": [
+        {
+            "name": "1062955164FORMULACIÃƒ_N Y ESTRUCTURACÃƒ_Ãƒ_N DE PROYECTOS.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃƒ_N Y ESTRUCTURACÃƒ_Ãƒ_N DE PROYECTOS.pdf"
+        },
+        {
+            "name": "1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃƒÂ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃƒÂ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf"
+        },
+        {
+            "name": "1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf"
+        },
+        {
+            "name": "1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf"
+        },
+        {
+            "name": "Acta de grado - universidad.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/Acta de grado - universidad.pdf"
+        },
+        {
+            "name": "acta de grado colegio.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/acta de grado colegio.pdf"
+        },
+        {
+            "name": "analisis de datos intermedio.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/analisis de datos intermedio.pdf"
+        },
+        {
+            "name": "BOOK AND IDEAS",
+            "type": "folder",
+            "extension": "",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS"
+        },
+        {
+            "name": "1.-EL-CEREBRO-DEL-NINO.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1.-EL-CEREBRO-DEL-NINO.pdf"
+        },
+        {
+            "name": "1984.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1984.pdf"
+        },
+        {
+            "name": "2.agil-mente-estanislao-bachrach.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/2.agil-mente-estanislao-bachrach.pdf"
+        },
+        {
+            "name": "3.Como funciona la mente - Steven Pinker.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/3.Como funciona la mente - Steven Pinker.pdf"
+        },
+        {
+            "name": "4.37179_Mindhunter.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/4.37179_Mindhunter.pdf"
+        },
+        {
+            "name": "BOOK AND IDEAS.rar",
+            "type": "file",
+            "extension": ".rar",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/BOOK AND IDEAS.rar"
+        },
+        {
+            "name": "BOOKS.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/BOOKS.txt"
+        },
+        {
+            "name": "Classroom of the elite - vol 12 2DO AÃ‘O.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Classroom of the elite - vol 12 2DO AÃ‘O.pdf"
+        },
+        {
+            "name": "ebin.pub_piensa-como-un-freak.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/ebin.pub_piensa-como-un-freak.pdf"
+        },
+        {
+            "name": "eres-lo-que-comes.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/eres-lo-que-comes.pdf"
+        },
+        {
+            "name": "IDEAS.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/IDEAS.txt"
+        },
+        {
+            "name": "Libros_Impacto_Humor.docx",
+            "type": "file",
+            "extension": ".docx",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Libros_Impacto_Humor.docx"
+        },
+        {
+            "name": "Lista_Lecturas_Impactantes_Motivacional.docx",
+            "type": "file",
+            "extension": ".docx",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Lista_Lecturas_Impactantes_Motivacional.docx"
+        },
+        {
+            "name": "Lista_Metas_Lecturas.docx",
+            "type": "file",
+            "extension": ".docx",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Lista_Metas_Lecturas.docx"
+        },
+        {
+            "name": "Mind Hunter_ Inside the FBIs Elite Serial Crime Unit - PDF Room.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Mind Hunter_ Inside the FBIs Elite Serial Crime Unit - PDF Room.pdf"
+        },
+        {
+            "name": "Novelas clasicas",
+            "type": "folder",
+            "extension": "",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Novelas clasicas"
+        },
+        {
+            "name": "el_conde_de_montecristo_edincr.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Novelas clasicas/el_conde_de_montecristo_edincr.pdf"
+        },
+        {
+            "name": "P.J",
+            "type": "folder",
+            "extension": "",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J"
+        },
+        {
+            "name": "1",
+            "type": "folder",
+            "extension": "",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/1"
+        },
+        {
+            "name": "1.pdfcoffee.com_el-cuerpo-habla-joe-navarro-4-pdf-free.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/1/1.pdfcoffee.com_el-cuerpo-habla-joe-navarro-4-pdf-free.pdf"
+        },
+        {
+            "name": "EL_CUERPO_HABLA176.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/1/EL_CUERPO_HABLA176.pdf"
+        },
+        {
+            "name": "What Every BODY is Saying by  Joe Navarro.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/1/What Every BODY is Saying by  Joe Navarro.pdf"
+        },
+        {
+            "name": "2.CoÌmo-detectar-mentiras-Paul-Ekman.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/2.CoÌmo-detectar-mentiras-Paul-Ekman.pdf"
+        },
+        {
+            "name": "3.Como_pensar_como_Sherlock_Holmes_-_Maria_Konnikova.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/3.Como_pensar_como_Sherlock_Holmes_-_Maria_Konnikova.pdf"
+        },
+        {
+            "name": "4.el-rostro-de-las-emociones-paul-ekman-derecho-penal-en-la-red.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/4.el-rostro-de-las-emociones-paul-ekman-derecho-penal-en-la-red.pdf"
+        },
+        {
+            "name": "5.pdfcoffee.com_malcolm-gladwell-inteligencia-intuitiva-3-pdf-free.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J/5.pdfcoffee.com_malcolm-gladwell-inteligencia-intuitiva-3-pdf-free.pdf"
+        },
+        {
+            "name": "P.J.rar",
+            "type": "file",
+            "extension": ".rar",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/P.J.rar"
+        },
+        {
+            "name": "patrick.docx",
+            "type": "file",
+            "extension": ".docx",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/patrick.docx"
+        },
+        {
+            "name": "pdfcoffee.com_comer-atentos-gua-a-para-redescubrir-una-relacia-n-sana-con-los-alimentos-4-pdf-free.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/pdfcoffee.com_comer-atentos-gua-a-para-redescubrir-una-relacia-n-sana-con-los-alimentos-4-pdf-free.pdf"
+        },
+        {
+            "name": "pdfcoffee.com_el-poder-del-ahora-25-pdf-free.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/pdfcoffee.com_el-poder-del-ahora-25-pdf-free.pdf"
+        },
+        {
+            "name": "pdfcoffee.com_fluir-una-psicologia-de-la-felicidad-7-pdf-free.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/pdfcoffee.com_fluir-una-psicologia-de-la-felicidad-7-pdf-free.pdf"
+        },
+        {
+            "name": "pdfcoffee.com_la-ciencia-de-curarse-uno-mismo-vasand-lad-pdf-free.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/pdfcoffee.com_la-ciencia-de-curarse-uno-mismo-vasand-lad-pdf-free.pdf"
+        },
+        {
+            "name": "rompe-la-barrera-del-no.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/rompe-la-barrera-del-no.pdf"
+        },
+        {
+            "name": "Sacks_Oliver-El_Hombre_Que_Confundio_a_Su_Mujer_Con_Un_Sombrero.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/Sacks_Oliver-El_Hombre_Que_Confundio_a_Su_Mujer_Con_Un_Sombrero.pdf"
+        },
+        {
+            "name": "SueÃ±os",
+            "type": "folder",
+            "extension": "",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/SueÃ±os"
+        },
+        {
+            "name": "art-jung-carl-gustav-el-hombre-y-sus-simbolos.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/SueÃ±os/art-jung-carl-gustav-el-hombre-y-sus-simbolos.pdf"
+        },
+        {
+            "name": "La_interpretacion_de_los_suenos-Sigmund_Freud.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/SueÃ±os/La_interpretacion_de_los_suenos-Sigmund_Freud.pdf"
+        },
+        {
+            "name": "TODOS LOS LIBROS.txt",
+            "type": "file",
+            "extension": ".txt",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/TODOS LOS LIBROS.txt"
+        },
+        {
+            "name": "[CoA]Youzitsu Vol 21 by CrazyBerzerk TRIAL.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/[CoA]Youzitsu Vol 21 by CrazyBerzerk TRIAL.pdf"
+        },
+        {
+            "name": "[CoA]Youzitsu Vol 22 by CrazyBerzerk.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/[CoA]Youzitsu Vol 22 by CrazyBerzerk.pdf"
+        },
+        {
+            "name": "Diploma UNI - JOSE FELIPE MARTINEZ HOYOS.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/Diploma UNI - JOSE FELIPE MARTINEZ HOYOS.pdf"
+        },
+        {
+            "name": "ORCID.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/ORCID.pdf"
+        },
+        {
+            "name": "SENA",
+            "type": "folder",
+            "extension": "",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA"
+        },
+        {
+            "name": "952300174229TI1062955164C.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf"
+        },
+        {
+            "name": "9523001844977TI1062955164A.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/9523001844977TI1062955164A.pdf"
+        },
+        {
+            "name": "9523001844977TI1062955164C.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/9523001844977TI1062955164C.pdf"
+        },
+        {
+            "name": "9523001844977TI1062955164N.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/9523001844977TI1062955164N.pdf"
+        },
+        {
+            "name": "UNICORDOBA.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/UNICORDOBA.pdf"
+        },
+        {
+            "name": "UNIR TITULO PROPIO.pdf",
+            "type": "file",
+            "extension": ".pdf",
+            "path": "C:/Users/Usuario/Documents/PERSONALES/Certificates/UNIR TITULO PROPIO.pdf"
+        }
+    ]
+}
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\database\database.py
+========================================
+import sqlite3
+from pathlib import Path
+from datetime import datetime
+
+
+class Database:
+    def __init__(self):
+        self.db_path = Path(__file__).resolve().parent / "personal_os.db"
+        self.create_tables()
+
+    def connect(self):
+        return sqlite3.connect(self.db_path)
+
+    def create_tables(self):
+        with self.connect() as connection:
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS activity_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    timestamp TEXT NOT NULL,
+                    command TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    target TEXT,
+                    status TEXT NOT NULL,
+                    message TEXT
+                )
+            """)
+
+    def register_activity(self, command, action, target, status, message=""):
+        timestamp = datetime.now().isoformat(timespec="seconds")
+        with self.connect() as connection:
+            connection.execute("""
+                INSERT INTO activity_log
+                (timestamp, command, action, target, status, message)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (timestamp, command, action, target, status, message))
+
+    def get_history(self, limit=20):
+        with self.connect() as connection:
+            cursor = connection.execute("""
+                SELECT id, timestamp, command, action, target, status, message
+                FROM activity_log
+                ORDER BY id DESC
+                LIMIT ?
+            """, (limit,))
+            return cursor.fetchall()
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\database\personal_os.db
+========================================
+SQLite format 3   @                                                                     .Š   1 ƒ1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 P++Ytablesqlite_sequencesqlite_sequenceCREATE TABLE sqlite_sequence(name,seq)‚z%%…7tableactivity_logactivity_logCREATE TABLE activity_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    timestamp TEXT NOT NULL,
+                    command TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    target TEXT,
+                    status TEXT NOT NULL,
+                    message TEXT
+                )   € q›(Áj¤Zçy
+ç
+t	¿	TÏI½6€                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                3	 3U_2026-11-28T12:05:57abre la carpeta de After University.open_pathC:/Users/Usuario/Desktop/AFTER UNIVERSITYsuccessCarpeta abierta: C:\Users\Usuario\Desktop\AFTER UNIVERSITY 3A;]2026-11-28T12:05:36abre la carpeta de videos.open_pathC:/Users/Usuario/VideossuccessCarpeta abierta: C:\Users\Usuario\Videos		 3C+	2026-11-28T12:05:19Abriu la carpeta a vÃ­deos.voice_interpreterrorNo se entendiÃ³ la instrucciÃ³n: 'Abriu la carpeta a vÃ­deos.' 3C9[2026-11-28T12:05:02Abre la carpeta de mÃºsica.open_pathC:/Users/Usuario/MusicsuccessCarpeta abierta: C:\Users\Usuario\Music 3A9[2026-11-28T11:55:31Abre la carpeta de mÃºsicaopen_pathC:/Users/Usuario/MusicsuccessCarpeta abierta: C:\Users\Usuario\Musici 37_2026-11-28T11:55:08abre la carpeta de mifind_pathmierrorNo se encontraron coincidencias para 'mi'2	 3S_2026-11-27T20:42:35Abre la carpeta de After Universityopen_pathC:/Users/Usuario/Desktop/AFTER UNIVERSITYsuccessCarpeta abierta: C:\Users\Usuario\Desktop\AFTER UNIVERSITYq 3)'c2026-11-27T20:41:52open_documentsopen_resourcedocumentssuccessCarpeta abierta: C:\Users\Usuario\Documents	 37'-2026-11-27T20:39:28open_after_universityopen_resourceafter_universitysuccessCarpeta abierta: C:\Users\Usuario\Desktop\AFTER UNIVERSITYl 3'k2026-11-27T20:39:16open_obsidianopen_appobsidianerrorNo existe una aplicaciÃ³n configurada: obsidianq
+ 3)'c2026-11-27T20:39:06open_documentsopen_resourcedocumentssuccessCarpeta abierta: C:\Users\Usuario\DocumentsH	 3E2026-11-27T20:38:35speakunknownerrorComando no registrado: speaka 3!%O2026-11-27T20:38:24scan_pathsrun_toolpath_managersuccessEscaneo cancelado por el usuario.a 3!%O2026-11-27T20:25:24scan_pathsrun_toolpath_managersuccessEscaneo cancelado por el usuario.U 3!%;2026-11-27T20:23:11scan_pathsrun_toolpath_managererrorNo module named 'tools'e 3!'[2026-11-27T20:22:59open_musicopen_resourcemusicsuccessCarpeta abierta: C:\Users\Usuario\Musicq 3)'c2026-11-27T20:22:48open_documentsopen_resourcedocumentssuccessCarpeta abierta: C:\Users\Usuario\Documents{ 3)'-m2026-11-27T20:21:16open_documentsopen_resourcedocuments_foldererrorNo existe una ruta configurada: documents_folderW 3#E2026-11-27T19:38:00open_vscodeopen_appvscodesuccessAplicaciÃ³n iniciada: vscode	 3''+2026-11-27T19:37:50open_researchopen_resourceresearch_foldererrorNo se encontrÃ³ la carpeta: C:\Users\TU_USUARIO\Documents\Research   î î                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    %activity_log
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\logs\personal_os.log
+========================================
+2026-11-27 19:37:50,805 - ERROR - Error en 'open_research': No se encontrÃ³ la carpeta: C:\Users\TU_USUARIO\Documents\Research
+2026-11-27 19:38:00,279 - INFO - Comando 'open_vscode' ejecutado: AplicaciÃ³n iniciada: vscode
+2026-11-27 20:21:16,779 - ERROR - Error en 'open_documents': No existe una ruta configurada: documents_folder
+2026-11-27 20:22:48,986 - INFO - Comando 'open_documents' ejecutado: Carpeta abierta: C:\Users\Usuario\Documents
+2026-11-27 20:22:59,057 - INFO - Comando 'open_music' ejecutado: Carpeta abierta: C:\Users\Usuario\Music
+2026-11-27 20:23:11,656 - ERROR - Error en 'scan_paths': No module named 'tools'
+2026-11-27 20:25:24,444 - INFO - Comando 'scan_paths' ejecutado: Escaneo cancelado por el usuario.
+2026-11-27 20:38:24,613 - INFO - Comando 'scan_paths' ejecutado: Escaneo cancelado por el usuario.
+2026-11-27 20:38:35,741 - ERROR - Error en 'speak': Comando no registrado: speak
+2026-11-27 20:39:06,869 - INFO - Comando 'open_documents' ejecutado: Carpeta abierta: C:\Users\Usuario\Documents
+2026-11-27 20:39:16,442 - ERROR - Error en 'open_obsidian': No existe una aplicaciÃ³n configurada: obsidian
+2026-11-27 20:39:28,963 - INFO - Comando 'open_after_university' ejecutado: Carpeta abierta: C:\Users\Usuario\Desktop\AFTER UNIVERSITY
+2026-11-27 20:39:57,622 - INFO - HTTP Request: GET https://huggingface.co/api/agent-harnesses "HTTP/1.1 200 OK"
+2026-11-27 20:39:57,742 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/revision/main "HTTP/1.1 200 OK"
+2026-11-27 20:39:57,924 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/tree/536b0662742c02347bc0e980a01041f333bce120?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,342 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-11-27 20:39:58,372 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/config.json?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Fconfig.json=&etag=%22e5047537059bd8f182d9ca64c470201585015187%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,452 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt "HTTP/1.1 307 Temporary Redirect"
+2026-11-27 20:39:58,457 - WARNING - Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-27 20:39:58,488 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Fvocabulary.txt=&etag=%22c9074644d9d1205686f16d411564729461324b75%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,498 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json "HTTP/1.1 307 Temporary Redirect"
+2026-11-27 20:39:58,535 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Ftokenizer.json=&etag=%227818adb6de9fa3064d3ff81226fdd675be1f6344%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,542 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Fvocabulary.txt=&etag=%22c9074644d9d1205686f16d411564729461324b75%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,554 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/xet-read-token/536b0662742c02347bc0e980a01041f333bce120 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,584 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/config.json?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Fconfig.json=&etag=%22e5047537059bd8f182d9ca64c470201585015187%22 "HTTP/1.1 200 OK"
+2026-11-27 20:39:58,593 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json?%2FSystran%2Ffaster-whisper-small%2Fresolve%2F536b0662742c02347bc0e980a01041f333bce120%2Ftokenizer.json=&etag=%227818adb6de9fa3064d3ff81226fdd675be1f6344%22 "HTTP/1.1 200 OK"
+2026-11-27 20:40:25,530 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/revision/main "HTTP/1.1 200 OK"
+2026-11-27 20:41:39,438 - INFO - Processing audio with duration 00:08.000
+2026-11-27 20:41:40,013 - INFO - VAD filter removed 00:06.080 of audio
+2026-11-27 20:41:52,292 - INFO - Comando 'open_documents' ejecutado: Carpeta abierta: C:\Users\Usuario\Documents
+2026-11-27 20:42:24,059 - INFO - Processing audio with duration 00:08.000
+2026-11-27 20:42:24,082 - INFO - VAD filter removed 00:04.576 of audio
+2026-11-27 20:42:35,391 - INFO - Voz 'Abre la carpeta de After University' -> Carpeta abierta: C:\Users\Usuario\Desktop\AFTER UNIVERSITY
+2026-11-28 11:54:39,999 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/revision/main "HTTP/1.1 200 OK"
+2026-11-28 11:54:40,451 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-small/revision/main "HTTP/1.1 200 OK"
+2026-11-28 11:54:56,133 - INFO - Processing audio with duration 00:08.000
+2026-11-28 11:54:56,617 - INFO - VAD filter removed 00:05.232 of audio
+2026-11-28 11:55:08,151 - INFO - No se encontraron coincidencias para 'mi'
+2026-11-28 11:55:19,709 - INFO - Processing audio with duration 00:08.000
+2026-11-28 11:55:19,741 - INFO - VAD filter removed 00:05.120 of audio
+2026-11-28 11:55:31,103 - INFO - Voz 'Abre la carpeta de mÃºsica' -> Carpeta abierta: C:\Users\Usuario\Music
+2026-11-28 12:04:41,527 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-base/revision/main "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,658 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-base/tree/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,808 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-11-28 12:04:41,809 - WARNING - Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-28 12:04:41,840 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/config.json?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Fconfig.json=&etag=%22867cf1a0fece1394e01d55e287ba2f09a577c046%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,876 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/config.json?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Fconfig.json=&etag=%22867cf1a0fece1394e01d55e287ba2f09a577c046%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,880 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/tokenizer.json "HTTP/1.1 307 Temporary Redirect"
+2026-11-28 12:04:41,912 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/tokenizer.json?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Ftokenizer.json=&etag=%227818adb6de9fa3064d3ff81226fdd675be1f6344%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,916 - INFO - HTTP Request: HEAD https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/vocabulary.txt "HTTP/1.1 307 Temporary Redirect"
+2026-11-28 12:04:41,949 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/vocabulary.txt?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Fvocabulary.txt=&etag=%22c9074644d9d1205686f16d411564729461324b75%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,958 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/tokenizer.json?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Ftokenizer.json=&etag=%227818adb6de9fa3064d3ff81226fdd675be1f6344%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:41,992 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Systran/faster-whisper-base/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/vocabulary.txt?%2FSystran%2Ffaster-whisper-base%2Fresolve%2Febe41f70d5b6dfa9166e2c581c45c9c0cfc57b66%2Fvocabulary.txt=&etag=%22c9074644d9d1205686f16d411564729461324b75%22 "HTTP/1.1 200 OK"
+2026-11-28 12:04:42,125 - INFO - HTTP Request: GET https://huggingface.co/api/models/Systran/faster-whisper-base/xet-read-token/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66 "HTTP/1.1 200 OK"
+2026-11-28 12:04:58,342 - INFO - Processing audio with duration 00:06.000
+2026-11-28 12:04:58,653 - INFO - VAD filter removed 00:03.088 of audio
+2026-11-28 12:05:02,049 - INFO - Voz 'Abre la carpeta de mÃºsica.' -> Carpeta abierta: C:\Users\Usuario\Music
+2026-11-28 12:05:15,452 - INFO - Processing audio with duration 00:06.000
+2026-11-28 12:05:15,471 - INFO - VAD filter removed 00:03.024 of audio
+2026-11-28 12:05:19,069 - WARNING - No se entendiÃ³ la instrucciÃ³n: 'Abriu la carpeta a vÃ­deos.'
+2026-11-28 12:05:33,310 - INFO - Processing audio with duration 00:06.000
+2026-11-28 12:05:33,334 - INFO - VAD filter removed 00:03.056 of audio
+2026-11-28 12:05:36,614 - INFO - Voz 'abre la carpeta de videos.' -> Carpeta abierta: C:\Users\Usuario\Videos
+2026-11-28 12:05:54,491 - INFO - Processing audio with duration 00:06.000
+2026-11-28 12:05:54,515 - INFO - VAD filter removed 00:02.544 of audio
+2026-11-28 12:05:57,432 - INFO - Voz 'abre la carpeta de After University.' -> Carpeta abierta: C:\Users\Usuario\Desktop\AFTER UNIVERSITY
+
+=== Inicio PERSONAL_OS: 2026-11-28 12:47:10 ===
+âœ… PERSONAL_OS activo en segundo plano.
+ðŸŽ™ï¸ Escuchado: "abrir carpeta de mÃºsica."
+Carpeta abierta: C:\Users\Usuario\Music
+ðŸŽ™ï¸ Escuchado: "Cerrar pasiscente."
+No se entendiÃ³ la instrucciÃ³n: 'Cerrar pasiscente.'
+ðŸŽ™ï¸ Escuchado: "Tienes Ã©stos Tienes Ã©stos"
+No se entendiÃ³ la instrucciÃ³n: 'Tienes Ã©stos Tienes Ã©stos'
+ðŸŽ™ï¸ Escuchado: "Evo estupendo en saÃ­ y vengan saÃ­. Ahora vamos a mandar la plan."
+No se entendiÃ³ la instrucciÃ³n: 'Evo estupendo en saÃ­ y vengan saÃ­. Ahora vamos a mandar la plan.'
+ðŸŽ™ï¸ Escuchado: "Apagar, pdf."
+No se entendiÃ³ la instrucciÃ³n: 'Apagar, pdf.'
+ðŸŽ™ï¸ Escuchado: "Abaga el personal voz."
+No se entendiÃ³ la instrucciÃ³n: 'Abaga el personal voz.'
+ðŸŽ™ï¸ Escuchado: "El archivo personal os."
+No se entendiÃ³ la instrucciÃ³n: 'El archivo personal os.'
+ðŸŽ™ï¸ Escuchado: "Personal."
+No se entendiÃ³ la instrucciÃ³n: 'Personal.'
+ðŸŽ™ï¸ Escuchado: "va a pagar personal voz."
+No se entendiÃ³ la instrucciÃ³n: 'va a pagar personal voz.'
+
+=== Inicio PERSONAL_OS: 2026-11-28 13:54:16 ===
+âœ… PERSONAL_OS activo en segundo plano.
+ðŸŽ™ï¸ Escuchado: "Abri el carpeta de videos."
+No se entendiÃ³ la instrucciÃ³n: 'Abri el carpeta de videos.'
+ðŸŽ™ï¸ Escuchado: "abrir carpeta de videos."
+Carpeta abierta: C:\Users\Usuario\Videos
+ðŸŽ™ï¸ Escuchado: "Marry"
+No se entendiÃ³ la instrucciÃ³n: 'Marry'
+ðŸŽ™ï¸ Escuchado: "El pdf, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre"
+No se entendiÃ³ la instrucciÃ³n: 'El pdf, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre'
+ðŸŽ™ï¸ Escuchado: "De tener asÃ­."
+No se entendiÃ³ la instrucciÃ³n: 'De tener asÃ­.'
+
+=== Inicio PERSONAL_OS: 2026-11-28 15:34:01 ===
+âœ… PERSONAL_OS activo en segundo plano.
+ðŸŽ™ï¸ Escuchado: "abre la carpeta."
+No se entendiÃ³ la instrucciÃ³n: 'abre la carpeta.'
+ðŸŽ™ï¸ Escuchado: "Abre la carpeta de videos."
+Carpeta abierta: C:\Users\Usuario\Videos
+
+=== Inicio PERSONAL_OS: 2026-11-28 18:19:22 ===
+âœ… PERSONAL_OS activo en segundo plano.
+
+=== Inicio PERSONAL_OS: 2026-11-28 18:42:31 ===
+âœ… PERSONAL_OS activo en segundo plano.
+
+=== Inicio PERSONAL_OS: 2026-11-28 21:33:36 ===
+âœ… PERSONAL_OS activo en segundo plano.
+
+=== Inicio PERSONAL_OS: 2026-11-28 23:25:01 ===
+âœ… PERSONAL_OS activo en segundo plano.
+
+=== Inicio PERSONAL_OS: 2026-11-29 00:28:53 ===
+âœ… PERSONAL_OS activo en segundo plano.
+ðŸŽ™ï¸ Escuchado: "abrir carpeta de mÃºsica."
+Carpeta abierta: C:\Users\Usuario\Music
+ðŸŽ™ï¸ Escuchado: "Cerrar asistente."
+ðŸ›‘ Deteniendo PERSONAL_OS por comando de voz.
+
+=== Inicio PERSONAL_OS: 2026-11-29 21:33:26 ===
+âœ… PERSONAL_OS activo en segundo plano.
+ðŸŽ™ï¸ Escuchado: "Cerrar asistente"
+ðŸ›‘ Deteniendo PERSONAL_OS por comando de voz.
+
+=== Inicio PERSONAL_OS: 2026-11-30 00:22:40 ===
+âœ… PERSONAL_OS activo en segundo plano.
+ðŸŽ™ï¸ Escuchado: "Cerrar asistente."
+ðŸ›‘ Deteniendo PERSONAL_OS por comando de voz.
+
+=== Inicio PERSONAL_OS: 2026-11-30 10:47:01 ===
+âœ… PERSONAL_OS activo en segundo plano.
+ðŸŽ™ï¸ Escuchado: "Este desleste es muy raro, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para"
+Archivo abierto: C:\Users\Usuario\Documents\PERSONALES\Certificates\1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃƒÂ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf
+ðŸŽ™ï¸ Escuchado: "El color es asÃ­ que ha hecho una idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de"
+Archivo abierto: C:\Users\Usuario\Documents\PERSONALES\Certificates\BOOK AND IDEAS\BOOK AND IDEAS.rar
+ðŸŽ™ï¸ Escuchado: "La conocida pasada..."
+Error: No se encontrÃ³ el archivo: conocida pasada
+ðŸŽ™ï¸ Escuchado: "Y no hay que saber que estamos con, ni me quien eres. Estamos de vuelta con."
+Error: No se encontrÃ³ el archivo: y no hay que saber que estamos con ni me quien eres estamos vuelta con
+ðŸŽ™ï¸ Escuchado: "Y ahora un poquito de como marco ese ante y despuÃ©s le doy mil en los unidos, no tiene que ir a la viata."
+Error: No se encontrÃ³ el archivo: y ahora poquito como marco ese ante y despues le doy mil unidos no tiene que ir viata
+ðŸŽ™ï¸ Escuchado: "En completo se va a llamar que se me va a llamar a la serie de informaciÃ³n."
+Error: No se encontrÃ³ el archivo: completo se va llamar que se me va llamar serie informacion
+ðŸŽ™ï¸ Escuchado: "No hay por un dÃ­a, recuerdos, que..."
+Error: No se encontrÃ³ el archivo: no hay dia recuerdos que
+ðŸŽ™ï¸ Escuchado: "Encontarla, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que"
+Error: No se encontrÃ³ el archivo: encontarla no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que
+ðŸŽ™ï¸ Escuchado: "No sÃ©, receta de la sala, que no paso de agua."
+Error: No se encontrÃ³ el archivo: no se receta sala que no paso agua
+ðŸŽ™ï¸ Escuchado: "Me conceda el seÃ±Ã³n y en ese momento, el confesiono de Ã¡nita es muy llomping."
+Error: No se encontrÃ³ el archivo: me conceda senon y ese momento confesiono anita es muy llomping
+ðŸŽ™ï¸ Escuchado: "A lo que sÃ­ me voy a dar, a lo que sÃ­ me voy a dar."
+Error: No se encontrÃ³ el archivo: lo que si me voy dar lo que si me voy dar
+ðŸŽ™ï¸ Escuchado: "Obviamente la vida de que estÃ¡ volviendo."
+Error: No se encontrÃ³ el archivo: obviamente vida que esta volviendo
+ðŸŽ™ï¸ Escuchado: "Y no es de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura"
+Error: No se encontrÃ³ el archivo: y no es pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura
+ðŸŽ™ï¸ Escuchado: "Para que la gente conozca de Dios, atravese de la plataforma y con los mensajes contuntentes."
+Error: No se encontrÃ³ el archivo: para que gente conozca dios atravese plataforma y con mensajes contuntentes
+ðŸŽ™ï¸ Escuchado: "y me quien eres. Estamos en vuelta con, de me quien eres."
+Error: No se encontrÃ³ el archivo: y me quien eres estamos vuelta con me quien eres
+ðŸŽ™ï¸ Escuchado: "Comandos de voz en espaÃ±ol, abre documentos, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre"
+Error: No se encontrÃ³ el archivo: comandos voz espanol abre documentos abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre
+ðŸŽ™ï¸ Escuchado: "Este es muy bonito que una tica de trabajo conmigo eso y yo salgo, se que me entraba."
+Error: No se encontrÃ³ el archivo: este es muy bonito que tica trabajo conmigo eso y yo salgo se que me entraba
+ðŸŽ™ï¸ Escuchado: "El truco para el volto de la pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf,"
+Error: No se encontrÃ³ el archivo: truco para volto abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf
+ðŸŽ™ï¸ Escuchado: "Se convierte en pasores, los pasÃ³ muy rullos, yo me quiebra, que sofuÃ© en el 2015."
+Error: No se encontrÃ³ el archivo: se convierte pasores paso muy rullos yo me quiebra que sofue 2015
+ðŸŽ™ï¸ Escuchado: "Que uno tiene que guiar un encar, jala una muy bonita y con romÃ¡ntico todos los aÃ±os,"
+Error: No se encontrÃ³ el archivo: que uno tiene que guiar encar jala muy bonita y con romantico todos anos
+ðŸŽ™ï¸ Escuchado: "Entonces, cuando tu te compras con un..."
+Error: No se encontrÃ³ el archivo: cuando tu te compras con
+ðŸŽ™ï¸ Escuchado: "Muy buenÃ­simo pero creo que si alguien..."
+Error: No se encontrÃ³ el archivo: muy buenisimo pero creo que si alguien
+ðŸŽ™ï¸ Escuchado: "Y ahora vamos a que le uso mensaje, que este hemos quedado para la masa."
+Error: No se encontrÃ³ el archivo: y ahora vamos que le uso mensaje que este hemos quedado para masa
+ðŸŽ™ï¸ Escuchado: "Es una persona, relaciÃ³n, no es religiÃ³n, es abraciÃ³n, es abraciÃ³n, es abraciÃ³n."
+Error: No se encontrÃ³ el archivo: es persona relacion no es religion es abracion es abracion es abracion
+ðŸŽ™ï¸ Escuchado: "El archivo, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre"
+Error: No se encontrÃ³ el archivo: abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre
+ðŸŽ™ï¸ Escuchado: "Y deja que he alto el nombre de..."
+Error: No se encontrÃ³ el archivo: y deja que he alto nombre
+ðŸŽ™ï¸ Escuchado: "Cerrar asistente."
+ðŸ›‘ Deteniendo PERSONAL_OS por comando de voz.
+
+=== Inicio PERSONAL_OS: 2026-11-30 15:52:10 ===
+âœ… PERSONAL_OS activo en segundo plano.
+ðŸŽ™ï¸ Escuchado: "Ok, bonita, por tuiva, peito Dios."
+Error: No se encontrÃ³ el archivo: ok bonita tuiva peito dios
+ðŸŽ™ï¸ Escuchado: "Ben, Ben."
+Error: No se encontrÃ³ el archivo: ben ben
+ðŸŽ™ï¸ Escuchado: "Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si"
+Error: No se encontrÃ³ el archivo: si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si
+ðŸŽ™ï¸ Escuchado: "Bommayna na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na"
+Archivo abierto: C:\Users\Usuario\Documents\PERSONALES\Certificates\1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃƒÂ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf
+ðŸŽ™ï¸ Escuchado: "El pdf, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre"
+Error: No se encontrÃ³ el archivo: abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre
+
+=== Inicio PERSONAL_OS: 2026-11-30 22:46:55 ===
+âœ… PERSONAL_OS activo en segundo plano.
+
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\memory\long_term.py
+========================================
+import json
+from datetime import datetime
+from pathlib import Path
+
+MAX_EVENTS = 200
+
+
+class LongTermMemory:
+    def __init__(self, file_path: Path):
+        self.file_path = file_path
+        self.file_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.file_path.is_file():
+            self._save({"events": []})
+
+    def _load(self) -> dict:
+        try:
+            with open(self.file_path, "r", encoding="utf-8") as file:
+                data = json.load(file)
+                if isinstance(data, dict) and isinstance(data.get("events"), list):
+                    return data
+        except (json.JSONDecodeError, OSError):
+            pass
+        return {"events": []}
+
+    def _save(self, data: dict) -> None:
+        with open(self.file_path, "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+
+    def add_event(self, event: dict) -> None:
+        data = self._load()
+        entry = {
+            "timestamp": datetime.now().isoformat(timespec="seconds"),
+            **event,
+        }
+        data["events"].append(entry)
+        if len(data["events"]) > MAX_EVENTS:
+            data["events"] = data["events"][-MAX_EVENTS:]
+        self._save(data)
+
+    def get_events(self, limit: int = 10) -> list[dict]:
+        events = self._load().get("events", [])
+        return list(reversed(events[-limit:]))
+
+    def get_errors(self, limit: int = 10) -> list[dict]:
+        events = self._load().get("events", [])
+        errors = [e for e in events if not e.get("success", True)]
+        return list(reversed(errors[-limit:]))
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\memory\preferences.py
+========================================
+import json
+from pathlib import Path
+
+DEFAULT_PREFERENCES = {
+    "preferred_editor": "vscode",
+    "preferred_browser": "chrome",
+    "default_project": "personal os",
+}
+
+
+class PreferencesMemory:
+    def __init__(self, file_path: Path):
+        self.file_path = file_path
+        self.file_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.file_path.is_file():
+            self._save(DEFAULT_PREFERENCES.copy())
+
+    def _load(self) -> dict:
+        try:
+            with open(self.file_path, "r", encoding="utf-8") as file:
+                data = json.load(file)
+                return {**DEFAULT_PREFERENCES, **data}
+        except (json.JSONDecodeError, OSError):
+            return DEFAULT_PREFERENCES.copy()
+
+    def _save(self, data: dict) -> None:
+        with open(self.file_path, "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+
+    def get(self, key: str, default=None):
+        return self._load().get(key, default)
+
+    def set(self, key: str, value) -> None:
+        data = self._load()
+        data[key] = value
+        self._save(data)
+
+    def get_all(self) -> dict:
+        return self._load()
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\memory\short_term.py
+========================================
+import json
+from pathlib import Path
+
+DEFAULT_CONTEXT = {
+    "active_project": None,
+    "last_project": None,
+    "last_application": None,
+    "last_resource": None,
+    "last_file": None,
+    "last_action": None,
+    "last_target": None,
+    "last_command": None,
+}
+
+
+class ShortTermMemory:
+    def __init__(self, file_path: Path):
+        self.file_path = file_path
+        self.file_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.file_path.is_file():
+            self._save(DEFAULT_CONTEXT.copy())
+
+    def _load(self) -> dict:
+        try:
+            with open(self.file_path, "r", encoding="utf-8") as file:
+                data = json.load(file)
+                return {**DEFAULT_CONTEXT, **data}
+        except (json.JSONDecodeError, OSError):
+            return DEFAULT_CONTEXT.copy()
+
+    def _save(self, data: dict) -> None:
+        with open(self.file_path, "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+
+    def get(self, key: str, default=None):
+        return self._load().get(key, default)
+
+    def set(self, key: str, value) -> None:
+        data = self._load()
+        data[key] = value
+        self._save(data)
+
+    def delete(self, key: str) -> None:
+        data = self._load()
+        if key in DEFAULT_CONTEXT:
+            data[key] = None
+        else:
+            data.pop(key, None)
+        self._save(data)
+
+    def get_all(self) -> dict:
+        return self._load()
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\memory\__init__.py
+========================================
+
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\security\access_controller.py
+========================================
+import json
+from pathlib import Path
+from security.path_validator import PathValidator
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+PERMISSIONS_FILE = BASE_DIR / "security" / "permissions.json"
+
+
+class AccessController:
+    def __init__(self, permissions_file: Path | None = None):
+        self.permissions_file = permissions_file or PERMISSIONS_FILE
+        with open(self.permissions_file, "r", encoding="utf-8") as file:
+            self.rules = json.load(file)
+
+        self.allowed_actions = set(self.rules.get("allowed_actions", []))
+        self.blocked_actions = set(self.rules.get("blocked_actions", []))
+        self.max_steps = int(self.rules.get("max_plan_steps", 4))
+        self.path_validator = PathValidator(self.permissions_file)
+
+    def authorize_step(self, step: dict, settings: dict) -> tuple[bool, str]:
+        action = step.get("action")
+        if not action or action in self.blocked_actions or action not in self.allowed_actions:
+            return False, f"AcciÃ³n no autorizada: {action}"
+
+        if action == "open_app":
+            target = step.get("target", "")
+            if target not in settings.get("applications", {}):
+                return False, f"AplicaciÃ³n no registrada en settings.json: {target}"
+
+        elif action == "open_resource":
+            target = step.get("target", "")
+            if target not in settings.get("resources", {}):
+                return False, f"Carpeta no registrada en settings.json: {target}"
+
+        elif action == "open_file":
+            target = step.get("target", "")
+            files = settings.get("files", {})
+            if not target or target not in files:
+                return False, "La IA solo puede abrir archivos registrados en settings.json (use find_file para buscar)."
+            return self.path_validator.is_path_allowed(files[target])
+
+        elif action == "open_project":
+            query = step.get("query", "")
+            if query not in settings.get("projects", {}):
+                return False, f"Proyecto no registrado en settings.json: {query}"
+
+        elif action == "run_script":
+            target = step.get("target", "")
+            scripts = settings.get("scripts", {})
+            if target not in scripts:
+                return False, f"Solo se permiten scripts registrados: {target}"
+            return self.path_validator.is_path_allowed(scripts[target])
+
+        elif action == "close_process":
+            target = step.get("target", "")
+            if target not in settings.get("processes", {}):
+                return False, f"Proceso no autorizado para cierre por IA: {target}"
+
+        elif action == "open_folder" and "path" in step:
+            return self.path_validator.is_path_allowed(step["path"])
+
+        return True, "OK"
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\security\path_validator.py
+========================================
+import json
+from pathlib import Path
+
+
+class PathValidator:
+    def __init__(self, permissions_file: Path):
+        with open(permissions_file, "r", encoding="utf-8") as file:
+            self.rules = json.load(file)
+
+        self.allowed_roots = [
+            Path(p).expanduser().resolve()
+            for p in self.rules.get("allowed_root_paths", [])
+        ]
+        self.blocked_roots = [
+            Path(p).expanduser().resolve()
+            for p in self.rules.get("blocked_system_paths", [])
+        ]
+
+    def is_path_allowed(self, raw_path: str) -> tuple[bool, str]:
+        if not raw_path:
+            return False, "Ruta vacÃ­a."
+
+        try:
+            resolved = Path(raw_path).expanduser().resolve()
+        except OSError as error:
+            return False, f"Ruta invÃ¡lida: {error}"
+
+        for blocked in self.blocked_roots:
+            if resolved == blocked or resolved.is_relative_to(blocked):
+                return False, f"Ruta bloqueada por seguridad del sistema: {resolved}"
+
+        for allowed in self.allowed_roots:
+            if resolved == allowed or resolved.is_relative_to(allowed):
+                return True, "OK"
+
+        return False, f"Ruta fuera de carpetas autorizadas: {resolved}"
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\security\permissions.json
+========================================
+{
+    "allowed_actions": [
+        "open_app",
+        "open_resource",
+        "open_folder",
+        "open_file",
+        "find_file",
+        "open_project",
+        "run_script",
+        "close_process"
+    ],
+    "blocked_actions": [
+        "run_shell",
+        "delete_file",
+        "modify_file",
+        "format_disk"
+    ],
+    "allowed_root_paths": [
+        "C:/Users/Usuario/Desktop",
+        "C:/Users/Usuario/Documents",
+        "C:/Users/Usuario/Downloads",
+        "C:/Users/Usuario/Pictures",
+        "C:/Users/Usuario/Videos",
+        "C:/Users/Usuario/Music"
+    ],
+    "blocked_system_paths": [
+        "C:/Windows",
+        "C:/Program Files",
+        "C:/Program Files (x86)",
+        "C:/ProgramData"
+    ],
+    "max_plan_steps": 4
+}
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\security\__init__.py
+========================================
+
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\tools\applications.py
+========================================
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+class ApplicationTool:
+    def __init__(self, settings: dict):
+        self.applications = settings.get("applications", {})
+        self.scripts = settings.get("scripts", {})
+
+    def open_app(self, target: str) -> str:
+        executable = self.applications.get(target)
+        if not executable:
+            raise ValueError(f"No existe una aplicaciÃ³n configurada: {target}")
+
+        executable_path = Path(executable).expanduser()
+        if executable_path.is_file():
+            command = str(executable_path)
+        else:
+            command = shutil.which(executable)
+            if not command:
+                raise FileNotFoundError(f"No se encontrÃ³ la aplicaciÃ³n: {executable}")
+
+        use_shell = command.lower().endswith((".cmd", ".bat"))
+        subprocess.Popen(
+            [command],
+            shell=use_shell,
+            creationflags=NO_WINDOW if use_shell else 0,
+        )
+        return f"AplicaciÃ³n iniciada: {target}"
+
+    def run_script(self, target: str) -> str:
+        raw_path = self.scripts.get(target, target)
+        if not raw_path:
+            raise ValueError(f"No existe un script configurado: {target}")
+
+        script = Path(raw_path).expanduser()
+        if not script.is_file():
+            raise FileNotFoundError(f"No se encontrÃ³ el script: {script}")
+
+        ext = script.suffix.lower()
+        if ext == ".py":
+            python_exe = sys.executable.replace("pythonw.exe", "python.exe")
+            subprocess.Popen([python_exe, str(script)], cwd=str(script.parent))
+        elif ext in {".bat", ".cmd"}:
+            subprocess.Popen([str(script)], shell=True, cwd=str(script.parent))
+        elif ext == ".ps1":
+            subprocess.Popen(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-File", str(script)],
+                cwd=str(script.parent),
+            )
+        else:
+            os.startfile(str(script))
+
+        return f"Script ejecutado: {script.name}"
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\tools\files.py
+========================================
+import os
+from pathlib import Path
+from tools.file_finder import FileFinder
+
+
+class FileTool:
+    def __init__(self, settings: dict | None = None):
+        self.files = (settings or {}).get("files", {})
+        self.finder = FileFinder()
+
+    def open_configured_file(self, target: str) -> str:
+        raw_path = self.files.get(target)
+        if not raw_path:
+            raise ValueError(f"No existe un archivo configurado: {target}")
+
+        file_path = Path(raw_path).expanduser()
+        if not file_path.is_file():
+            raise FileNotFoundError(f"No se encontrÃ³ el archivo: {file_path}")
+
+        os.startfile(str(file_path))
+        return f"Archivo abierto: {file_path}"
+
+    def find_files(self, query: str, extension: str | None = None, limit: int = 5) -> list[dict]:
+        return self.finder.find(
+            query=query,
+            item_type="file",
+            extension=extension,
+            limit=limit,
+        )
+
+    def open_by_query(self, query: str, extension: str | None = None) -> str:
+        matches = self.find_files(query=query, extension=extension, limit=1)
+        if not matches:
+            raise FileNotFoundError(f"No se encontrÃ³ el archivo: {query}")
+
+        file_path = Path(matches[0]["path"])
+        if not file_path.exists():
+            raise FileNotFoundError(f"El archivo ya no existe: {file_path}")
+
+        os.startfile(str(file_path))
+        return f"Archivo abierto: {file_path}"
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\tools\file_finder.py
+========================================
+import json
+import re
+import unicodedata
+from difflib import SequenceMatcher
+from pathlib import Path
+
+
+def normalize_search_text(text: str) -> str:
+    text = text.lower().strip()
+    text = unicodedata.normalize("NFD", text)
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    text = re.sub(r"[^\w\s]", " ", text)
+    text = text.replace("_", " ")
+    return " ".join(text.split())
+
+
+class FileFinder:
+    def __init__(self):
+        self.base_dir = Path(__file__).resolve().parent.parent
+        self.paths_file = self.base_dir / "data" / "paths" / "paths.json"
+        self.settings_file = self.base_dir / "config" / "settings.json"
+
+    def _load_catalog_items(self) -> list[dict]:
+        if self.paths_file.is_file():
+            with open(self.paths_file, "r", encoding="utf-8") as file:
+                data = json.load(file)
+                return data.get("items", [])
+        return []
+
+    def _load_resource_roots(self) -> list[dict]:
+        if not self.settings_file.is_file():
+            return []
+
+        with open(self.settings_file, "r", encoding="utf-8") as file:
+            settings = json.load(file)
+
+        roots = []
+        for raw_path in settings.get("resources", {}).values():
+            if not raw_path:
+                continue
+            folder = Path(raw_path).expanduser()
+            if folder.is_dir():
+                roots.append({
+                    "name": folder.name,
+                    "type": "folder",
+                    "extension": "",
+                    "path": str(folder.resolve()).replace("\\", "/"),
+                })
+        return roots
+
+    def find(
+        self,
+        query: str,
+        item_type: str | None = None,
+        extension: str | None = None,
+        limit: int = 5,
+    ) -> list[dict]:
+        normalized_query = normalize_search_text(query)
+        if not normalized_query:
+            return []
+
+        query_tokens = normalized_query.split()
+        normalized_ext = None
+        if extension:
+            normalized_ext = extension.lower() if extension.startswith(".") else f".{extension.lower()}"
+
+        candidates = self._load_catalog_items()
+        seen = {item["path"] for item in candidates}
+        for root_item in self._load_resource_roots():
+            if root_item["path"] not in seen:
+                candidates.append(root_item)
+
+        scored = []
+        for item in candidates:
+            if item_type and item.get("type") != item_type:
+                continue
+            if normalized_ext and item.get("extension", "").lower() != normalized_ext:
+                continue
+
+            name_norm = normalize_search_text(Path(item["name"]).stem if item.get("type") == "file" else item["name"])
+            full_norm = normalize_search_text(item["name"])
+            path_norm = normalize_search_text(item["path"])
+
+            score = 0.0
+            if normalized_query == name_norm or normalized_query == full_norm:
+                score = 1.0
+            elif normalized_query in name_norm:
+                score = 0.9
+            elif all(tok in name_norm for tok in query_tokens):
+                score = 0.85
+            elif all(tok in path_norm for tok in query_tokens):
+                score = 0.7
+            else:
+                ratio = SequenceMatcher(None, normalized_query, name_norm).ratio()
+                overlap = sum(1 for tok in query_tokens if tok in name_norm) / len(query_tokens)
+                score = max(ratio * 0.75, overlap * 0.65)
+
+            if score >= 0.7:
+                scored.append({**item, "score": round(score, 3)})
+
+        scored.sort(key=lambda x: x["score"], reverse=True)
+        return scored[:limit]
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\tools\folders.py
+========================================
+import os
+from pathlib import Path
+from tools.file_finder import FileFinder
+
+
+class FolderTool:
+    def __init__(self, settings: dict):
+        self.resources = settings.get("resources", {})
+        self.finder = FileFinder()
+
+    def open_path(self, raw_path: str) -> str:
+        folder = Path(raw_path).expanduser()
+        if not folder.is_dir():
+            raise FileNotFoundError(f"No se encontrÃ³ la carpeta: {folder}")
+
+        os.startfile(str(folder))
+        return f"Carpeta abierta: {folder}"
+
+    def open_resource(self, target: str) -> str:
+        path = self.resources.get(target)
+        if not path:
+            raise ValueError(f"No existe una carpeta configurada: {target}")
+        return self.open_path(path)
+
+    def open_by_query(self, query: str) -> str:
+        matches = self.finder.find(query=query, item_type="folder", limit=1)
+        if not matches:
+            raise FileNotFoundError(f"No se encontrÃ³ la carpeta: {query}")
+        return self.open_path(matches[0]["path"])
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\tools\path_manager.py
+========================================
+import csv
+import json
+from datetime import datetime
+from pathlib import Path
+from tkinter import Tk, filedialog
+
+
+class PathManager:
+    def __init__(self):
+        self.records = []
+        self.source_folder = None
+        self.extensions_filter = []
+        self.base_dir = Path(__file__).resolve().parent.parent
+        self.output_dir = self.base_dir / "data" / "paths"
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+
+    def select_folder(self):
+        root = Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        folder = filedialog.askdirectory(
+            title="Seleccionar carpeta para escanear"
+        )
+        root.destroy()
+        return Path(folder) if folder else None
+
+    def _normalize_extensions(self, extensions):
+        if not extensions:
+            return set()
+        normalized = set()
+        for ext in extensions:
+            clean = ext.strip().lower()
+            if not clean:
+                continue
+            if not clean.startswith("."):
+                clean = f".{clean}"
+            normalized.add(clean)
+        return normalized
+
+    def _iter_entries(self, folder, recursive=True):
+        try:
+            entries = list(folder.iterdir())
+        except (PermissionError, OSError):
+            return
+
+        for entry in entries:
+            yield entry
+            if recursive and entry.is_dir() and not entry.is_symlink():
+                yield from self._iter_entries(entry, recursive=True)
+
+    def scan(self, folder, recursive=True, extensions=None, include_folders=True):
+        folder = Path(folder).expanduser()
+        if not folder.is_dir():
+            raise NotADirectoryError(f"Carpeta no vÃ¡lida: {folder}")
+
+        self.source_folder = str(folder.resolve())
+        normalized_exts = self._normalize_extensions(extensions)
+        self.extensions_filter = sorted(normalized_exts)
+
+        seen_paths = set()
+        self.records = []
+
+        for entry in self._iter_entries(folder, recursive=recursive):
+            try:
+                resolved = str(entry.resolve())
+            except (PermissionError, OSError):
+                continue
+
+            if resolved in seen_paths:
+                continue
+
+            is_dir = entry.is_dir()
+            if is_dir and (not include_folders or normalized_exts):
+                continue
+
+            ext = entry.suffix.lower() if not is_dir else ""
+            if normalized_exts and ext not in normalized_exts:
+                continue
+
+            seen_paths.add(resolved)
+            self.records.append({
+                "name": entry.name,
+                "type": "folder" if is_dir else "file",
+                "extension": ext,
+                "path": resolved.replace("\\", "/"),
+            })
+
+        return self.records
+
+    def export_json(self, filename="paths.json"):
+        output_file = self.output_dir / filename
+        payload = {
+            "generated_at": datetime.now().isoformat(timespec="seconds"),
+            "source_folder": self.source_folder.replace("\\", "/") if self.source_folder else None,
+            "extensions_filter": self.extensions_filter,
+            "total": len(self.records),
+            "items": self.records,
+        }
+        with open(output_file, "w", encoding="utf-8") as file:
+            json.dump(payload, file, indent=4, ensure_ascii=False)
+        return output_file
+
+    def export_csv(self, filename="paths.csv"):
+        output_file = self.output_dir / filename
+        with open(output_file, "w", newline="", encoding="utf-8") as file:
+            writer = csv.DictWriter(
+                file,
+                fieldnames=["name", "type", "extension", "path"],
+            )
+            writer.writeheader()
+            writer.writerows(self.records)
+        return output_file
+
+
+if __name__ == "__main__":
+    manager = PathManager()
+    selected = manager.select_folder()
+
+    if not selected:
+        print("SelecciÃ³n cancelada.")
+    else:
+        raw_exts = input(
+            "Extensiones a filtrar separadas por coma (Enter para todo, ej: .py,.pdf,.docx): "
+        ).strip()
+        extensions = [e for e in raw_exts.split(",") if e.strip()] if raw_exts else None
+
+        results = manager.scan(selected, recursive=True, extensions=extensions)
+        json_path = manager.export_json()
+        csv_path = manager.export_csv()
+
+        print(f"Rutas encontradas: {len(results)}")
+        print(f"JSON guardado en: {json_path}")
+        print(f"CSV guardado en: {csv_path}")
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\tools\processes.py
+========================================
+import re
+import subprocess
+import unicodedata
+
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+DEFAULT_PROCESS_MAP = {
+    "chrome": "chrome.exe",
+    "google chrome": "chrome.exe",
+    "edge": "msedge.exe",
+    "firefox": "firefox.exe",
+    "obsidian": "Obsidian.exe",
+    "vscode": "Code.exe",
+    "vs code": "Code.exe",
+    "visual studio code": "Code.exe",
+    "spotify": "Spotify.exe",
+    "discord": "Discord.exe",
+    "word": "WINWORD.EXE",
+    "excel": "EXCEL.EXE",
+    "notepad": "notepad.exe",
+    "bloc de notas": "notepad.exe",
+}
+
+
+def _normalize(text: str) -> str:
+    text = text.lower().strip()
+    text = unicodedata.normalize("NFD", text)
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    text = re.sub(r"[^\w\s.]", " ", text)
+    return " ".join(text.split())
+
+
+class ProcessTool:
+    def __init__(self, settings: dict):
+        self.custom_processes = {
+            _normalize(k): v for k, v in settings.get("processes", {}).items()
+        }
+
+    def _resolve_image_name(self, target: str) -> str:
+        norm = _normalize(target)
+        if norm in self.custom_processes:
+            return self.custom_processes[norm]
+        if norm in DEFAULT_PROCESS_MAP:
+            return DEFAULT_PROCESS_MAP[norm]
+        return target if target.lower().endswith(".exe") else f"{norm}.exe"
+
+    def is_running(self, image_name: str) -> bool:
+        result = subprocess.run(
+            ["tasklist", "/FI", f"IMAGENAME eq {image_name}", "/NH"],
+            capture_output=True,
+            text=True,
+            creationflags=NO_WINDOW,
+        )
+        return image_name.lower() in result.stdout.lower()
+
+    def close_process(self, target: str) -> str:
+        image_name = self._resolve_image_name(target)
+        if not self.is_running(image_name):
+            return f"El proceso no estaba abierto: {image_name}"
+
+        result = subprocess.run(
+            ["taskkill", "/IM", image_name, "/F"],
+            capture_output=True,
+            text=True,
+            creationflags=NO_WINDOW,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(result.stderr.strip() or f"No se pudo cerrar {image_name}")
+
+        return f"Proceso cerrado: {image_name}"
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\tools\projects.py
+========================================
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from tools.file_finder import FileFinder, normalize_search_text
+
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+class ProjectTool:
+    def __init__(self, settings: dict):
+        self.projects = settings.get("projects", {})
+        self.applications = settings.get("applications", {})
+        self.finder = FileFinder()
+
+    def _resolve_project_path(self, query: str) -> Path:
+        norm_query = normalize_search_text(query)
+
+        for key, raw_path in self.projects.items():
+            if normalize_search_text(key) == norm_query:
+                path = Path(raw_path).expanduser()
+                if path.is_dir():
+                    return path
+
+        matches = self.finder.find(query=query, item_type="folder", limit=1)
+        if matches:
+            path = Path(matches[0]["path"])
+            if path.is_dir():
+                return path
+
+        raise FileNotFoundError(f"No se encontrÃ³ el proyecto: {query}")
+
+    def open_project(self, query: str) -> str:
+        project_path = self._resolve_project_path(query)
+        vscode_cfg = self.applications.get("vscode", "code")
+        code_cmd = str(Path(vscode_cfg).expanduser()) if Path(vscode_cfg).is_file() else shutil.which(vscode_cfg)
+
+        if code_cmd:
+            use_shell = code_cmd.lower().endswith((".cmd", ".bat"))
+            subprocess.Popen(
+                [code_cmd, str(project_path)],
+                shell=use_shell,
+                creationflags=NO_WINDOW if use_shell else 0,
+            )
+            return f"Proyecto abierto en VS Code: {project_path}"
+
+        os.startfile(str(project_path))
+        return f"Carpeta de proyecto abierta: {project_path}"
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\voice\speech_recognition.py
+========================================
+import re
+import time
+from collections import deque
+import numpy as np
+import sounddevice as sd
+from faster_whisper import WhisperModel
+
+# ------------------------------------------------------------
+# CONFIGURACIÃ“N OPTIMIZADA PARA RYZEN 5 3500U (CPU + BAJO CALOR)
+# ------------------------------------------------------------
+LANGUAGE = "es"
+MODEL_SIZE = "base"           # Usa "tiny" si quieres aÃºn menos consumo/temperatura
+DEVICE = "cpu"
+COMPUTE_TYPE = "int8"
+CPU_THREADS = 2
+
+SAMPLE_RATE = 16000
+MAX_SECONDS = 6.0
+SILENCE_THRESHOLD = 0.015     # Sube a 0.020 si hay ruido ambiente que active el micro solo
+SILENCE_DURATION = 0.9
+MIN_AUDIO_RMS = 0.008
+
+INITIAL_PROMPT = (
+    "Comandos de voz en espaÃ±ol: abre documentos, abrir investigacion, "
+    "abre obsidian, abre visual studio code, busca el archivo, abre el pdf, abre la carpeta."
+)
+
+HALLUCINATION_PATTERNS = [
+    r"\[.*?\]",
+    r"\(.*?\)",
+    r"subt[iÃ­]tulos.*",
+    r"gracias por ver.*",
+    r"suscr[iÃ­]bete.*",
+]
+
+
+def limpiar_transcripcion(texto: str) -> str:
+    if not texto:
+        return ""
+
+    texto = re.sub(r"[\x00-\x1f\x7f]", "", str(texto))
+    for pattern in HALLUCINATION_PATTERNS:
+        texto = re.sub(pattern, "", texto, flags=re.IGNORECASE)
+
+    texto = re.sub(r"[Â¿?Â¡!@#$%^&*~_=+|<>\"'`Â´]+", " ", texto)
+    return " ".join(texto.split()).strip()
+
+
+class SpeechRecognizer:
+    def __init__(
+        self,
+        model_size: str = MODEL_SIZE,
+        device: str = DEVICE,
+        compute_type: str = COMPUTE_TYPE,
+        language: str = LANGUAGE,
+        cpu_threads: int = CPU_THREADS,
+    ):
+        self.language = language
+        self.model = WhisperModel(
+            model_size,
+            device=device,
+            compute_type=compute_type,
+            cpu_threads=cpu_threads,
+            num_workers=1,
+        )
+
+    def _record(
+        self,
+        wait_indefinitely: bool,
+        max_seconds: float = MAX_SECONDS,
+        silence_threshold: float = SILENCE_THRESHOLD,
+        silence_duration: float = SILENCE_DURATION,
+    ) -> np.ndarray:
+        chunk_duration = 0.1
+        chunk_samples = int(SAMPLE_RATE * chunk_duration)
+        max_chunks = int(max_seconds / chunk_duration)
+        silence_chunks_limit = int(silence_duration / chunk_duration)
+
+        # Guarda 0.4s previos para no cortar la primera sÃ­laba al empezar a hablar
+        pre_buffer = deque(maxlen=4)
+        frames = []
+        speech_started = False
+        consecutive_speech = 0
+        last_speech_idx = 0
+        silent_chunks = 0
+        wait_start = time.monotonic()
+
+        with sd.InputStream(
+            samplerate=SAMPLE_RATE,
+            channels=1,
+            dtype="float32",
+            blocksize=chunk_samples,
+        ) as stream:
+            while True:
+                data, _ = stream.read(chunk_samples)
+                chunk = data[:, 0].copy()
+                rms = float(np.sqrt(np.mean(np.square(chunk))))
+
+                if not speech_started:
+                    pre_buffer.append(chunk)
+                    if rms >= silence_threshold:
+                        consecutive_speech += 1
+                        # Exige 0.2s seguidos de voz para ignorar clics o golpes cortos
+                        if consecutive_speech >= 2:
+                            speech_started = True
+                            frames.extend(pre_buffer)
+                            last_speech_idx = len(frames) - 1
+                            silent_chunks = 0
+                    else:
+                        consecutive_speech = 0
+
+                    if not wait_indefinitely and (time.monotonic() - wait_start) > max_seconds:
+                        return np.array([], dtype=np.float32)
+                    continue
+
+                frames.append(chunk)
+                if rms >= silence_threshold:
+                    last_speech_idx = len(frames) - 1
+                    silent_chunks = 0
+                else:
+                    silent_chunks += 1
+                    if silent_chunks >= silence_chunks_limit:
+                        break
+
+                if len(frames) >= max_chunks:
+                    break
+
+        end_idx = min(len(frames), last_speech_idx + 3)
+        audio = np.concatenate(frames[:end_idx]).astype(np.float32)
+        return np.clip(audio, -1.0, 1.0)
+
+    def transcribe_audio(self, audio: np.ndarray) -> str:
+        if audio.size == 0:
+            return ""
+
+        overall_rms = float(np.sqrt(np.mean(np.square(audio))))
+        if overall_rms < MIN_AUDIO_RMS:
+            return ""
+
+        segments, _ = self.model.transcribe(
+            audio,
+            language=self.language,
+            beam_size=1,
+            best_of=1,
+            vad_filter=True,
+            vad_parameters={"min_silence_duration_ms": 400},
+            condition_on_previous_text=False,
+            no_speech_threshold=0.6,
+            log_prob_threshold=-1.0,
+            compression_ratio_threshold=2.2,
+            temperature=0.0,
+            initial_prompt=INITIAL_PROMPT,
+        )
+
+        partes = []
+        for seg in segments:
+            if getattr(seg, "no_speech_prob", 0.0) > 0.65:
+                continue
+            if getattr(seg, "avg_logprob", 0.0) < -1.2:
+                continue
+            texto = limpiar_transcripcion(seg.text)
+            if texto:
+                partes.append(texto)
+
+        return " ".join(partes).strip()
+
+    def listen_once(self) -> str:
+        print("ðŸŽ¤ Escuchando... habla ahora.")
+        audio = self._record(wait_indefinitely=False)
+        return self.transcribe_audio(audio)
+
+    def wait_and_listen(self) -> str:
+        """Espera pasiva para segundo plano: no usa Whisper hasta detectar voz real."""
+        audio = self._record(wait_indefinitely=True)
+        return self.transcribe_audio(audio)
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\voice\voice_listener.py
+========================================
+import json
+import re
+import unicodedata
+from difflib import SequenceMatcher
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+CONFIG_DIR = BASE_DIR / "config"
+COMMANDS_FILE = CONFIG_DIR / "commands.json"
+SETTINGS_FILE = CONFIG_DIR / "settings.json"
+
+EXTENSION_KEYWORDS = {
+    "pdf": ".pdf",
+    "word": ".docx",
+    "docx": ".docx",
+    "doc": ".doc",
+    "excel": ".xlsx",
+    "xlsx": ".xlsx",
+    "python": ".py",
+    "py": ".py",
+    "texto": ".txt",
+    "txt": ".txt",
+    "markdown": ".md",
+    "md": ".md",
+    "powerpoint": ".pptx",
+    "pptx": ".pptx",
+}
+
+LEAD_IN_PHRASES = [
+    "por favor", "oye", "hey", "ahora", "entonces", "luego",
+    "me puedes", "puedes", "podrias", "quisiera", "necesito que",
+    "quiero que", "vamos a",
+]
+
+OPEN_VERBS = {
+    "abre", "abreme", "abrir", "quiero", "necesito", "pon", "ponme", "poner",
+    "ejecuta", "ejecutar", "inicia", "iniciar", "lanza", "lanzar",
+    "corre", "correr", "muestra", "muestrame", "mostrar", "ensena", "ensename",
+    "ensenar", "ver", "ve", "llevame", "entra", "entrar", "activa", "activar",
+    "trabajar", "programa", "programar", "vuelve", "volver", "regresa",
+}
+
+CLOSE_VERBS = {
+    "cierra", "cierrame", "cerrar", "mata", "matar", "termina", "terminar",
+    "deten", "detener", "quita", "quitar", "apaga", "apagar",
+}
+
+SEARCH_VERBS = {
+    "busca", "buscame", "buscar", "encuentra", "encontrar", "localiza", "localizar",
+}
+
+FILLER_WORDS = {
+    "el", "la", "los", "las", "un", "una", "mi", "mis", "su", "sus", "en", "a", "al",
+    "de", "del", "por", "favor", "programa", "aplicacion", "app", "carpeta",
+    "carpetas", "folder", "directorio", "archivo", "fichero", "documento", "proceso", "script",
+}
+
+CONCEPT_SYNONYMS = {
+    "google": "chrome",
+    "google chrome": "chrome",
+    "internet": "chrome",
+    "visual studio": "vscode",
+    "visual studio code": "vscode",
+    "vs code": "vscode",
+    "entorno de desarrollo": "vscode",
+    "boveda": "obsidian",
+    "segundo cerebro": "obsidian",
+    "escritorio": "desktop",
+    "documentos": "documents",
+    "descargas": "downloads",
+    "imagenes": "pictures",
+    "fotos": "pictures",
+    "videos": "videos",
+    "musica": "music",
+    "biblioteca de musica": "music_library",
+    "after university": "after_university",
+    "horario": "horario_pdf",
+    "notas": "notas_txt",
+    "extractor de rutas": "extraer_rutas",
+    "rutas": "extraer_rutas",
+    "modo trabajo": "work_mode",
+    "entorno de trabajo": "work_mode",
+    "jornada": "work_mode",
+    "trabajar": "work_mode",
+}
+
+CONTEXT_QUERIES = {
+    "que estaba haciendo": "current_context",
+    "en que estaba": "current_context",
+    "que hacia": "current_context",
+    "cual es mi proyecto activo": "current_context",
+    "proyecto activo": "current_context",
+    "estado actual": "current_context",
+    "que hice": "recent_history",
+    "ultimas acciones": "recent_history",
+    "historial": "recent_history",
+    "acciones recientes": "recent_history",
+    "que abri recientemente": "recent_history",
+    "ultimos errores": "recent_errors",
+    "errores recientes": "recent_errors",
+    "que fallo": "recent_errors",
+}
+
+REPEAT_PHRASES = {
+    "repitelo", "repite eso", "hazlo otra vez", "otra vez", "de nuevo", "repite la orden",
+}
+
+
+def normalize_text(text: str) -> str:
+    text = text.lower().strip()
+    text = unicodedata.normalize("NFD", text)
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    text = re.sub(r"[^\w\s]", " ", text)
+    text = text.replace("_", " ")
+    return " ".join(text.split())
+
+
+def _load_json(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def _strip_lead_ins(norm_text: str) -> str:
+    changed = True
+    while changed:
+        changed = False
+        for phrase in LEAD_IN_PHRASES:
+            if norm_text.startswith(phrase + " "):
+                norm_text = norm_text[len(phrase):].strip()
+                changed = True
+    return norm_text
+
+
+def _apply_synonym(phrase: str) -> str:
+    norm = normalize_text(phrase)
+    return CONCEPT_SYNONYMS.get(norm, norm)
+
+
+def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
+    if not target_phrase or not section:
+        return None
+
+    candidates = [target_phrase, _apply_synonym(target_phrase)]
+
+    for cand in candidates:
+        for key in section:
+            key_norm = normalize_text(key)
+            base_norm = key_norm
+            for suf in strip_suffixes:
+                if base_norm.endswith(" " + suf):
+                    base_norm = base_norm[: -(len(suf) + 1)].strip()
+            if cand == key_norm or cand == base_norm:
+                return key
+
+    best_key = None
+    best_score = 0.0
+    for cand in candidates:
+        for key in section:
+            key_norm = normalize_text(key)
+            score = SequenceMatcher(None, cand, key_norm).ratio()
+            if score > best_score:
+                best_score = score
+                best_key = key
+
+    return best_key if best_score >= 0.80 else None
+
+
+def recognize_command(text: str, catalog: dict | None = None) -> str | None:
+    catalog = catalog or _load_json(COMMANDS_FILE)
+    normalized_text = _strip_lead_ins(normalize_text(text))
+    commands = catalog.get("commands", {})
+
+    for command_id, command in commands.items():
+        for alias in command.get("aliases", []):
+            if normalized_text == normalize_text(alias):
+                return command_id
+
+    synonym_mapped = _apply_synonym(normalized_text)
+    if synonym_mapped in commands:
+        return synonym_mapped
+
+    return None
+
+
+def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
+    cleaned = _strip_lead_ins(norm_text)
+    words = cleaned.split()
+    if not words:
+        return "unknown", []
+
+    first = words[0]
+    if first in CLOSE_VERBS:
+        rest = words[1:]
+        while rest and rest[0] in CLOSE_VERBS:
+            rest = rest[1:]
+        return "close", rest
+
+    if first in SEARCH_VERBS:
+        rest = words[1:]
+        while rest and rest[0] in SEARCH_VERBS:
+            rest = rest[1:]
+        return "search", rest
+
+    if first in OPEN_VERBS:
+        rest = words[1:]
+        while rest and (rest[0] in OPEN_VERBS or rest[0] in {"a", "en"}):
+            rest = rest[1:]
+        return "open", rest
+
+    return "open", words
+
+
+def interpret_instruction(
+    text: str,
+    settings: dict | None = None,
+    catalog: dict | None = None,
+) -> dict | None:
+    settings = settings or _load_json(SETTINGS_FILE)
+    catalog = catalog or _load_json(COMMANDS_FILE)
+
+    normalized = normalize_text(text)
+    if not normalized:
+        return None
+
+    stripped = _strip_lead_ins(normalized)
+
+    # 1. Consultas de memoria y repeticiÃ³n (Nivel 4)
+    if stripped in CONTEXT_QUERIES:
+        return {"intent": "memory_query", "query_type": CONTEXT_QUERIES[stripped]}
+
+    if stripped in REPEAT_PHRASES:
+        return {"intent": "context", "target_type": "repeat_last"}
+
+    # 2. Comandos exactos en commands.json
+    command_id = recognize_command(text, catalog=catalog)
+    if command_id:
+        return {"intent": "command", "command_id": command_id}
+
+    if stripped in CONCEPT_SYNONYMS:
+        mapped = CONCEPT_SYNONYMS[stripped]
+        if mapped in catalog.get("commands", {}):
+            return {"intent": "command", "command_id": mapped}
+
+    mode, remaining = _detect_intent_and_rest(normalized)
+    if mode == "unknown" or not remaining:
+        return None
+
+    raw_entity = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
+
+    # 3. Referencias de contexto previo (Nivel 4)
+    if mode == "open" and any(w in remaining for w in {"carpeta", "carpetas"}) and not raw_entity:
+        if any(w in remaining for w in {"su", "sus", "esa", "proyecto"}):
+            return {"intent": "context", "target_type": "project_folder"}
+
+    if mode == "open" and "carpeta" in remaining and "proyecto" in remaining:
+        return {"intent": "context", "target_type": "project_folder"}
+
+    if mode == "open" and "ultimo" in remaining and "archivo" in remaining:
+        return {"intent": "context", "target_type": "last_file"}
+
+    if mode == "open" and "proyecto" in remaining:
+        proj_query = " ".join(
+            w for w in remaining if w not in FILLER_WORDS and w not in {"proyecto", "ultimo", "ultima"}
+        ).strip()
+        if not proj_query:
+            return {"intent": "context", "target_type": "last_project"}
+        proj_key = _match_key(proj_query, settings.get("projects", {})) or proj_query
+        return {"intent": "step", "step": {"action": "open_project", "query": proj_key}}
+
+    if mode == "close" and (
+        raw_entity in {"eso", "ultima", "ultimo"}
+        or set(remaining) <= {"la", "el", "ultima", "ultimo", "aplicacion", "app", "eso"}
+    ):
+        return {"intent": "context", "target_type": "last_app_close"}
+
+    if not raw_entity:
+        return None
+
+    # 4. Preferencias del usuario (Nivel 4)
+    if raw_entity in {"editor", "editor de codigo"}:
+        action = "close_process" if mode == "close" else "open_app"
+        return {"intent": "preference", "pref_key": "preferred_editor", "action": action}
+
+    if raw_entity in {"navegador", "browser"}:
+        action = "close_process" if mode == "close" else "open_app"
+        return {"intent": "preference", "pref_key": "preferred_browser", "action": action}
+
+    mapped_entity = _apply_synonym(raw_entity)
+
+    # 5. Cierre de procesos
+    if mode == "close":
+        proc_target = _match_key(raw_entity, settings.get("processes", {})) or mapped_entity
+        return {"intent": "step", "step": {"action": "close_process", "target": proc_target}}
+
+    # 6. ResoluciÃ³n contra commands.json y settings.json
+    if mode == "open":
+        if mapped_entity in catalog.get("commands", {}):
+            return {"intent": "command", "command_id": mapped_entity}
+
+        app_key = _match_key(raw_entity, settings.get("applications", {}))
+        if app_key:
+            return {"intent": "step", "step": {"action": "open_app", "target": app_key}}
+
+        res_key = _match_key(raw_entity, settings.get("resources", {}))
+        if res_key:
+            return {"intent": "step", "step": {"action": "open_resource", "target": res_key}}
+
+        proj_key = _match_key(raw_entity, settings.get("projects", {}))
+        if proj_key:
+            return {"intent": "step", "step": {"action": "open_project", "query": proj_key}}
+
+        file_key = _match_key(
+            raw_entity,
+            settings.get("files", {}),
+            strip_suffixes=("pdf", "txt", "docx", "doc", "xlsx"),
+        )
+        if file_key:
+            return {"intent": "step", "step": {"action": "open_file", "target": file_key}}
+
+        script_key = _match_key(raw_entity, settings.get("scripts", {}))
+        if script_key:
+            return {"intent": "step", "step": {"action": "run_script", "target": script_key}}
+
+    # 7. BÃºsqueda dinÃ¡mica en FileFinder
+    item_type = None
+    extension = None
+    query_words = []
+
+    for word in remaining:
+        if word in {"carpeta", "folder", "directorio"}:
+            item_type = "folder"
+            continue
+        if word in {"archivo", "fichero", "documento"}:
+            item_type = "file"
+            continue
+        if word in EXTENSION_KEYWORDS and extension is None:
+            extension = EXTENSION_KEYWORDS[word]
+            item_type = "file"
+            if word == "python":
+                query_words.append(word)
+            continue
+        if word in FILLER_WORDS:
+            continue
+        query_words.append(word)
+
+    query = " ".join(query_words).strip()
+    if not query:
+        return None
+
+    open_best = mode != "search"
+    if item_type is None and open_best:
+        return {"intent": "open_any", "query": query}
+
+    return {
+        "intent": "search",
+        "query": query,
+        "item_type": item_type,
+        "extension": extension,
+        "open_best": open_best,
+    }
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\main.py
+========================================
+import sys
+from core.command_router import CommandRouter
+
+_router = CommandRouter()
+
+
+def run_command(command_id):
+    return _router.run_command_id(command_id)
+
+
+def run_natural_phrase(phrase):
+    return _router.run_phrase(phrase)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Uso:")
+        print("  python main.py <command_id>")
+        print("  python main.py speak \"<frase>\"")
+        sys.exit(1)
+
+    if sys.argv[1] == "speak":
+        if len(sys.argv) < 3:
+            print("Ejemplo: python main.py speak \"Abre mi proyecto PERSONAL_OS\"")
+            sys.exit(1)
+        run_natural_phrase(" ".join(sys.argv[2:]))
+    else:
+        run_command(sys.argv[1])
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\README.md
+========================================
+
+
+========================================
+ARCHIVO: C:\Users\Usuario\Desktop\PERSONAL_OS\PERSONAL_OS\run.py
+========================================
+import os
+import sys
+import time
+import traceback
+from datetime import datetime
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+LOG_DIR = BASE_DIR / "logs"
+LOG_DIR.mkdir(exist_ok=True)
+LOG_FILE = LOG_DIR / "personal_os.log"
+
+sys.path.insert(0, str(BASE_DIR))
+os.chdir(BASE_DIR)
+
+# En pythonw.exe no hay consola (stdout/stderr son None); redirigimos al log antes de importar librerÃ­as
+if sys.stdout is None or sys.stderr is None:
+    log_stream = open(LOG_FILE, "a", encoding="utf-8", buffering=1)
+    if sys.stdout is None:
+        sys.stdout = log_stream
+    if sys.stderr is None:
+        sys.stderr = log_stream
+
+# Opcional: palabras de activaciÃ³n (ej: ["sistema"]). VacÃ­o [] = modo directo.
+WAKE_WORDS = []
+
+STOP_PHRASES = {
+    "detener personal os",
+    "apagar personal os",
+    "cerrar asistente",
+}
+
+
+def extract_command_text(text: str, normalize_fn) -> str | None:
+    if not WAKE_WORDS:
+        return text
+
+    norm = normalize_fn(text)
+    for wake in WAKE_WORDS:
+        wake_norm = normalize_fn(wake)
+        if norm == wake_norm:
+            return None
+        if norm.startswith(wake_norm + " "):
+            return norm[len(wake_norm):].strip()
+    return None
+
+
+def start_background_service():
+    print(f"\n=== Inicio PERSONAL_OS: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ===", flush=True)
+
+    from main import run_natural_phrase
+    from voice.speech_recognition import SpeechRecognizer
+    from voice.voice_listener import normalize_text
+
+    recognizer = SpeechRecognizer()
+    print("âœ… PERSONAL_OS activo en segundo plano.", flush=True)
+
+    while True:
+        try:
+            text = recognizer.wait_and_listen()
+            if not text:
+                continue
+
+            print(f"ðŸŽ™ï¸ Escuchado: \"{text}\"", flush=True)
+            norm = normalize_text(text)
+
+            if norm in STOP_PHRASES:
+                print("ðŸ›‘ Deteniendo PERSONAL_OS por comando de voz.", flush=True)
+                break
+
+            command_text = extract_command_text(text, normalize_text)
+            if not command_text:
+                continue
+
+            run_natural_phrase(command_text)
+            time.sleep(0.4)
+
+        except KeyboardInterrupt:
+            print("ðŸ›‘ PERSONAL_OS detenido manualmente.", flush=True)
+            break
+        except Exception as error:
+            print(f"Error en ciclo principal: {error}", flush=True)
+            time.sleep(1.0)
+
+
+if __name__ == "__main__":
+    try:
+        start_background_service()
+    except Exception:
+        print("âŒ Error fatal al iniciar PERSONAL_OS:", flush=True)
+        traceback.print_exc()

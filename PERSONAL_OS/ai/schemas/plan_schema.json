@@ -1,0 +1,34 @@
+{
+    "type": "object",
+    "required": ["goal", "steps"],
+    "properties": {
+        "goal": {"type": "string"},
+        "steps": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+                "type": "object",
+                "required": ["action"],
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "open_app",
+                            "open_resource",
+                            "open_folder",
+                            "open_file",
+                            "find_file",
+                            "open_project",
+                            "run_script",
+                            "close_process"
+                        ]
+                    },
+                    "target": {"type": "string"},
+                    "query": {"type": "string"},
+                    "extension": {"type": "string"}
+                }
+            }
+        },
+        "message": {"type": "string"}
+    }
+}

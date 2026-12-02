@@ -1,0 +1,37 @@
+{
+    "allowed_actions": [
+        "open_app",
+        "open_resource",
+        "open_folder",
+        "open_file",
+        "find_file",
+        "open_project",
+        "run_script",
+        "close_process"
+    ],
+    "confirm_actions": [
+        "close_process",
+        "run_script"
+    ],
+    "blocked_actions": [
+        "run_shell",
+        "delete_file",
+        "modify_file",
+        "format_disk"
+    ],
+    "allowed_root_paths": [
+        "C:/Users/Usuario/Desktop",
+        "C:/Users/Usuario/Documents",
+        "C:/Users/Usuario/Downloads",
+        "C:/Users/Usuario/Pictures",
+        "C:/Users/Usuario/Videos",
+        "C:/Users/Usuario/Music"
+    ],
+    "blocked_system_paths": [
+        "C:/Windows",
+        "C:/Program Files",
+        "C:/Program Files (x86)",
+        "C:/ProgramData"
+    ],
+    "max_plan_steps": 3
+}

@@ -4,13 +4,15 @@
     "last_application": "chrome",
     "last_resource": "documents",
     "last_file": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
-    "last_action": "open_browser",
-    "last_target": "",
-    "last_command": "abre chrome con el perfil personal",
+    "last_action": "open_discovered_app",
+    "last_target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 2.exe",
+    "last_command": "abre bad ice cream 2",
     "last_steps": [
         {
-            "action": "open_browser",
-            "profile": "Default"
+            "action": "open_discovered_app",
+            "name": "Bad Ice Cream 2",
+            "kind": "portable_exe",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 2.exe"
         }
     ]
 }

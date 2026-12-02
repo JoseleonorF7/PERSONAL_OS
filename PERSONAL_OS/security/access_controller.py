@@ -85,8 +85,22 @@ class AccessController:
                 return False, "open_folder requiere 'path' o 'query'."
 
         elif action == "open_discovered_app":
+            
             kind = step.get("kind", "")
             target = step.get("target", "")
+            if kind == "portable_exe":
+                from tools.app_discoverer import get_portable_exe_roots
+
+                p = Path(target).resolve()
+                ok_path = self.path_validator.is_path_allowed(str(p))[0]
+                ok = (
+                    ok_path
+                    and p.is_file()
+                    and p.suffix.lower() == ".exe"
+                    and any(p.is_relative_to(r) for r in get_portable_exe_roots(self.permissions_file))
+                )
+                return ok, "OK" if ok else f"Ejecutable fuera de carpetas portables permitidas: {p}"
+            
             if kind == "configured":
                 ok = target in settings.get("applications", {})
                 return ok, "OK" if ok else f"App no registrada: {target}"

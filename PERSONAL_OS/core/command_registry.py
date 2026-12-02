@@ -98,10 +98,10 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
         from tools.app_discoverer import AppDiscoverer
         from tools.path_manager import PathManager
 
-        apps_data = AppDiscoverer().build_index()
         pm = PathManager()
         paths_items = pm.scan_allowed_roots()
         pm.export_json()
+        apps_data = AppDiscoverer().build_index()
         return f"Índice actualizado: {apps_data['total']} apps/juegos, {len(paths_items)} archivos/carpetas."
 
     def handle_list_skills(step: dict) -> ToolResult:

@@ -39,5 +39,8 @@
         "C:/Program Files (x86)",
         "C:/ProgramData"
     ],
+    "portable_exe_roots": [
+        "C:/Users/Usuario/Desktop/DISCO D/GAMES"
+    ],
     "max_plan_steps": 3
 }

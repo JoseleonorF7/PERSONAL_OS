@@ -16,6 +16,17 @@ class ApplicationTool:
     def open_discovered(self, target: str, kind: str, name: str = "") -> str:
         if kind == "configured":
             return self.open_app(target)
+        
+        if kind == "portable_exe":
+            from tools.app_discoverer import get_portable_exe_roots
+
+            exe_path = Path(target).resolve()
+            if exe_path.suffix.lower() != ".exe" or not exe_path.is_file():
+                raise PermissionError(f"Ejecutable no válido: {exe_path}")
+            if not any(exe_path.is_relative_to(r) for r in get_portable_exe_roots()):
+                raise PermissionError(f"Ejecutable fuera de carpetas permitidas: {exe_path}")
+            subprocess.Popen([str(exe_path)], cwd=str(exe_path.parent))
+            return f"Juego/programa iniciado: {name or exe_path.stem}"
 
         if kind == "steam":
             if not re.fullmatch(r"steam://rungameid/\d+", target):

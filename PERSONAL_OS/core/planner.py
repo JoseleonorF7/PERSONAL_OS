@@ -13,7 +13,13 @@ class Planner:
         self.system_prompt = PROMPT_FILE.read_text(encoding="utf-8")
         self.schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
 
-    def create_plan(self, user_request: str, settings: dict, context: dict) -> dict:
+    def create_plan(
+        self,
+        user_request: str,
+        settings: dict,
+        context: dict,
+        observations: list[dict] | None = None,
+    ) -> dict:
         catalog_view = {
             "workspaces": list(settings.get("workspaces", {}).keys()),
             "apps": list(settings.get("applications", {}).keys()),
@@ -33,6 +39,8 @@ class Planner:
         user_prompt = f"Petición: {user_request}\nCatálogo: {json.dumps(compact_catalog, ensure_ascii=False)}"
         if compact_context:
             user_prompt += f"\nContexto: {json.dumps(compact_context, ensure_ascii=False)}"
+        if observations:
+            user_prompt += f"\nObservaciones: {json.dumps(observations, ensure_ascii=False)}"
 
         plan = self.client.generate_json(
             system_prompt=self.system_prompt,

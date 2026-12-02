@@ -119,6 +119,7 @@ class CommandRouter:
         engine: ExecutionEngine,
         goal: str = "",
         ai_metrics: dict | None = None,
+        trace_out: list[dict] | None = None,
     ) -> bool:
         for idx, step in enumerate(steps, 1):
             if step.get("action") == "run_tool":
@@ -148,11 +149,15 @@ class CommandRouter:
                 result = engine.execute_step(step)
                 self.memory.record_execution(raw_phrase, action, target, True, result)
                 done.append(result)
+                if trace_out is not None:
+                    trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:260]})
                 self._emit(result)
             except Exception as error:
                 err_msg = str(error)
                 self.memory.record_execution(raw_phrase, action, target, False, err_msg)
                 failed.append(f"{action}({target}): {err_msg}")
+                if trace_out is not None:
+                    trace_out.append({"step": f"{action}({target})", "ok": False, "result": err_msg[:260]})
                 self._emit(f"Error: {err_msg}")
 
         tools_s = round(time.perf_counter() - t_tools_0, 2)
@@ -179,28 +184,54 @@ class CommandRouter:
             return msg
 
     def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
-        self._emit("[AI] Consultando planificador local (Qwen3 1.7B)...")
-        try:
-            plan_result = self.ai_engine.plan_request(phrase, settings=settings)
-        except Exception as error:
-            msg = f"Error en motor de IA: {error}"
-            self.memory.record_execution(phrase, "ai_plan", "", False, msg)
-            self._emit(msg)
-            return False
+        observations: list[dict] = []
+        last_ok = False
 
-        if not plan_result["ok"]:
-            self.memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
-            self._emit(plan_result["message"])
-            return False
+        for round_idx in range(1, 4):
+            self._emit(f"[AI] Consultando planificador local (ronda {round_idx}/3)...")
+            try:
+                plan_result = self.ai_engine.plan_request(
+                    phrase,
+                    settings=settings,
+                    observations=observations or None,
+                )
+            except Exception as error:
+                msg = f"Error en motor de IA: {error}"
+                self.memory.record_execution(phrase, "ai_plan", "", False, msg)
+                self._emit(msg)
+                return False
 
-        return self._validate_and_execute_plan(
-            steps=plan_result["steps"],
-            raw_phrase=phrase,
-            settings=settings,
-            engine=engine,
-            goal=plan_result.get("goal", ""),
-            ai_metrics=plan_result.get("metrics"),
-        )
+            if not plan_result["ok"]:
+                self.memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
+                self._emit(plan_result["message"])
+                return False
+
+            steps = plan_result["steps"]
+            if not steps:
+                self._emit(plan_result["message"])
+                return True
+
+            round_trace: list[dict] = []
+            last_ok = self._validate_and_execute_plan(
+                steps=steps,
+                raw_phrase=phrase,
+                settings=settings,
+                engine=engine,
+                goal=plan_result.get("goal", ""),
+                ai_metrics=plan_result.get("metrics"),
+                trace_out=round_trace,
+            )
+            observations.extend(round_trace)
+
+            # Si Qwen3 indicó que terminó y todo salió bien, no hacemos otra llamada a Ollama
+            if plan_result.get("done", True) and last_ok:
+                return True
+
+            # Si la única observación fue un error de seguridad/cancelación, no reintentar
+            if not round_trace:
+                return False
+
+        return last_ok
 
     def run_phrase(self, phrase: str) -> bool:
         lower_norm = f" {normalize_text(phrase)} "

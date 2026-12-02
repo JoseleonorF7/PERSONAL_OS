@@ -11,7 +11,7 @@ class OllamaClient:
         base_url: str = "http://127.0.0.1:11434",
         model: str = "qwen3:1.7b",
         timeout: int = 90,
-        num_ctx: int = 1024,
+        num_ctx: int = 1536,
         num_thread: int = 4,
         num_predict: int = 200,
     ):

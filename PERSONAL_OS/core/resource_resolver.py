@@ -2,6 +2,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+WINDOWS_PATH_RE = re.compile(r"^[a-zA-Z]:[/\\]")
+
 
 def _norm(text: str) -> str:
     text = text.lower().strip()
@@ -56,6 +58,18 @@ class ResourceResolver:
         if file_key:
             return [{"action": "open_file", "target": file_key}]
 
+        # 2b. ¿Es una ruta directa de Windows (ej. devuelta por find en una observación)?
+        if WINDOWS_PATH_RE.match(target) or target.startswith(("\\\\", "~")):
+            ok, reason = self.path_validator.is_path_allowed(target)
+            if not ok:
+                raise ValueError(reason)
+            resolved_path = Path(target).expanduser().resolve()
+            if resolved_path.is_dir():
+                return [{"action": "open_folder", "path": str(resolved_path)}]
+            if resolved_path.is_file():
+                return [{"action": "open_file", "path": str(resolved_path)}]
+            raise ValueError(f"Ruta no encontrada: {resolved_path}")
+
         # 3. ¿Está en el índice de apps/juegos descubiertos?
         app_matches = self.app_discoverer.find(target, limit=1, min_score=0.82)
         if app_matches:
@@ -97,6 +111,12 @@ class ResourceResolver:
             if step.get("extension"):
                 resolved["extension"] = step["extension"]
             return [resolved]
+
+        if action == "search_content":
+            query = str(step.get("query") or step.get("target") or "").strip()
+            if not query:
+                raise ValueError("El paso 'search_content' requiere 'query'.")
+            return [{"action": "search_content", "query": query}]
 
         if action == "close":
             target = str(step.get("target") or "").strip()

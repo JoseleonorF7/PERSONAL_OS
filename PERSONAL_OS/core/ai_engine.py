@@ -23,9 +23,12 @@ class AIEngine:
         raw_plan = self.planner.create_plan(user_request, settings=settings, context=context)
         ok, steps, message = self.validator.validate(raw_plan, settings=settings)
 
+        sensitive_steps = self.validator.get_sensitive_steps(steps) if ok else []
         return {
             "ok": ok,
             "goal": raw_plan.get("goal", user_request),
             "steps": steps,
+            "sensitive_steps": sensitive_steps,
+            "metrics": self.client.last_metrics,
             "message": raw_plan.get("message") or message if ok else message,
         }

@@ -1,4 +1,14 @@
 {
+    "workspaces": {
+        "programacion": [
+            "vscode",
+            "personal os"
+        ],
+        "investigacion": [
+            "obsidian",
+            "after_university"
+        ]
+    },
     "resources": {
         "desktop": "C:/Users/Usuario/Desktop",
         "documents": "C:/Users/Usuario/Documents",
@@ -16,8 +26,8 @@
     },
     "files": {
         "certificado_grado": "C:/Users/Usuario/Documents/PERSONALES/Certificates/Acta de grado - universidad.pdf",
-    "certificado_colegio": "C:/Users/Usuario/Documents/PERSONALES/Certificates/acta de grado colegio.pdf",
-    "libro_1984": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1984.pdf"
+        "certificado_colegio": "C:/Users/Usuario/Documents/PERSONALES/Certificates/acta de grado colegio.pdf",
+        "libro_1984": "C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1984.pdf"
     },
     "projects": {
         "personal os": "C:/Users/Usuario/Desktop/PERSONAL_OS"

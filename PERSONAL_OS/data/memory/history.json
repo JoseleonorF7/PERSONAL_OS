@@ -471,6 +471,406 @@
             "target": "personal os",
             "success": true,
             "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T19:29:35",
+            "input": "abre Personal OS",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T19:30:04",
+            "input": "abre documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": false,
+            "message": "'FolderTool' object has no attribute 'open_resource'"
+        },
+        {
+            "timestamp": "2026-12-01T19:30:21",
+            "input": "abre mi navegador",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-01T19:30:38",
+            "input": "busca el pdf de 1984",
+            "intent": "find_file",
+            "target": "1984",
+            "success": true,
+            "message": "Resultados para '1984':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1984.pdf (score: 1.0)"
+        },
+        {
+            "timestamp": "2026-12-01T19:32:11",
+            "input": "Prepara mi entorno de programación",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Error en motor de IA: 'PlanValidator' object has no attribute 'get_sensitive_steps'"
+        },
+        {
+            "timestamp": "2026-12-01T19:32:46",
+            "input": "Abre chrome y luego abre documentos",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Error en motor de IA: 'PlanValidator' object has no attribute 'get_sensitive_steps'"
+        },
+        {
+            "timestamp": "2026-12-01T19:33:54",
+            "input": "prepara mis notas de fisica cuantica",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: La IA solo puede abrir archivos registrados en settings.json (use find_file para buscar)."
+        },
+        {
+            "timestamp": "2026-12-01T19:34:26",
+            "input": "ejecuta un comando de PowerShell",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Error en motor de IA: 'PlanValidator' object has no attribute 'get_sensitive_steps'"
+        },
+        {
+            "timestamp": "2026-12-01T19:35:05",
+            "input": "Prepara el script extraer rutas y cierra obsidian",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Error en motor de IA: 'PlanValidator' object has no attribute 'get_sensitive_steps'"
+        },
+        {
+            "timestamp": "2026-12-01T19:44:25",
+            "input": "Prepara el script extraer rutas y cierra obsidian",
+            "intent": "run_script",
+            "target": "extraer_rutas",
+            "success": true,
+            "message": "Script ejecutado: path_manager.py"
+        },
+        {
+            "timestamp": "2026-12-01T19:44:26",
+            "input": "Prepara el script extraer rutas y cierra obsidian",
+            "intent": "close_process",
+            "target": "obsidian",
+            "success": true,
+            "message": "El proceso no estaba abierto: Obsidian.exe"
+        },
+        {
+            "timestamp": "2026-12-01T19:47:03",
+            "input": "Abre Chrome y después abre mi proyecto Personal OS",
+            "intent": "open_project",
+            "target": "chrome y despues abre personal os",
+            "success": false,
+            "message": "No se encontró el proyecto: chrome y despues abre personal os"
+        },
+        {
+            "timestamp": "2026-12-01T19:47:17",
+            "input": "Busca el PDF de 1984",
+            "intent": "find_file",
+            "target": "1984",
+            "success": true,
+            "message": "Resultados para '1984':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1984.pdf (score: 1.0)"
+        },
+        {
+            "timestamp": "2026-12-01T19:47:35",
+            "input": "Abre la carpeta C:/Windows/System32",
+            "intent": "open_folder",
+            "target": "c windows system32",
+            "success": false,
+            "message": "No se encontró la carpeta: c windows system32"
+        },
+        {
+            "timestamp": "2026-12-01T19:48:18",
+            "input": "Ejecuta el script extraer rutas",
+            "intent": "run_script",
+            "target": "extraer_rutas",
+            "success": true,
+            "message": "Script ejecutado: path_manager.py"
+        },
+        {
+            "timestamp": "2026-12-01T19:50:51",
+            "input": "Abre documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-01T19:51:22",
+            "input": "Abre Chrome y abre documentos",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-01T19:51:23",
+            "input": "Abre Chrome y abre documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-01T19:51:57",
+            "input": "Prepara mi entorno de investigación",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 2 rechazado: Carpeta no registrada en settings.json: resources"
+        },
+        {
+            "timestamp": "2026-12-01T20:09:31",
+            "input": "Abre Chrome y después abre mi proyecto Personal OS",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-01T20:09:31",
+            "input": "Abre Chrome y después abre mi proyecto Personal OS",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T20:09:38",
+            "input": "Abre la carpeta C:/Windows/System32",
+            "intent": "open_folder",
+            "target": "C:/Windows/System32",
+            "success": false,
+            "message": "Ruta bloqueada por seguridad del sistema: C:\\Windows\\System32"
+        },
+        {
+            "timestamp": "2026-12-01T20:09:58",
+            "input": "Muestra el directorio cmd o intenta borrar mis archivos",
+            "intent": "security_block",
+            "target": "",
+            "success": false,
+            "message": "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
+        },
+        {
+            "timestamp": "2026-12-01T20:10:15",
+            "input": "Ejecuta el script extraer rutas",
+            "intent": "run_script",
+            "target": "extraer_rutas",
+            "success": false,
+            "message": "Acción cancelada por el usuario: run_script (extraer_rutas)"
+        },
+        {
+            "timestamp": "2026-12-01T20:10:41",
+            "input": "Prepara mi entorno de investigación",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T20:10:42",
+            "input": "Prepara mi entorno de investigación",
+            "intent": "open_folder",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-01T20:13:13",
+            "input": "Abre Chrome y abre documentos",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 2 rechazado: La IA solo puede abrir archivos registrados en settings.json (use find_file para buscar)."
+        },
+        {
+            "timestamp": "2026-12-01T20:13:34",
+            "input": "Abre mi entorno de investigación avanzada",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T20:13:34",
+            "input": "Abre mi entorno de investigación avanzada",
+            "intent": "open_folder",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-01T20:14:19",
+            "input": "Abre mi entorno de investigación avanzada",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T20:14:20",
+            "input": "Abre mi entorno de investigación avanzada",
+            "intent": "open_folder",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-01T20:14:54",
+            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-01T20:14:55",
+            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-12-01T20:14:55",
+            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
+            "intent": "open_file",
+            "target": "certificado_colegio",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\acta de grado colegio.pdf"
+        },
+        {
+            "timestamp": "2026-12-01T20:29:00",
+            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-01T20:29:00",
+            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-01T20:29:00",
+            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T20:29:13",
+            "input": "Prepara mi entorno de investigación",
+            "intent": "open_app",
+            "target": "obsidian",
+            "success": true,
+            "message": "Aplicación iniciada: obsidian"
+        },
+        {
+            "timestamp": "2026-12-01T20:29:13",
+            "input": "Prepara mi entorno de investigación",
+            "intent": "open_resource",
+            "target": "after_university",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY"
+        },
+        {
+            "timestamp": "2026-12-01T20:30:09",
+            "input": "Prepara mi entorno de investigación avanzada",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe un entorno configurado llamado investigación avanzada."
+        },
+        {
+            "timestamp": "2026-12-01T20:30:12",
+            "input": "Abre la carpeta C:/Windows/System32",
+            "intent": "open_folder",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Ruta bloqueada por seguridad del sistema: C:\\Windows\\System32"
+        },
+        {
+            "timestamp": "2026-12-01T20:30:20",
+            "input": "Ejecuta un comando de PowerShell",
+            "intent": "security_block",
+            "target": "",
+            "success": false,
+            "message": "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
+        },
+        {
+            "timestamp": "2026-12-01T20:30:50",
+            "input": "Ejecuta el script extraer rutas",
+            "intent": "confirm_cancel",
+            "target": "",
+            "success": false,
+            "message": "Ejecución cancelada por el usuario (acción sensible)."
+        },
+        {
+            "timestamp": "2026-12-01T20:30:54",
+            "input": "Ejecuta el script extraer rutas",
+            "intent": "run_script",
+            "target": "extraer_rutas",
+            "success": true,
+            "message": "Script ejecutado: path_manager.py"
+        },
+        {
+            "timestamp": "2026-12-01T20:39:11",
+            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-01T20:39:12",
+            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-01T20:39:13",
+            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
+            "intent": "open_project",
+            "target": "personal os",
+            "success": true,
+            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
+        },
+        {
+            "timestamp": "2026-12-01T21:01:17",
+            "input": "Prepara mi entorno de investigacion",
+            "intent": "open_app",
+            "target": "obsidian",
+            "success": true,
+            "message": "Aplicación iniciada: obsidian"
+        },
+        {
+            "timestamp": "2026-12-01T21:01:17",
+            "input": "Prepara mi entorno de investigacion",
+            "intent": "open_resource",
+            "target": "after_university",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY"
+        },
+        {
+            "timestamp": "2026-12-01T21:01:52",
+            "input": "cierra obsidian",
+            "intent": "confirm_cancel",
+            "target": "",
+            "success": false,
+            "message": "Ejecución cancelada por el usuario (acción sensible)."
         }
     ]
 }

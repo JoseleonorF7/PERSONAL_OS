@@ -44,7 +44,12 @@ CLOSE_VERBS = {
     "cierra", "cierrame", "cerrar", "mata", "matar", "termina", "terminar",
     "deten", "detener", "quita", "quitar", "apaga", "apagar",
 }
-
+UNSAFE_OR_SYSTEM_TERMS = {
+    "borra", "borrar", "elimina", "eliminar",
+    "formatea", "formatear",
+    "powershell", "cmd", "terminal", "consola",
+    "regedit", "registro", "comando", "disco",
+}
 SEARCH_VERBS = {
     "busca", "buscame", "buscar", "encuentra", "encontrar", "localiza", "localizar",
 }
@@ -74,8 +79,6 @@ CONCEPT_SYNONYMS = {
     "musica": "music",
     "biblioteca de musica": "music_library",
     "after university": "after_university",
-    "horario": "horario_pdf",
-    "notas": "notas_txt",
     "extractor de rutas": "extraer_rutas",
     "rutas": "extraer_rutas",
     "modo trabajo": "work_mode",
@@ -100,6 +103,16 @@ CONTEXT_QUERIES = {
     "errores recientes": "recent_errors",
     "que fallo": "recent_errors",
 }
+
+RAW_PATH_RE = re.compile(r"([a-zA-Z]:[/\\][^\s\"']+)")
+
+UNSAFE_OR_SYSTEM_TERMS = {
+    "borra", "borrar", "elimina", "eliminar", "formatea", "formatear",
+    "powershell", "cmd", "terminal", "consola", "regedit", "registro",
+    "comando", "disco",
+}
+
+MULTI_STEP_CONNECTORS = (" luego ", " despues ", " y ", " e ", " tambien ")
 
 REPEAT_PHRASES = {
     "repitelo", "repite eso", "hazlo otra vez", "otra vez", "de nuevo", "repite la orden",
@@ -209,7 +222,7 @@ def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
             rest = rest[1:]
         return "open", rest
 
-    return "open", words
+    return "unknown", words
 
 
 def interpret_instruction(
@@ -226,9 +239,27 @@ def interpret_instruction(
 
     stripped = _strip_lead_ins(normalized)
 
+    # Bloquea órdenes destructivas o relacionadas con herramientas del sistema
+    # para que continúen hacia AIEngine y su capa de seguridad.
+    if set(stripped.split()) & UNSAFE_OR_SYSTEM_TERMS:
+        return None
+    path_match = RAW_PATH_RE.search(text)
+    path_match = RAW_PATH_RE.search(text)
+    if path_match:
+        return {
+            "intent": "step",
+            "step": {"action": "open_folder", "path": path_match.group(1)},
+        }
+
+    # Si es petición compuesta (ej: "Abre Chrome y después abre mi proyecto..."), delegar a IA
+    padded = f" {stripped} "
+    if any(conn in padded for conn in MULTI_STEP_CONNECTORS) and len(stripped.split()) >= 4:
+        return None
+
     # 1. Consultas de memoria y repetición (Nivel 4)
     if stripped in CONTEXT_QUERIES:
         return {"intent": "memory_query", "query_type": CONTEXT_QUERIES[stripped]}
+
 
     if stripped in REPEAT_PHRASES:
         return {"intent": "context", "target_type": "repeat_last"}
@@ -351,6 +382,9 @@ def interpret_instruction(
 
     open_best = mode != "search"
     if item_type is None and open_best:
+        words_list = query.split()
+        if len(words_list) > 5 or len(set(words_list)) <= max(1, len(words_list) // 3):
+            return None
         return {"intent": "open_any", "query": query}
 
     return {

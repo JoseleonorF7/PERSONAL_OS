@@ -1,33 +1,47 @@
+from core.resource_resolver import ResourceResolver
 from security.access_controller import AccessController
 
 
 class PlanValidator:
-    def __init__(self, access_controller: AccessController | None = None):
+    def __init__(
+        self,
+        access_controller: AccessController | None = None,
+        resolver: ResourceResolver | None = None,
+    ):
         self.access = access_controller or AccessController()
+        self.resolver = resolver or ResourceResolver()
 
     def validate(self, plan: dict, settings: dict) -> tuple[bool, list[dict], str]:
         if not isinstance(plan, dict):
             return False, [], "El plan generado no tiene formato de objeto."
 
-        steps = plan.get("steps")
-        if not isinstance(steps, list):
+        raw_steps = plan.get("steps")
+        if not isinstance(raw_steps, list):
             return False, [], "El plan no contiene una lista de pasos válida."
 
-        if not steps:
+        if not raw_steps:
             return False, [], plan.get("message") or "La IA no encontró acciones seguras para ejecutar."
 
-        if len(steps) > self.access.max_steps:
+        if len(raw_steps) > self.access.max_steps:
             return False, [], f"El plan supera el límite de {self.access.max_steps} pasos."
 
-        validated_steps = []
-        for idx, step in enumerate(steps, 1):
-            if not isinstance(step, dict):
+        validated_steps: list[dict] = []
+        for idx, raw_step in enumerate(raw_steps, 1):
+            if not isinstance(raw_step, dict):
                 return False, [], f"El paso {idx} no es válido."
 
-            ok, reason = self.access.authorize_step(step, settings)
-            if not ok:
-                return False, [], f"Paso {idx} rechazado: {reason}"
+            try:
+                internal_steps = self.resolver.resolve_step(raw_step, settings)
+            except ValueError as error:
+                return False, [], f"Paso {idx} rechazado: {error}"
 
-            validated_steps.append(step)
+            for internal_step in internal_steps:
+                ok, reason = self.access.authorize_step(internal_step, settings)
+                if not ok:
+                    return False, [], f"Paso {idx} rechazado: {reason}"
+                validated_steps.append(internal_step)
 
         return True, validated_steps, "Plan validado."
+
+    def get_sensitive_steps(self, steps: list[dict]) -> list[dict]:
+        return [s for s in steps if self.access.requires_confirmation(s)]

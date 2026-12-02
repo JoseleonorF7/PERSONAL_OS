@@ -29,6 +29,8 @@ class ApplicationTool:
         subprocess.Popen(
             [command],
             shell=use_shell,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             creationflags=NO_WINDOW if use_shell else 0,
         )
         return f"Aplicación iniciada: {target}"

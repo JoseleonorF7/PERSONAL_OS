@@ -4,6 +4,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
+    QComboBox,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -17,7 +18,6 @@ from PySide6.QtWidgets import (
     QTextEdit,
     QVBoxLayout,
     QWidget,
-    QComboBox,
 )
 
 from core.command_router import CONFIG_DIR, CommandRouter, load_json
@@ -33,13 +33,12 @@ class CommandWorker(QThread):
     confirm_signal = Signal(list, object, object)
     done_signal = Signal(bool)
 
-    
-    def __init__(self, phrase: str):
+    def __init__(self, phrase: str | None = None, step: dict | None = None, label: str = ""):
         super().__init__()
         self.phrase = phrase
+        self.step = step
+        self.label = label
 
-
-    
     def _ask_confirm(self, steps: list[dict]) -> bool:
         event = threading.Event()
         holder = {"ok": False}
@@ -53,11 +52,15 @@ class CommandWorker(QThread):
                 confirm_handler=self._ask_confirm,
                 output_handler=self.output_signal.emit,
             )
-            ok = router.run_phrase(self.phrase)
+            if self.step is not None:
+                ok = router.run_step(self.step, raw_input=self.label)
+            else:
+                ok = router.run_phrase(self.phrase or "")
             self.done_signal.emit(bool(ok))
         except Exception as error:
             self.output_signal.emit(f"Error inesperado: {error}")
             self.done_signal.emit(False)
+
 
 class VoiceWorker(QThread):
     recognized_signal = Signal(str)
@@ -66,7 +69,6 @@ class VoiceWorker(QThread):
     def __init__(self, recognizer_holder: dict):
         super().__init__()
         self.recognizer_holder = recognizer_holder
-
 
     def run(self):
         try:
@@ -78,8 +80,10 @@ class VoiceWorker(QThread):
         except Exception as error:
             self.error_signal.emit(str(error))
 
+
 class ExplorerSearchWorker(QThread):
     results_signal = Signal(list)
+    error_signal = Signal(str)
 
     def __init__(self, mode: str, query: str):
         super().__init__()
@@ -87,31 +91,52 @@ class ExplorerSearchWorker(QThread):
         self.query = query
 
     def run(self):
-        from tools.app_discoverer import AppDiscoverer
-        from tools.content_search import ContentSearchTool
-        from tools.file_finder import FileFinder
+        try:
+            from tools.app_discoverer import AppDiscoverer
+            from tools.content_search import ContentSearchTool
+            from tools.file_finder import FileFinder
 
-        results = []
-        if self.mode == "apps":
-            for m in AppDiscoverer().find(self.query, limit=25, min_score=0.45):
-                results.append({"label": f"[APP/{m['kind']}] {m['name']}", "action": "app", "data": m})
-        elif self.mode == "files":
-            for m in FileFinder().find(self.query, limit=25):
-                results.append({"label": f"[{m['type'].upper()}] {m['name']} — {m['path']}", "action": m["type"], "data": m})
-        elif self.mode == "content":
-            for m in ContentSearchTool().search(self.query, limit=15, cancel_check=self.isInterruptionRequested):
-                results.append({"label": f"[CONTENIDO] {m['name']} — ...{m['snippet']}...", "action": "file", "data": m})
+            results = []
+            if self.mode == "apps":
+                for m in AppDiscoverer().find(self.query, limit=25, min_score=0.45):
+                    if self.isInterruptionRequested():
+                        return
+                    results.append({"label": f"[APP/{m['kind']}] {m['name']}", "action": "app", "data": m})
+            elif self.mode == "files":
+                for m in FileFinder().find(self.query, limit=25):
+                    if self.isInterruptionRequested():
+                        return
+                    results.append({"label": f"[{m['type'].upper()}] {m['name']} — {m['path']}", "action": m["type"], "data": m})
+            elif self.mode == "content":
+                for m in ContentSearchTool().search(
+                    self.query, limit=15, cancel_check=self.isInterruptionRequested
+                ):
+                    results.append({"label": f"[CONTENIDO] {m['name']} — ...{m['snippet']}...", "action": "file", "data": m})
+
+            if not self.isInterruptionRequested():
+                self.results_signal.emit(results)
+        except Exception as error:
+            self.error_signal.emit(str(error))
+
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PERSONAL_OS — Centro de Control (Nivel 6.1)")
+        self.setWindowTitle("PERSONAL_OS — Centro de Control (Nivel 6.4)")
         self.resize(1050, 680)
 
         self.router_ro = CommandRouter()
         self.worker: CommandWorker | None = None
         self.explorer_results: list[dict] = []
         self.search_worker: ExplorerSearchWorker | None = None
+        self.voice_holder = {"instance": None}
+        self.voice_worker: VoiceWorker | None = None
+
+        self._apps_mtime = None
+        self._apps_total = 0
+        self._paths_mtime = None
+        self._paths_total = 0
+
         self._build_ui()
         self.refresh_state()
 
@@ -119,8 +144,6 @@ class MainWindow(QMainWindow):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_processes_and_context)
         self.timer.start(4000)
-        self.voice_holder = {"instance": None}
-        self.voice_worker: VoiceWorker | None = None
 
     def _build_ui(self):
         central = QWidget()
@@ -145,7 +168,7 @@ class MainWindow(QMainWindow):
         top_bar.addWidget(self.status_label)
         root.addLayout(top_bar)
 
-        # Splitter principal (Izquierda: Consola + Workspaces | Derecha: Procesos, Contexto e Historial)
+        # Splitter principal
         splitter = QSplitter(Qt.Horizontal)
         root.addWidget(splitter, stretch=1)
 
@@ -203,6 +226,7 @@ class MainWindow(QMainWindow):
         tab_hist_layout.addWidget(QLabel("Errores recientes:"))
         tab_hist_layout.addWidget(self.list_errors, stretch=1)
         right_tabs.addTab(tab_history, "Historial y Errores")
+
         # Tab 3: Explorador interactivo (Nivel 6.4)
         tab_explorer = QWidget()
         exp_layout = QVBoxLayout(tab_explorer)
@@ -255,21 +279,25 @@ class MainWindow(QMainWindow):
             f"Última orden: {ctx.get('last_command') or 'ninguna'}"
         )
 
-        apps_total = 0
         if APPS_INDEX_FILE.is_file():
             try:
-                apps_total = json.loads(APPS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+                mtime = APPS_INDEX_FILE.stat().st_mtime
+                if mtime != self._apps_mtime:
+                    self._apps_total = json.loads(APPS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+                    self._apps_mtime = mtime
             except Exception:
                 pass
 
-        paths_total = 0
         if PATHS_INDEX_FILE.is_file():
             try:
-                paths_total = json.loads(PATHS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+                mtime = PATHS_INDEX_FILE.stat().st_mtime
+                if mtime != self._paths_mtime:
+                    self._paths_total = json.loads(PATHS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+                    self._paths_mtime = mtime
             except Exception:
                 pass
 
-        self.lbl_index.setText(f"Índice local: {apps_total} apps/juegos | {paths_total} archivos/carpetas")
+        self.lbl_index.setText(f"Índice local: {self._apps_total} apps/juegos | {self._paths_total} archivos/carpetas")
 
         proc_tool = ProcessTool(settings)
         self.list_processes.clear()
@@ -308,22 +336,28 @@ class MainWindow(QMainWindow):
         proc_key = item.text().split(" ")[0].strip()
         self.run_phrase(f"cierra {proc_key}")
 
-    def run_phrase(self, phrase: str):
+    def _start_worker(self, header_text: str, worker: CommandWorker):
         if self.worker and self.worker.isRunning():
             QMessageBox.information(self, "Ocupado", "Espera a que termine la orden actual.")
             return
 
-        self.console_out.append(f"\n> {phrase}")
+        self.console_out.append(f"\n> {header_text}")
         self.btn_send.setEnabled(False)
         self.status_label.setText("Estado: Procesando...")
 
-        self.worker = CommandWorker(phrase)
+        self.worker = worker
         self.worker.output_signal.connect(
             lambda txt: self.console_out.append(str(txt)) if txt is not None else None
         )
         self.worker.confirm_signal.connect(self.on_confirm_requested)
         self.worker.done_signal.connect(self.on_worker_done)
         self.worker.start()
+
+    def run_phrase(self, phrase: str):
+        self._start_worker(phrase, CommandWorker(phrase=phrase))
+
+    def run_step(self, step: dict, label: str = ""):
+        self._start_worker(label or str(step.get("action", "")), CommandWorker(step=step, label=label))
 
     def on_confirm_requested(self, steps: list, holder: dict, event: threading.Event):
         desc = "\n".join(
@@ -344,7 +378,7 @@ class MainWindow(QMainWindow):
         self.btn_send.setEnabled(True)
         self.status_label.setText("Estado: Listo" if ok else "Estado: Finalizado con aviso")
         self.refresh_state()
-        
+
     def on_voice_clicked(self):
         if (self.worker and self.worker.isRunning()) or (self.voice_worker and self.voice_worker.isRunning()):
             return
@@ -370,18 +404,30 @@ class MainWindow(QMainWindow):
         self.btn_voice.setEnabled(True)
         self.status_label.setText("Estado: Error de micrófono")
         self.console_out.append(f"Error de voz: {err}")
-        
+
     def on_explorer_search(self):
         query = self.exp_query.text().strip()
         if not query:
             return
+
+        if self.search_worker and self.search_worker.isRunning():
+            self.search_worker.requestInterruption()
+            self.search_worker.wait(1500)
+
         mode_map = {0: "apps", 1: "files", 2: "content"}
         mode = mode_map.get(self.exp_mode.currentIndex(), "apps")
+        self.explorer_results = []
         self.list_explorer.clear()
         self.list_explorer.addItem("Buscando...")
+
         self.search_worker = ExplorerSearchWorker(mode, query)
         self.search_worker.results_signal.connect(self.on_explorer_results)
+        self.search_worker.error_signal.connect(self.on_explorer_error)
         self.search_worker.start()
+
+    def on_explorer_error(self, err: str):
+        self.list_explorer.clear()
+        self.list_explorer.addItem(f"Error al buscar: {err}")
 
     def on_explorer_results(self, results: list):
         self.explorer_results = results
@@ -398,13 +444,23 @@ class MainWindow(QMainWindow):
             return
         item = self.explorer_results[row]
         data = item["data"]
+
         if item["action"] == "app":
-            self.run_phrase(f"abre {data['name']}")
+            if data["kind"] == "configured":
+                step = {"action": "open_app", "target": data["target"]}
+            else:
+                step = {
+                    "action": "open_discovered_app",
+                    "name": data["name"],
+                    "kind": data["kind"],
+                    "target": data["target"],
+                }
+            self.run_step(step, f"Abrir {data['name']}")
         elif item["action"] == "folder":
-            self.run_phrase(f"abre la carpeta {data['name']}")
+            self.run_step({"action": "open_folder", "path": data["path"]}, f"Abrir {data['path']}")
         else:
-            self.run_phrase(f"abre el archivo {data['name']}")
-        
+            self.run_step({"action": "open_file", "path": data["path"]}, f"Abrir {data['path']}")
+
     def closeEvent(self, event):
         if self.search_worker and self.search_worker.isRunning():
             self.search_worker.requestInterruption()

@@ -1087,6 +1087,182 @@
             "target": "C:/Users/Usuario/Documents/PERSONALES/Cedula oficial.pdf",
             "success": true,
             "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Cedula oficial.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T14:17:42",
+            "input": "abre la carpeta Games.",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Solitaire & Casual Games"
+        },
+        {
+            "timestamp": "2026-12-02T14:18:58",
+            "input": "Buscamos un juego llamado Bad Design Chrome.",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe Bad Design Chrome en el catálogo."
+        },
+        {
+            "timestamp": "2026-12-02T14:19:09",
+            "input": "buscame un juego llamado SMASH BROTHERS",
+            "intent": "find_file",
+            "target": "juego llamado smash brothers",
+            "success": true,
+            "message": "No se encontraron archivos para 'juego llamado smash brothers'"
+        },
+        {
+            "timestamp": "2026-12-02T14:22:06",
+            "input": "abre la calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T14:22:16",
+            "input": "cierra la calculadora",
+            "intent": "close_process",
+            "target": "calculadora",
+            "success": true,
+            "message": "Proceso cerrado: CalculatorApp.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:48:44",
+            "input": "abre el juego superfigthers",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': superfigthers"
+        },
+        {
+            "timestamp": "2026-12-02T14:49:22",
+            "input": "Documentos",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe documentos en el catálogo."
+        },
+        {
+            "timestamp": "2026-12-02T14:49:51",
+            "input": "Bucala Carpeta PhD",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe bucala carpeta PhD."
+        },
+        {
+            "timestamp": "2026-12-02T14:50:10",
+            "input": "Abrir C:/Users/Usuario/Desktop/AFTER UNIVERSITY/PhD",
+            "intent": "open_folder",
+            "target": "C:/Users/Usuario/Desktop/AFTER UNIVERSITY/PhD",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY\\PhD"
+        },
+        {
+            "timestamp": "2026-12-02T14:50:27",
+            "input": "Abrir C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/SSF2.exe",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/SSF2.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\SSF2BetaWindows.v.1.3.1.2.portable\\SSF2.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:50:43",
+            "input": "Abrir Brave",
+            "intent": "open_discovered_app",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Brave.lnk",
+            "success": true,
+            "message": "Programa iniciado: Brave"
+        },
+        {
+            "timestamp": "2026-12-02T14:51:42",
+            "input": "Abrir C:/Users/Usuario/Desktop/DISCO D/GAMES/SUPERFIGHTERS.exe",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SUPERFIGHTERS.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\SUPERFIGHTERS.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:52:00",
+            "input": "Abrir C:/Users/Usuario/Desktop/DISCO D/GAMES/el juego mas dificil del mundo.exe",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/el juego mas dificil del mundo.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\el juego mas dificil del mundo.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:52:39",
+            "input": "Abrir C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream #1.exe",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream #1.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\ICE CREAM\\Bad Ice Cream #1.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:53:01",
+            "input": "abre el archivo bad ice cream #1",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream #1.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\ICE CREAM\\Bad Ice Cream #1.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:53:21",
+            "input": "abre superfigthers",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': superfigthers"
+        },
+        {
+            "timestamp": "2026-12-02T14:53:45",
+            "input": "abre bad ice cream #2",
+            "intent": "open_file",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Archivo no autorizado."
+        },
+        {
+            "timestamp": "2026-12-02T14:53:58",
+            "input": "abre el archivo SUPERFIGHTERS",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SUPERFIGHTERS.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\SUPERFIGHTERS.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:54:13",
+            "input": "abre chrome",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T14:54:31",
+            "input": "busca un archivo que contenga el numero 1062955164",
+            "intent": "find_file",
+            "target": "que contenga numero 1062955164",
+            "success": true,
+            "message": "No se encontraron archivos para 'que contenga numero 1062955164'"
+        },
+        {
+            "timestamp": "2026-12-02T14:54:41",
+            "input": "Abrir C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T14:54:46",
+            "input": "Abrir C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\SENA\\952300174229TI1062955164C.pdf"
         }
     ]
 }

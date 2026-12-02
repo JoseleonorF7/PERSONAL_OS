@@ -274,3 +274,8 @@ class CommandRouter:
             return self._run_with_ai(phrase, settings=settings, engine=engine)
 
         return self._run_with_ai(phrase, settings=settings, engine=engine)
+    
+    def run_step(self, step: dict, raw_input: str = "") -> bool:
+        settings, _, engine = self._build_runtime()
+        label = raw_input or f"{step.get('action')}({step.get('path') or step.get('target') or ''})"
+        return self._validate_and_execute_plan([step], label, settings, engine)

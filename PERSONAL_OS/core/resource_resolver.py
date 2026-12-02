@@ -98,7 +98,15 @@ class ResourceResolver:
         action = step.get("action")
 
         if action == "open":
-            target = str(step.get("target") or step.get("query") or "").strip()
+            raw_target = str(step.get("target") or "").strip()
+            raw_query = str(step.get("query") or "").strip()
+            if raw_target.lower() in {"file", "files", "folder", "folders", "archivo", "archivos", "carpeta", "carpetas"} and raw_query:
+                resolved = {"action": "find_file", "query": raw_query}
+                if step.get("extension"):
+                    resolved["extension"] = step["extension"]
+                return [resolved]
+
+            target = raw_target or raw_query
             if not target:
                 raise ValueError("El paso 'open' requiere 'target'.")
             return self.resolve_open_target(target, settings)

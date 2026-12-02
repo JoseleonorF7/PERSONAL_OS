@@ -40,7 +40,10 @@ class Planner:
         if compact_context:
             user_prompt += f"\nContexto: {json.dumps(compact_context, ensure_ascii=False)}"
         if observations:
-            user_prompt += f"\nObservaciones: {json.dumps(observations, ensure_ascii=False)}"
+            user_prompt += (
+                f"\nObservaciones: {json.dumps(observations, ensure_ascii=False)}"
+                "\nNo repitas pasos previos; usa una ruta exacta de Observaciones en open(target) o termina con steps=[]."
+            )
 
         plan = self.client.generate_json(
             system_prompt=self.system_prompt,

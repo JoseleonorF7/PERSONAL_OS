@@ -11,7 +11,12 @@ class PlanValidator:
         self.access = access_controller or AccessController()
         self.resolver = resolver or ResourceResolver()
 
-    def validate(self, plan: dict, settings: dict) -> tuple[bool, list[dict], str]:
+    def validate(
+        self,
+        plan: dict,
+        settings: dict,
+        allow_empty_done: bool = False,
+    ) -> tuple[bool, list[dict], str]:
         if not isinstance(plan, dict):
             return False, [], "El plan generado no tiene formato de objeto."
 
@@ -20,7 +25,9 @@ class PlanValidator:
             return False, [], "El plan no contiene una lista de pasos válida."
 
         if not raw_steps:
-                    return False, [], plan.get("message") or "La IA no encontró acciones seguras para ejecutar."
+            if allow_empty_done and plan.get("done") is True:
+                return True, [], plan.get("message") or "Tarea completada."
+            return False, [], plan.get("message") or "La IA no encontró acciones seguras para ejecutar."
 
         if len(raw_steps) > self.access.max_steps:
             return False, [], f"El plan supera el límite de {self.access.max_steps} pasos."

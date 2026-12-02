@@ -150,7 +150,7 @@ class CommandRouter:
                 self.memory.record_execution(raw_phrase, action, target, True, result)
                 done.append(result)
                 if trace_out is not None:
-                    trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:260]})
+                    trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:550]})
                 self._emit(result)
             except Exception as error:
                 err_msg = str(error)
@@ -185,6 +185,7 @@ class CommandRouter:
 
     def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
         observations: list[dict] = []
+        executed_ok_keys: set[str] = set()
         last_ok = False
 
         for round_idx in range(1, 4):
@@ -206,7 +207,10 @@ class CommandRouter:
                 self._emit(plan_result["message"])
                 return False
 
-            steps = plan_result["steps"]
+            steps = [
+                s for s in plan_result["steps"]
+                if f"{s.get('action')}({s.get('target') or s.get('query') or s.get('path') or ''})" not in executed_ok_keys
+            ]
             if not steps:
                 self._emit(plan_result["message"])
                 return True
@@ -222,12 +226,13 @@ class CommandRouter:
                 trace_out=round_trace,
             )
             observations.extend(round_trace)
+            for item in round_trace:
+                if item["ok"]:
+                    executed_ok_keys.add(item["step"])
 
-            # Si Qwen3 indicó que terminó y todo salió bien, no hacemos otra llamada a Ollama
             if plan_result.get("done", True) and last_ok:
                 return True
 
-            # Si la única observación fue un error de seguridad/cancelación, no reintentar
             if not round_trace:
                 return False
 

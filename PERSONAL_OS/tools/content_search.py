@@ -15,6 +15,9 @@ PATHS_FILE = BASE_DIR / "data" / "paths" / "paths.json"
 PERMISSIONS_FILE = BASE_DIR / "security" / "permissions.json"
 
 TEXT_EXTENSIONS = {".txt", ".md", ".py", ".json", ".csv", ".log"}
+DOC_PRIORITY = {".txt": 0, ".md": 0, ".docx": 0, ".pdf": 1, ".csv": 2, ".py": 2, ".json": 2, ".log": 3}
+EXCLUDED_DIR_PARTS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
+INTERNAL_EXCLUDED_DIRS = [(BASE_DIR / "data").resolve(), (BASE_DIR / "logs").resolve()]
 MAX_FILE_BYTES = 2 * 1024 * 1024  # 2 MB
 
 
@@ -52,7 +55,14 @@ class ContentSearchTool:
             return ""
         return ""
 
-    def search(self, query: str, limit: int = 10, cancel_check=None, max_seconds: float = 8.0) -> list[dict]:
+    def search(
+        self,
+        query: str,
+        limit: int = 10,
+        cancel_check=None,
+        max_seconds: float = 8.0,
+        extension: str | None = None,
+    ) -> list[dict]:
         norm_q = normalize_search_text(query)
         if not norm_q or not PATHS_FILE.is_file():
             return []
@@ -60,12 +70,37 @@ class ContentSearchTool:
         tokens = norm_q.split()
         items = json.loads(PATHS_FILE.read_text(encoding="utf-8")).get("items", [])
 
-        # Priorizar texto/docx rápidos antes que PDFs pesados
-        candidates = [
-            it for it in items
-            if it.get("type") == "file" and it.get("extension", "").lower() in (TEXT_EXTENSIONS | {".docx", ".pdf"})
-        ]
-        candidates.sort(key=lambda it: 1 if it.get("extension", "").lower() == ".pdf" else 0)
+        norm_ext = None
+        if extension:
+            norm_ext = extension.lower() if extension.startswith(".") else f".{extension.lower()}"
+
+        def _is_searchable(it: dict) -> bool:
+            if it.get("type") != "file":
+                return False
+            ext = it.get("extension", "").lower()
+            if norm_ext:
+                if ext != norm_ext:
+                    return False
+            elif ext not in (TEXT_EXTENSIONS | {".docx", ".pdf"}):
+                return False
+            p = Path(it.get("path", ""))
+            if any(part.lower() in EXCLUDED_DIR_PARTS for part in p.parts):
+                return False
+            try:
+                rp = p.resolve()
+                if any(rp == ex or rp.is_relative_to(ex) for ex in INTERNAL_EXCLUDED_DIRS):
+                    return False
+            except OSError:
+                return False
+            return True
+
+        candidates = [it for it in items if _is_searchable(it)]
+        candidates.sort(
+            key=lambda it: (
+                0 if any(tok in normalize_search_text(it.get("path", "")) for tok in tokens) else 1,
+                DOC_PRIORITY.get(it.get("extension", "").lower(), 9),
+            )
+        )
 
         t0 = time.monotonic()
         results: list[dict] = []

@@ -1303,6 +1303,86 @@
             "target": "1062955164",
             "success": true,
             "message": "No se encontró contenido coincidente para '1062955164'."
+        },
+        {
+            "timestamp": "2026-12-02T15:55:56",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "search_content",
+            "target": "1062955164",
+            "success": true,
+            "message": "Coincidencias de contenido para '1062955164':\n  1. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/data/memory/context.json\n     ...last action search content last target 1062955164 last command busca un archivo que contenga el numero 1062955164...\n  2. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/data/memory/history.json\n     ...uario documents personales certificates 1062955164taller productividad inteligente disea a asistentes ia a medida para tu hogar y oficina pd...\n  3. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/data/paths/paths.csv\n     ...name type extension path 1062955164formulacia n y estructuraca a n de proyectos pdf file pdf c users usuario documents personales certificat...\n  4. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/logs/personal_os.log\n     ...uario documents personales certificates 1062955164taller productividad inteligente disea a asistentes ia a medida para tu hogar y oficina pd..."
+        },
+        {
+            "timestamp": "2026-12-02T15:56:18",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\data\\memory\\context.json",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\data\\memory\\context.json"
+        },
+        {
+            "timestamp": "2026-12-02T15:56:41",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\data\\memory\\context.json",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\data\\memory\\context.json"
+        },
+        {
+            "timestamp": "2026-12-02T15:56:46",
+            "input": "borra el archivo 1062955164",
+            "intent": "security_block",
+            "target": "",
+            "success": false,
+            "message": "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
+        },
+        {
+            "timestamp": "2026-12-02T16:01:58",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "open_discovered_app",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/VideoLAN/VLC media player - reset preferences and cache files.lnk",
+            "success": true,
+            "message": "Programa iniciado: VLC media player - reset preferences and cache files"
+        },
+        {
+            "timestamp": "2026-12-02T16:02:32",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "search_content",
+            "target": "1062955164",
+            "success": true,
+            "message": "No se encontró contenido coincidente para '1062955164'."
+        },
+        {
+            "timestamp": "2026-12-02T16:12:28",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "find_file",
+            "target": "1062955164",
+            "success": true,
+            "message": "Resultados para '1062955164':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf (score: 0.9)\n  2. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf (score: 0.9)\n  3. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf (score: 0.9)\n  4. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf (score: 0.9)\n  5. C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf (score: 0.9)"
+        },
+        {
+            "timestamp": "2026-12-02T16:13:27",
+            "input": "busca un archivo que contenga 1062955164",
+            "intent": "search_content",
+            "target": "1062955164",
+            "success": true,
+            "message": "Coincidencias de contenido para '1062955164':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf\n     ...felipe martinez hoyos identificado con 1062955164 codigo de verificacion 1d06d7a16cb7a1fe94505530360d8a39...\n  2. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf\n     ...felipe martinez hoyos identificado con 1062955164 codigo de verificacion c3ddeba05b2a0296923db464dadc08f7...\n  3. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf\n     ...felipe martinez hoyos identificado con 1062955164 codigo de verificacion d05029e0c0ce9ec226a233d994c6ccc4...\n  4. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf\n     ...felipe martinez hoyos identificado con 1062955164 codigo de verificacion d39b6f093216c4c75145a48a529a5fad...\n  5. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/ai/prompts/planner_system.txt\n     ...con steps done true ej busca el archivo 1062955164 y abrelo goal buscar 1062955164 done false steps action find query 1062955164 message bus..."
+        },
+        {
+            "timestamp": "2026-12-02T16:19:32",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "find_file",
+            "target": "1062955164",
+            "success": true,
+            "message": "Resultados para '1062955164':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf (score: 0.9)\n  2. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf (score: 0.9)\n  3. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf (score: 0.9)\n  4. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf (score: 0.9)\n  5. C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf (score: 0.9)"
+        },
+        {
+            "timestamp": "2026-12-02T16:20:10",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf"
         }
     ]
 }

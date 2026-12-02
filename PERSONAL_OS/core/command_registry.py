@@ -29,6 +29,11 @@ def build_default_registry(settings: dict) -> CommandRegistry:
         from tools.content_search import ContentSearchTool
 
         query = step.get("query", "")
+        matches = ContentSearchTool().search(
+            query=query,
+            extension=step.get("extension"),
+            limit=5,
+        )
         matches = ContentSearchTool().search(query=query, limit=5)
         if not matches:
             return f"No se encontró contenido coincidente para '{query}'."

@@ -1383,6 +1383,78 @@
             "target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
             "success": true,
             "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T16:24:18",
+            "input": "busca un documento que hable de productividad inteligente y abrelo",
+            "intent": "search_content",
+            "target": "productividad inteligente",
+            "success": true,
+            "message": "No se encontró contenido coincidente para 'productividad inteligente'."
+        },
+        {
+            "timestamp": "2026-12-02T16:24:18",
+            "input": "busca un documento que hable de productividad inteligente y abrelo",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsAlarms_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Clock"
+        },
+        {
+            "timestamp": "2026-12-02T16:25:00",
+            "input": "busca un documento que hable de productividad inteligente y abrelo",
+            "intent": "search_content",
+            "target": "productividad inteligente",
+            "success": true,
+            "message": "No se encontró contenido coincidente para 'productividad inteligente'."
+        },
+        {
+            "timestamp": "2026-12-02T16:25:00",
+            "input": "busca un documento que hable de productividad inteligente y abrelo",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsAlarms_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Clock"
+        },
+        {
+            "timestamp": "2026-12-02T16:25:16",
+            "input": "abre Chrome",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T16:49:56",
+            "input": "modo prueba",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T16:49:56",
+            "input": "modo prueba",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-02T16:50:12",
+            "input": "abre Calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T16:50:32",
+            "input": "calc rapida",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
         }
     ]
 }

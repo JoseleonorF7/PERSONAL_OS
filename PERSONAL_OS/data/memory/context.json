@@ -4,7 +4,15 @@
     "last_application": "chrome",
     "last_resource": "documents",
     "last_file": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
-    "last_action": "open_file",
-    "last_target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
-    "last_command": "busca el archivo 1062955164 y abre el primero que encuentres"
+    "last_action": "open_discovered_app",
+    "last_target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+    "last_command": "calc rapida",
+    "last_steps": [
+        {
+            "action": "open_discovered_app",
+            "name": "Calculator",
+            "kind": "uwp",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"
+        }
+    ]
 }

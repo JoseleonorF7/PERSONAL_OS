@@ -188,9 +188,9 @@ class AppDiscoverer:
 
             if norm_q == norm_name:
                 score = 1.0
-            elif norm_q in norm_name:
+            elif len(norm_q) >= 3 and re.search(rf"\b{re.escape(norm_q)}\b", norm_name):
                 score = 0.90
-            elif all(t in norm_name for t in tokens):
+            elif len(norm_q) >= 3 and all(re.search(rf"\b{re.escape(t)}\b", norm_name) for t in tokens):
                 score = 0.85
             else:
                 score = SequenceMatcher(None, norm_q, norm_name).ratio()

@@ -17,6 +17,22 @@ SPLIT_CONNECTOR_RE = re.compile(
     r"\s*(?:,|(?:\s+y\s+(?:despu[eé]s|luego)\s+)|(?:\s+(?:despu[eé]s|luego)\s+)|(?:\s+y\s+))\s*",
     flags=re.IGNORECASE,
 )
+TEACH_SKILL_RE = re.compile(
+    r"^(?:aprende(?:\s+que)?|ense[nñ]a(?:\s+que)?|recuerda(?:\s+que)?)\s+(.+?)\s+(?:es|significa|haz)\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+TEACH_WHEN_RE = re.compile(
+    r"^(?:aprende|ense[nñ]a|recuerda)?[:\s]*cuando\s+(?:diga|te\s+diga)\s+(.+?)\s+(?:haz|ejecuta|abre)\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+SAVE_LAST_RE = re.compile(
+    r"^(?:guarda|recuerda)\s+(?:eso|lo\s+[uú]ltimo|esto)\s+como\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+FORGET_SKILL_RE = re.compile(
+    r"^(?:olvida|borra|elimina)\s+(?:la\s+habilidad\s+|el\s+comando\s+|la\s+rutina\s+)?(.+)$",
+    flags=re.IGNORECASE,
+)
 
 BLOCKED_PHRASE_WORDS = ("powershell", "cmd ", "formatea", "borra ", "elimina ", "regedit")
 
@@ -36,6 +52,104 @@ class CommandRouter:
         self.confirm_handler = confirm_handler or self._default_confirm
         self.output_handler = output_handler or (lambda msg: print(msg, flush=True))
 
+
+    def _resolve_steps_for_skill(self, actions_text: str, settings: dict, catalog: dict) -> list[dict] | None:
+        det_steps = self._try_deterministic_plan(actions_text, settings, catalog)
+        if det_steps:
+            return det_steps
+
+        parsed = interpret_instruction(actions_text, settings=settings, catalog=catalog)
+        if parsed:
+            resolved = self.context.resolve(parsed, settings=settings)
+            if resolved:
+                intent = resolved["intent"]
+                if intent == "command":
+                    return self._expand_command_to_steps(resolved["command_id"], catalog)
+                if intent == "step":
+                    return [resolved["step"]]
+                if intent == "search" and resolved.get("open_best"):
+                    if resolved["item_type"] == "folder":
+                        from tools.folders import FolderTool
+                        m = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
+                        if m:
+                            return [{"action": "open_folder", "path": m[0]["path"]}]
+                    else:
+                        from tools.files import FileTool
+                        m = FileTool(settings).find_files(query=resolved["query"], extension=resolved.get("extension"), limit=1)
+                        if m:
+                            return [{"action": "open_file", "path": m[0]["path"]}]
+                if intent == "open_any":
+                    from tools.files import FileTool
+                    from tools.folders import FolderTool
+                    fm = FileTool(settings).find_files(query=resolved["query"], limit=1)
+                    if fm:
+                        return [{"action": "open_file", "path": fm[0]["path"]}]
+                    dm = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
+                    if dm:
+                        return [{"action": "open_folder", "path": dm[0]["path"]}]
+
+        plan_result = self.ai_engine.plan_request(actions_text, settings=settings)
+        if plan_result["ok"] and plan_result["steps"]:
+            return plan_result["steps"]
+        return None
+
+    def _handle_skill_commands(self, phrase: str, settings: dict, catalog: dict) -> bool | None:
+        norm = normalize_text(phrase)
+
+        if norm in {"mis habilidades", "habilidades aprendidas", "que sabes hacer", "que has aprendido", "lista habilidades"}:
+            skills = self.memory.list_skills()
+            if not skills:
+                self._emit("Todavía no me has enseñado habilidades nuevas.")
+                return True
+            lines = ["Habilidades aprendidas:"]
+            for s in skills:
+                lines.append(f"  - '{s['trigger']}' ({len(s['steps'])} paso(s), usada {s.get('uses', 0)} vez/veces)")
+            self._emit("\n".join(lines))
+            return True
+
+        m_forget = FORGET_SKILL_RE.match(phrase.strip())
+        if m_forget and any(norm.startswith(p) for p in ("olvida ", "borra la habilidad ", "elimina la habilidad ")):
+            target = m_forget.group(1).strip()
+            if self.memory.delete_skill(target):
+                self._emit(f"Habilidad olvidada: '{target}'.")
+                return True
+            return None
+
+        m_save_last = SAVE_LAST_RE.match(phrase.strip())
+        if m_save_last:
+            trigger = m_save_last.group(1).strip().strip("\"'")
+            last_steps = self.memory.recall("last_steps") or []
+            if not last_steps:
+                self._emit("No tengo pasos exitosos recientes para guardar.")
+                return False
+            for s in last_steps:
+                ok, reason = self.access.authorize_step(s, settings)
+                if not ok:
+                    self._emit(f"No puedo guardar esa rutina por seguridad: {reason}")
+                    return False
+            entry = self.memory.save_skill(trigger, last_steps, source="saved_last")
+            self._emit(f"✅ Habilidad guardada: '{entry['trigger']}' ({len(last_steps)} paso(s)).")
+            return True
+
+        m_teach = TEACH_WHEN_RE.match(phrase.strip()) or TEACH_SKILL_RE.match(phrase.strip())
+        if m_teach:
+            trigger = m_teach.group(1).strip().strip("\"'")
+            actions_text = m_teach.group(2).strip()
+            steps = self._resolve_steps_for_skill(actions_text, settings, catalog)
+            if not steps:
+                self._emit(f"No pude entender o autorizar los pasos para '{trigger}'.")
+                return False
+            for s in steps:
+                ok, reason = self.access.authorize_step(s, settings)
+                if not ok:
+                    self._emit(f"Habilidad rechazada por seguridad: {reason}")
+                    return False
+            entry = self.memory.save_skill(trigger, steps, source="user_taught")
+            self._emit(f"✅ Aprendido '{entry['trigger']}' ({len(steps)} paso(s)). Ya puedes usarlo directo.")
+            return True
+
+        return None
+    
     def _emit(self, msg: str) -> None:
         if msg is not None:
             self.output_handler(str(msg))
@@ -168,7 +282,8 @@ class CommandRouter:
                 if ai_metrics else ""
             )
             self._emit(f"[RESUMEN] {goal or raw_phrase} -> OK={len(done)}, Error={len(failed)} | Herramientas: {tools_s}s{metrics_txt}")
-
+        if not failed and steps:
+          self.memory.remember("last_steps", steps)
         return len(failed) == 0
 
     def run_command_id(self, command_id: str, raw_input: str | None = None) -> str:
@@ -247,6 +362,17 @@ class CommandRouter:
             return False
 
         settings, catalog, engine = self._build_runtime()
+        skill_cmd = self._handle_skill_commands(phrase, settings, catalog)
+        if skill_cmd is not None:
+            return skill_cmd
+
+        learned = self.memory.find_skill(phrase)
+        if learned:
+            self._emit(f"[SKILL] Ejecutando '{learned['trigger']}'...")
+            ok = self._validate_and_execute_plan(learned["steps"], phrase, settings, engine)
+            if ok:
+                self.memory.mark_skill_used(learned["key"])
+            return ok
 
         det_steps = self._try_deterministic_plan(phrase, settings, catalog)
         if det_steps:

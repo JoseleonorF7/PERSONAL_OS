@@ -55,7 +55,7 @@ SEARCH_VERBS = {
 }
 
 FILLER_WORDS = {
-    "el", "la", "los", "las", "un", "una", "mi", "mis", "su", "sus", "en", "a", "al",
+    "el", "la", "los", "las", "un", "una", "lo", "mi", "mis", "su", "sus", "en", "a", "al",
     "de", "del", "por", "favor", "programa", "aplicacion", "app", "juego", "juegos",
     "carpeta", "carpetas", "folder", "directorio", "archivo", "fichero", "documento",
     "proceso", "script",
@@ -200,7 +200,7 @@ def recognize_command(text: str, catalog: dict | None = None) -> str | None:
 
 def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
     cleaned = _strip_lead_ins(norm_text)
-    cleaned = re.sub(r"^(abre|busca|cierra)(la|lo|las|los)\b", r"\1 \2", cleaned)
+    cleaned = re.sub(r"^(abre|busca|cierra)(?:la|lo|las|los)\b", r"\1", cleaned)
     words = cleaned.split()
     if not words:
         return "unknown", []

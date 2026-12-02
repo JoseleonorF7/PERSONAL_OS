@@ -2,6 +2,7 @@ from pathlib import Path
 from memory.long_term import LongTermMemory
 from memory.preferences import PreferencesMemory
 from memory.short_term import ShortTermMemory
+from memory.learned_skills import LearnedSkillsMemory
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MEMORY_DIR = BASE_DIR / "data" / "memory"
@@ -13,6 +14,7 @@ class MemoryManager:
         self.short_term = ShortTermMemory(target_dir / "context.json")
         self.long_term = LongTermMemory(target_dir / "history.json")
         self.preferences = PreferencesMemory(target_dir / "preferences.json")
+        self.learned_skills = LearnedSkillsMemory(target_dir / "learned_skills.json")
 
     def remember(self, key: str, value) -> None:
         self.short_term.set(key, value)
@@ -73,3 +75,18 @@ class MemoryManager:
             self.remember("last_resource", target)
         elif action == "open_file":
             self.remember("last_file", target)
+            
+    def save_skill(self, trigger: str, steps: list[dict], source: str = "user_taught") -> dict:
+        return self.learned_skills.save_skill(trigger, steps, source=source)
+
+    def find_skill(self, phrase: str) -> dict | None:
+        return self.learned_skills.find_skill(phrase)
+
+    def mark_skill_used(self, key: str) -> None:
+        self.learned_skills.mark_used(key)
+
+    def delete_skill(self, trigger: str) -> bool:
+        return self.learned_skills.delete_skill(trigger)
+
+    def list_skills(self) -> list[dict]:
+        return self.learned_skills.list_skills()

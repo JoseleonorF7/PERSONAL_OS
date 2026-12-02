@@ -951,6 +951,46 @@
             "target": "",
             "success": false,
             "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': grom"
+        },
+        {
+            "timestamp": "2026-12-02T12:28:57",
+            "input": "En el video, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre",
+            "intent": "open_resource",
+            "target": "videos",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Videos"
+        },
+        {
+            "timestamp": "2026-12-02T12:29:16",
+            "input": "Abre documentos.",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-02T12:29:34",
+            "input": "Cierra documentos.",
+            "intent": "close_process",
+            "target": "documents",
+            "success": true,
+            "message": "El proceso no estaba abierto: documents.exe"
+        },
+        {
+            "timestamp": "2026-12-02T12:29:51",
+            "input": "abre Chrome.",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T12:30:04",
+            "input": "Cierra Chrome.",
+            "intent": "confirm_cancel",
+            "target": "",
+            "success": false,
+            "message": "Ejecución cancelada por el usuario (acción sensible)."
         }
     ]
 }

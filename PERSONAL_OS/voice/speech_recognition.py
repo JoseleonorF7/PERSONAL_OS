@@ -15,16 +15,16 @@ COMPUTE_TYPE = "int8"
 CPU_THREADS = 2
 
 SAMPLE_RATE = 16000
-MAX_SECONDS = 6.0
+MAX_SECONDS = 4.5
+SILENCE_DURATION = 0.6
 SILENCE_THRESHOLD = 0.015     # Sube a 0.020 si hay ruido ambiente que active el micro solo
-SILENCE_DURATION = 0.9
 MIN_AUDIO_RMS = 0.008
 
 INITIAL_PROMPT = (
-    "Comandos de voz en español: abre documentos, abrir investigacion, "
-    "abre obsidian, abre visual studio code, busca el archivo, abre el pdf, abre la carpeta."
+    "Comandos de voz en español: abre Chrome, cierra Chrome, abre documentos, "
+    "abre Calculadora, abre Obsidian, abre Visual Studio Code, abre Personal OS, "
+    "prepara mi entorno de programación, busca el pdf, actualiza el índice."
 )
-
 HALLUCINATION_PATTERNS = [
     r"\[.*?\]",
     r"\(.*?\)",

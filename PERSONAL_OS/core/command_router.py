@@ -34,10 +34,11 @@ class CommandRouter:
         self.access = self.ai_engine.validator.access
         self.resolver = ResourceResolver()
         self.confirm_handler = confirm_handler or self._default_confirm
-        self.output_handler = output_handler or (lambda msg: print(msg, self._emit(...)))
+        self.output_handler = output_handler or (lambda msg: print(msg, flush=True))
 
     def _emit(self, msg: str) -> None:
-        self.output_handler(msg)
+        if msg is not None:
+            self.output_handler(str(msg))
 
     def _default_confirm(self, steps: list[dict]) -> bool:
         desc = ", ".join(
@@ -73,14 +74,12 @@ class CommandRouter:
         if not norm_full:
             return None
 
-        # 1. ¿Coincide directo con un workspace configurado? (ej: "prepara mi entorno de programacion")
         for ws_key in settings.get("workspaces", {}):
             ws_norm = normalize_text(ws_key)
             if norm_full == ws_norm or norm_full.endswith(f" {ws_norm}"):
                 if any(w in norm_full.split() for w in ("prepara", "abre", "inicia", "activa", "entorno", "modo")):
                     return self.resolver.resolve_open_target(ws_key, settings)
 
-        # 2. Dividir ANTES de normalize_text para conservar comas (",")
         raw_parts = [p.strip() for p in SPLIT_CONNECTOR_RE.split(phrase) if p.strip()]
         parts = [normalize_text(p) for p in raw_parts if normalize_text(p)]
         if len(parts) <= 1:
@@ -98,7 +97,7 @@ class CommandRouter:
                     parsed = interpret_instruction(f"{inherited_verb} {part}", settings=settings, catalog=catalog)
 
             if not parsed or parsed.get("intent") not in {"command", "step", "preference"}:
-                return None  # Si cualquier parte es ambigua, NO dividir: pasar completo a Qwen3
+                return None
 
             resolved = self.context.resolve(parsed, settings=settings)
             if not resolved:
@@ -121,7 +120,6 @@ class CommandRouter:
         goal: str = "",
         ai_metrics: dict | None = None,
     ) -> bool:
-        # 1. Validar TODOS los pasos antes de ejecutar el primero
         for idx, step in enumerate(steps, 1):
             if step.get("action") == "run_tool":
                 continue
@@ -129,18 +127,16 @@ class CommandRouter:
             if not ok:
                 msg = f"Paso {idx} rechazado por seguridad: {reason}"
                 self.memory.record_execution(raw_phrase, step.get("action", "unknown"), "", False, msg)
-                print(msg, self._emit(...))
+                self._emit(msg)
                 return False
 
-        # 2. Pedir confirmación si hay acciones sensibles
         sensitive = [s for s in steps if self.access.requires_confirmation(s)]
         if sensitive and not self.confirm_handler(sensitive):
             msg = "Ejecución cancelada por el usuario (acción sensible)."
             self.memory.record_execution(raw_phrase, "confirm_cancel", "", False, msg)
-            print(msg, self._emit(...))
+            self._emit(msg)
             return False
 
-        # 3. Ejecutar pasos y recopilar reporte
         t_tools_0 = time.perf_counter()
         done: list[str] = []
         failed: list[str] = []
@@ -152,12 +148,12 @@ class CommandRouter:
                 result = engine.execute_step(step)
                 self.memory.record_execution(raw_phrase, action, target, True, result)
                 done.append(result)
-                print(result, self._emit(...))
+                self._emit(result)
             except Exception as error:
                 err_msg = str(error)
                 self.memory.record_execution(raw_phrase, action, target, False, err_msg)
                 failed.append(f"{action}({target}): {err_msg}")
-                print(f"Error: {err_msg}", self._emit(...))
+                self._emit(f"Error: {err_msg}")
 
         tools_s = round(time.perf_counter() - t_tools_0, 2)
         if ai_metrics is not None or len(steps) > 1:
@@ -166,7 +162,7 @@ class CommandRouter:
                 f"prompt={ai_metrics.get('prompt_eval_s')}s, eval={ai_metrics.get('eval_s')}s)"
                 if ai_metrics else ""
             )
-            print(f"[RESUMEN] {goal or raw_phrase} -> OK={len(done)}, Error={len(failed)} | Herramientas: {tools_s}s{metrics_txt}", self._emit(...))
+            self._emit(f"[RESUMEN] {goal or raw_phrase} -> OK={len(done)}, Error={len(failed)} | Herramientas: {tools_s}s{metrics_txt}")
 
         return len(failed) == 0
 
@@ -179,22 +175,22 @@ class CommandRouter:
         except Exception as error:
             msg = f"Error: {error}"
             self.memory.record_execution(raw_input or command_id, "unknown", command_id, False, str(error))
-            print(msg, self._emit(...))
+            self._emit(msg)
             return msg
 
     def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
-        print("[AI] Consultando planificador local (Qwen3 1.7B)...", self._emit(...))
+        self._emit("[AI] Consultando planificador local (Qwen3 1.7B)...")
         try:
             plan_result = self.ai_engine.plan_request(phrase, settings=settings)
         except Exception as error:
             msg = f"Error en motor de IA: {error}"
             self.memory.record_execution(phrase, "ai_plan", "", False, msg)
-            print(msg, self._emit(...))
+            self._emit(msg)
             return False
 
         if not plan_result["ok"]:
             self.memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
-            print(plan_result["message"], self._emit(...))
+            self._emit(plan_result["message"])
             return False
 
         return self._validate_and_execute_plan(
@@ -211,17 +207,15 @@ class CommandRouter:
         if any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
             msg = "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
             self.memory.record_execution(phrase, "security_block", "", False, msg)
-            print(msg, self._emit(...))
+            self._emit(msg)
             return False
 
         settings, catalog, engine = self._build_runtime()
 
-        # 1. ¿Plan multipaso determinista (sin tocar Ollama)?
         det_steps = self._try_deterministic_plan(phrase, settings, catalog)
         if det_steps:
             return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
 
-        # 2. ¿Instrucción simple determinista (Nivel 1–4)?
         parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
         if not parsed:
             return self._run_with_ai(phrase, settings=settings, engine=engine)
@@ -232,7 +226,7 @@ class CommandRouter:
 
         intent = resolved["intent"]
         if intent == "response":
-            print(resolved["message"], self._emit(...))
+            self._emit(resolved["message"])
             return True
 
         if intent == "command":
@@ -253,12 +247,13 @@ class CommandRouter:
 
         if intent == "open_any":
             query = resolved["query"]
-            try:
+            from tools.files import FileTool
+            from tools.folders import FolderTool
+
+            if FileTool(settings).find_files(query=query, limit=1):
                 return self._validate_and_execute_plan([{"action": "open_file", "query": query}], phrase, settings, engine)
-            except Exception:
-                try:
-                    return self._validate_and_execute_plan([{"action": "open_folder", "query": query}], phrase, settings, engine)
-                except Exception:
-                    return self._run_with_ai(phrase, settings=settings, engine=engine)
+            if FolderTool(settings).finder.find(query=query, item_type="folder", limit=1):
+                return self._validate_and_execute_plan([{"action": "open_folder", "query": query}], phrase, settings, engine)
+            return self._run_with_ai(phrase, settings=settings, engine=engine)
 
         return self._run_with_ai(phrase, settings=settings, engine=engine)

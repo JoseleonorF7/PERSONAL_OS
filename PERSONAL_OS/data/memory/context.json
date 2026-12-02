@@ -1,10 +1,10 @@
 {
     "active_project": "personal os",
     "last_project": "personal os",
-    "last_application": "obsidian",
+    "last_application": "chrome",
     "last_resource": "documents",
     "last_file": "certificado_colegio",
-    "last_action": "open_resource",
-    "last_target": "documents",
-    "last_command": "abre documentos."
+    "last_action": "open_app",
+    "last_target": "chrome",
+    "last_command": "abre Chrome."
 }

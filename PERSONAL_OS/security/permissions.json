@@ -10,7 +10,10 @@
         "close_process",
         "open_discovered_app",
         "refresh_index",
-         "search_content"
+         "search_content",
+         "list_skills",
+         "check_status",
+         "open_browser"
     ],
     "confirm_actions": [
         "close_process",

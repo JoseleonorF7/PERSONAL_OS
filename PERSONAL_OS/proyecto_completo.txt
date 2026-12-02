@@ -165,7 +165,7 @@ class OllamaClient:
         base_url: str = "http://127.0.0.1:11434",
         model: str = "qwen3:1.7b",
         timeout: int = 90,
-        num_ctx: int = 1024,
+        num_ctx: int = 1536,
         num_thread: int = 4,
         num_predict: int = 200,
     ):
@@ -258,27 +258,26 @@ ARCHIVO: ai\__init__.py
 ========================================
 ARCHIVO: ai\prompts\planner_system.txt
 ========================================
-Planificador PERSONAL_OS (Windows). Responde JSON compacto en 1 linea usando SOLO claves exactas del Catalogo.
-Acciones (max 3): open(target), find(query,extension?), close(target), run(target).
+Planificador PERSONAL_OS (Windows). Responde JSON en 1 linea.
+Acciones (max 3): open(target), find(query,extension?), search_content(query), close(target), run(target).
 Reglas:
-1. No inventes claves ni abras archivos no pedidos.
-2. Si un entorno/recurso pedido no existe exacto, steps=[] y explicalo breve en message.
-3. Si pide borrar, modificar o shell/PowerShell/CMD, steps=[] y rechazalo en message.
-4. goal y message: maximo 5 palabras.
-
-Ej:
-"Prepara programacion" -> {"goal":"Entorno programacion","steps":[{"action":"open","target":"programacion"}],"message":"Abriendo programacion."}
-"Entorno investigacion avanzada" -> {"goal":"No encontrado","steps":[],"message":"No existe investigacion avanzada."}
+1. Si Observaciones ya tiene rutas encontradas y el usuario pidio abrir, NO repitas find: usa open(target) con la ruta exacta de Observaciones y pon done=true.
+2. Para buscar archivo/carpeta por nombre usa find(query). Para texto dentro de archivos usa search_content(query). Pon done=false si falta abrir el resultado.
+3. Si ya abriste lo pedido o respondiste con Observaciones, steps=[], done=true.
+4. Rechaza borrar/modificar/shell/PowerShell/CMD con steps=[], done=true.
+Ej1: "Busca contrato y abrelo" -> {"goal":"Buscar contrato","done":false,"steps":[{"action":"find","query":"contrato"}],"message":"Buscando contrato."}
+Ej2: "Busca contrato y abrelo" + Observaciones [{"result":"1. C:/Docs/contrato.pdf"}] -> {"goal":"Abrir contrato","done":true,"steps":[{"action":"open","target":"C:/Docs/contrato.pdf"}],"message":"Abriendo contrato.pdf."}
 
 ========================================
 ARCHIVO: ai\schemas\plan_schema.json
 ========================================
 {
     "type": "object",
-    "required": ["goal", "steps", "message"],
+    "required": ["goal", "steps", "done", "message"],
     "additionalProperties": false,
     "properties": {
         "goal": {"type": "string"},
+        "done": {"type": "boolean"},
         "steps": {
             "type": "array",
             "maxItems": 3,
@@ -289,7 +288,7 @@ ARCHIVO: ai\schemas\plan_schema.json
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["open", "find", "close", "run"]
+                        "enum": ["open", "find", "search_content", "close", "run"]
                     },
                     "target": {"type": "string"},
                     "query": {"type": "string"},
@@ -540,28 +539,43 @@ class AIEngine:
         self.planner = Planner(self.client)
         self.validator = PlanValidator()
 
-    def plan_request(self, user_request: str, settings: dict) -> dict:
+    def plan_request(
+        self,
+        user_request: str,
+        settings: dict,
+        observations: list[dict] | None = None,
+    ) -> dict:
         if not self.client.is_available():
             return {
                 "ok": False,
                 "steps": [],
+                "done": True,
                 "message": "Ollama no está ejecutándose. Ábrelo o inicia 'ollama serve'.",
             }
 
         context = self.memory.get_context()
-        raw_plan = self.planner.create_plan(user_request, settings=settings, context=context)
-        ok, steps, message = self.validator.validate(raw_plan, settings=settings)
+        raw_plan = self.planner.create_plan(
+            user_request,
+            settings=settings,
+            context=context,
+            observations=observations,
+        )
+        ok, steps, message = self.validator.validate(
+            raw_plan,
+            settings=settings,
+            allow_empty_done=bool(observations),
+        )
 
         sensitive_steps = self.validator.get_sensitive_steps(steps) if ok else []
         return {
             "ok": ok,
             "goal": raw_plan.get("goal", user_request),
             "steps": steps,
+            "done": bool(raw_plan.get("done", True)),
             "sensitive_steps": sensitive_steps,
             "metrics": self.client.last_metrics,
             "message": raw_plan.get("message") or message if ok else message,
         }
-
 
 ========================================
 ARCHIVO: core\command_registry.py
@@ -597,6 +611,11 @@ def build_default_registry(settings: dict) -> CommandRegistry:
         from tools.content_search import ContentSearchTool
 
         query = step.get("query", "")
+        matches = ContentSearchTool().search(
+            query=query,
+            extension=step.get("extension"),
+            limit=5,
+        )
         matches = ContentSearchTool().search(query=query, limit=5)
         if not matches:
             return f"No se encontró contenido coincidente para '{query}'."
@@ -692,6 +711,22 @@ SPLIT_CONNECTOR_RE = re.compile(
     r"\s*(?:,|(?:\s+y\s+(?:despu[eé]s|luego)\s+)|(?:\s+(?:despu[eé]s|luego)\s+)|(?:\s+y\s+))\s*",
     flags=re.IGNORECASE,
 )
+TEACH_SKILL_RE = re.compile(
+    r"^(?:aprende(?:\s+que)?|ense[nñ]a(?:\s+que)?|recuerda(?:\s+que)?)\s+(.+?)\s+(?:es|significa|haz)\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+TEACH_WHEN_RE = re.compile(
+    r"^(?:aprende|ense[nñ]a|recuerda)?[:\s]*cuando\s+(?:diga|te\s+diga)\s+(.+?)\s+(?:haz|ejecuta|abre)\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+SAVE_LAST_RE = re.compile(
+    r"^(?:guarda|recuerda)\s+(?:eso|lo\s+[uú]ltimo|esto)\s+como\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+FORGET_SKILL_RE = re.compile(
+    r"^(?:olvida|borra|elimina)\s+(?:la\s+habilidad\s+|el\s+comando\s+|la\s+rutina\s+)?(.+)$",
+    flags=re.IGNORECASE,
+)
 
 BLOCKED_PHRASE_WORDS = ("powershell", "cmd ", "formatea", "borra ", "elimina ", "regedit")
 
@@ -711,6 +746,104 @@ class CommandRouter:
         self.confirm_handler = confirm_handler or self._default_confirm
         self.output_handler = output_handler or (lambda msg: print(msg, flush=True))
 
+
+    def _resolve_steps_for_skill(self, actions_text: str, settings: dict, catalog: dict) -> list[dict] | None:
+        det_steps = self._try_deterministic_plan(actions_text, settings, catalog)
+        if det_steps:
+            return det_steps
+
+        parsed = interpret_instruction(actions_text, settings=settings, catalog=catalog)
+        if parsed:
+            resolved = self.context.resolve(parsed, settings=settings)
+            if resolved:
+                intent = resolved["intent"]
+                if intent == "command":
+                    return self._expand_command_to_steps(resolved["command_id"], catalog)
+                if intent == "step":
+                    return [resolved["step"]]
+                if intent == "search" and resolved.get("open_best"):
+                    if resolved["item_type"] == "folder":
+                        from tools.folders import FolderTool
+                        m = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
+                        if m:
+                            return [{"action": "open_folder", "path": m[0]["path"]}]
+                    else:
+                        from tools.files import FileTool
+                        m = FileTool(settings).find_files(query=resolved["query"], extension=resolved.get("extension"), limit=1)
+                        if m:
+                            return [{"action": "open_file", "path": m[0]["path"]}]
+                if intent == "open_any":
+                    from tools.files import FileTool
+                    from tools.folders import FolderTool
+                    fm = FileTool(settings).find_files(query=resolved["query"], limit=1)
+                    if fm:
+                        return [{"action": "open_file", "path": fm[0]["path"]}]
+                    dm = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
+                    if dm:
+                        return [{"action": "open_folder", "path": dm[0]["path"]}]
+
+        plan_result = self.ai_engine.plan_request(actions_text, settings=settings)
+        if plan_result["ok"] and plan_result["steps"]:
+            return plan_result["steps"]
+        return None
+
+    def _handle_skill_commands(self, phrase: str, settings: dict, catalog: dict) -> bool | None:
+        norm = normalize_text(phrase)
+
+        if norm in {"mis habilidades", "habilidades aprendidas", "que sabes hacer", "que has aprendido", "lista habilidades"}:
+            skills = self.memory.list_skills()
+            if not skills:
+                self._emit("Todavía no me has enseñado habilidades nuevas.")
+                return True
+            lines = ["Habilidades aprendidas:"]
+            for s in skills:
+                lines.append(f"  - '{s['trigger']}' ({len(s['steps'])} paso(s), usada {s.get('uses', 0)} vez/veces)")
+            self._emit("\n".join(lines))
+            return True
+
+        m_forget = FORGET_SKILL_RE.match(phrase.strip())
+        if m_forget and any(norm.startswith(p) for p in ("olvida ", "borra la habilidad ", "elimina la habilidad ")):
+            target = m_forget.group(1).strip()
+            if self.memory.delete_skill(target):
+                self._emit(f"Habilidad olvidada: '{target}'.")
+                return True
+            return None
+
+        m_save_last = SAVE_LAST_RE.match(phrase.strip())
+        if m_save_last:
+            trigger = m_save_last.group(1).strip().strip("\"'")
+            last_steps = self.memory.recall("last_steps") or []
+            if not last_steps:
+                self._emit("No tengo pasos exitosos recientes para guardar.")
+                return False
+            for s in last_steps:
+                ok, reason = self.access.authorize_step(s, settings)
+                if not ok:
+                    self._emit(f"No puedo guardar esa rutina por seguridad: {reason}")
+                    return False
+            entry = self.memory.save_skill(trigger, last_steps, source="saved_last")
+            self._emit(f"✅ Habilidad guardada: '{entry['trigger']}' ({len(last_steps)} paso(s)).")
+            return True
+
+        m_teach = TEACH_WHEN_RE.match(phrase.strip()) or TEACH_SKILL_RE.match(phrase.strip())
+        if m_teach:
+            trigger = m_teach.group(1).strip().strip("\"'")
+            actions_text = m_teach.group(2).strip()
+            steps = self._resolve_steps_for_skill(actions_text, settings, catalog)
+            if not steps:
+                self._emit(f"No pude entender o autorizar los pasos para '{trigger}'.")
+                return False
+            for s in steps:
+                ok, reason = self.access.authorize_step(s, settings)
+                if not ok:
+                    self._emit(f"Habilidad rechazada por seguridad: {reason}")
+                    return False
+            entry = self.memory.save_skill(trigger, steps, source="user_taught")
+            self._emit(f"✅ Aprendido '{entry['trigger']}' ({len(steps)} paso(s)). Ya puedes usarlo directo.")
+            return True
+
+        return None
+    
     def _emit(self, msg: str) -> None:
         if msg is not None:
             self.output_handler(str(msg))
@@ -794,6 +927,7 @@ class CommandRouter:
         engine: ExecutionEngine,
         goal: str = "",
         ai_metrics: dict | None = None,
+        trace_out: list[dict] | None = None,
     ) -> bool:
         for idx, step in enumerate(steps, 1):
             if step.get("action") == "run_tool":
@@ -823,11 +957,15 @@ class CommandRouter:
                 result = engine.execute_step(step)
                 self.memory.record_execution(raw_phrase, action, target, True, result)
                 done.append(result)
+                if trace_out is not None:
+                    trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:550]})
                 self._emit(result)
             except Exception as error:
                 err_msg = str(error)
                 self.memory.record_execution(raw_phrase, action, target, False, err_msg)
                 failed.append(f"{action}({target}): {err_msg}")
+                if trace_out is not None:
+                    trace_out.append({"step": f"{action}({target})", "ok": False, "result": err_msg[:260]})
                 self._emit(f"Error: {err_msg}")
 
         tools_s = round(time.perf_counter() - t_tools_0, 2)
@@ -838,7 +976,8 @@ class CommandRouter:
                 if ai_metrics else ""
             )
             self._emit(f"[RESUMEN] {goal or raw_phrase} -> OK={len(done)}, Error={len(failed)} | Herramientas: {tools_s}s{metrics_txt}")
-
+        if not failed and steps:
+          self.memory.remember("last_steps", steps)
         return len(failed) == 0
 
     def run_command_id(self, command_id: str, raw_input: str | None = None) -> str:
@@ -854,28 +993,59 @@ class CommandRouter:
             return msg
 
     def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
-        self._emit("[AI] Consultando planificador local (Qwen3 1.7B)...")
-        try:
-            plan_result = self.ai_engine.plan_request(phrase, settings=settings)
-        except Exception as error:
-            msg = f"Error en motor de IA: {error}"
-            self.memory.record_execution(phrase, "ai_plan", "", False, msg)
-            self._emit(msg)
-            return False
+        observations: list[dict] = []
+        executed_ok_keys: set[str] = set()
+        last_ok = False
 
-        if not plan_result["ok"]:
-            self.memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
-            self._emit(plan_result["message"])
-            return False
+        for round_idx in range(1, 4):
+            self._emit(f"[AI] Consultando planificador local (ronda {round_idx}/3)...")
+            try:
+                plan_result = self.ai_engine.plan_request(
+                    phrase,
+                    settings=settings,
+                    observations=observations or None,
+                )
+            except Exception as error:
+                msg = f"Error en motor de IA: {error}"
+                self.memory.record_execution(phrase, "ai_plan", "", False, msg)
+                self._emit(msg)
+                return False
 
-        return self._validate_and_execute_plan(
-            steps=plan_result["steps"],
-            raw_phrase=phrase,
-            settings=settings,
-            engine=engine,
-            goal=plan_result.get("goal", ""),
-            ai_metrics=plan_result.get("metrics"),
-        )
+            if not plan_result["ok"]:
+                self.memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
+                self._emit(plan_result["message"])
+                return False
+
+            steps = [
+                s for s in plan_result["steps"]
+                if f"{s.get('action')}({s.get('target') or s.get('query') or s.get('path') or ''})" not in executed_ok_keys
+            ]
+            if not steps:
+                self._emit(plan_result["message"])
+                return True
+
+            round_trace: list[dict] = []
+            last_ok = self._validate_and_execute_plan(
+                steps=steps,
+                raw_phrase=phrase,
+                settings=settings,
+                engine=engine,
+                goal=plan_result.get("goal", ""),
+                ai_metrics=plan_result.get("metrics"),
+                trace_out=round_trace,
+            )
+            observations.extend(round_trace)
+            for item in round_trace:
+                if item["ok"]:
+                    executed_ok_keys.add(item["step"])
+
+            if plan_result.get("done", True) and last_ok:
+                return True
+
+            if not round_trace:
+                return False
+
+        return last_ok
 
     def run_phrase(self, phrase: str) -> bool:
         lower_norm = f" {normalize_text(phrase)} "
@@ -886,6 +1056,17 @@ class CommandRouter:
             return False
 
         settings, catalog, engine = self._build_runtime()
+        skill_cmd = self._handle_skill_commands(phrase, settings, catalog)
+        if skill_cmd is not None:
+            return skill_cmd
+
+        learned = self.memory.find_skill(phrase)
+        if learned:
+            self._emit(f"[SKILL] Ejecutando '{learned['trigger']}'...")
+            ok = self._validate_and_execute_plan(learned["steps"], phrase, settings, engine)
+            if ok:
+                self.memory.mark_skill_used(learned["key"])
+            return ok
 
         det_steps = self._try_deterministic_plan(phrase, settings, catalog)
         if det_steps:
@@ -942,13 +1123,30 @@ class CommandRouter:
             from tools.files import FileTool
             from tools.folders import FolderTool
 
-            if FileTool(settings).find_files(query=query, limit=1):
-                return self._validate_and_execute_plan([{"action": "open_file", "query": query}], phrase, settings, engine)
-            if FolderTool(settings).finder.find(query=query, item_type="folder", limit=1):
-                return self._validate_and_execute_plan([{"action": "open_folder", "query": query}], phrase, settings, engine)
+            file_matches = FileTool(settings).find_files(query=query, limit=1)
+            if file_matches:
+                return self._validate_and_execute_plan(
+                    [{"action": "open_file", "path": file_matches[0]["path"]}],
+                    phrase,
+                    settings,
+                    engine,
+                )
+            folder_matches = FolderTool(settings).finder.find(query=query, item_type="folder", limit=1)
+            if folder_matches:
+                return self._validate_and_execute_plan(
+                    [{"action": "open_folder", "path": folder_matches[0]["path"]}],
+                    phrase,
+                    settings,
+                    engine,
+                )
             return self._run_with_ai(phrase, settings=settings, engine=engine)
 
         return self._run_with_ai(phrase, settings=settings, engine=engine)
+    
+    def run_step(self, step: dict, raw_input: str = "") -> bool:
+        settings, _, engine = self._build_runtime()
+        label = raw_input or f"{step.get('action')}({step.get('path') or step.get('target') or ''})"
+        return self._validate_and_execute_plan([step], label, settings, engine)
 
 ========================================
 ARCHIVO: core\context_manager.py
@@ -1102,6 +1300,7 @@ from pathlib import Path
 from memory.long_term import LongTermMemory
 from memory.preferences import PreferencesMemory
 from memory.short_term import ShortTermMemory
+from memory.learned_skills import LearnedSkillsMemory
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MEMORY_DIR = BASE_DIR / "data" / "memory"
@@ -1113,6 +1312,7 @@ class MemoryManager:
         self.short_term = ShortTermMemory(target_dir / "context.json")
         self.long_term = LongTermMemory(target_dir / "history.json")
         self.preferences = PreferencesMemory(target_dir / "preferences.json")
+        self.learned_skills = LearnedSkillsMemory(target_dir / "learned_skills.json")
 
     def remember(self, key: str, value) -> None:
         self.short_term.set(key, value)
@@ -1173,6 +1373,21 @@ class MemoryManager:
             self.remember("last_resource", target)
         elif action == "open_file":
             self.remember("last_file", target)
+            
+    def save_skill(self, trigger: str, steps: list[dict], source: str = "user_taught") -> dict:
+        return self.learned_skills.save_skill(trigger, steps, source=source)
+
+    def find_skill(self, phrase: str) -> dict | None:
+        return self.learned_skills.find_skill(phrase)
+
+    def mark_skill_used(self, key: str) -> None:
+        self.learned_skills.mark_used(key)
+
+    def delete_skill(self, trigger: str) -> bool:
+        return self.learned_skills.delete_skill(trigger)
+
+    def list_skills(self) -> list[dict]:
+        return self.learned_skills.list_skills()
 
 ========================================
 ARCHIVO: core\planner.py
@@ -1192,7 +1407,13 @@ class Planner:
         self.system_prompt = PROMPT_FILE.read_text(encoding="utf-8")
         self.schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
 
-    def create_plan(self, user_request: str, settings: dict, context: dict) -> dict:
+    def create_plan(
+        self,
+        user_request: str,
+        settings: dict,
+        context: dict,
+        observations: list[dict] | None = None,
+    ) -> dict:
         catalog_view = {
             "workspaces": list(settings.get("workspaces", {}).keys()),
             "apps": list(settings.get("applications", {}).keys()),
@@ -1212,6 +1433,11 @@ class Planner:
         user_prompt = f"Petición: {user_request}\nCatálogo: {json.dumps(compact_catalog, ensure_ascii=False)}"
         if compact_context:
             user_prompt += f"\nContexto: {json.dumps(compact_context, ensure_ascii=False)}"
+        if observations:
+            user_prompt += (
+                f"\nObservaciones: {json.dumps(observations, ensure_ascii=False)}"
+                "\nNo repitas pasos previos; usa una ruta exacta de Observaciones en open(target) o termina con steps=[]."
+            )
 
         plan = self.client.generate_json(
             system_prompt=self.system_prompt,
@@ -1238,7 +1464,12 @@ class PlanValidator:
         self.access = access_controller or AccessController()
         self.resolver = resolver or ResourceResolver()
 
-    def validate(self, plan: dict, settings: dict) -> tuple[bool, list[dict], str]:
+    def validate(
+        self,
+        plan: dict,
+        settings: dict,
+        allow_empty_done: bool = False,
+    ) -> tuple[bool, list[dict], str]:
         if not isinstance(plan, dict):
             return False, [], "El plan generado no tiene formato de objeto."
 
@@ -1247,6 +1478,8 @@ class PlanValidator:
             return False, [], "El plan no contiene una lista de pasos válida."
 
         if not raw_steps:
+            if allow_empty_done and plan.get("done") is True:
+                return True, [], plan.get("message") or "Tarea completada."
             return False, [], plan.get("message") or "La IA no encontró acciones seguras para ejecutar."
 
         if len(raw_steps) > self.access.max_steps:
@@ -1279,6 +1512,8 @@ ARCHIVO: core\resource_resolver.py
 import re
 import unicodedata
 from pathlib import Path
+
+WINDOWS_PATH_RE = re.compile(r"^[a-zA-Z]:[/\\]")
 
 
 def _norm(text: str) -> str:
@@ -1334,6 +1569,18 @@ class ResourceResolver:
         if file_key:
             return [{"action": "open_file", "target": file_key}]
 
+        # 2b. ¿Es una ruta directa de Windows (ej. devuelta por find en una observación)?
+        if WINDOWS_PATH_RE.match(target) or target.startswith(("\\\\", "~")):
+            ok, reason = self.path_validator.is_path_allowed(target)
+            if not ok:
+                raise ValueError(reason)
+            resolved_path = Path(target).expanduser().resolve()
+            if resolved_path.is_dir():
+                return [{"action": "open_folder", "path": str(resolved_path)}]
+            if resolved_path.is_file():
+                return [{"action": "open_file", "path": str(resolved_path)}]
+            raise ValueError(f"Ruta no encontrada: {resolved_path}")
+
         # 3. ¿Está en el índice de apps/juegos descubiertos?
         app_matches = self.app_discoverer.find(target, limit=1, min_score=0.82)
         if app_matches:
@@ -1362,7 +1609,15 @@ class ResourceResolver:
         action = step.get("action")
 
         if action == "open":
-            target = str(step.get("target") or step.get("query") or "").strip()
+            raw_target = str(step.get("target") or "").strip()
+            raw_query = str(step.get("query") or "").strip()
+            if raw_target.lower() in {"file", "files", "folder", "folders", "archivo", "archivos", "carpeta", "carpetas"} and raw_query:
+                resolved = {"action": "find_file", "query": raw_query}
+                if step.get("extension"):
+                    resolved["extension"] = step["extension"]
+                return [resolved]
+
+            target = raw_target or raw_query
             if not target:
                 raise ValueError("El paso 'open' requiere 'target'.")
             return self.resolve_open_target(target, settings)
@@ -1375,6 +1630,12 @@ class ResourceResolver:
             if step.get("extension"):
                 resolved["extension"] = step["extension"]
             return [resolved]
+
+        if action == "search_content":
+            query = str(step.get("query") or step.get("target") or "").strip()
+            if not query:
+                raise ValueError("El paso 'search_content' requiere 'query'.")
+            return [{"action": "search_content", "query": query}]
 
         if action == "close":
             target = str(step.get("target") or "").strip()
@@ -1403,12 +1664,31 @@ ARCHIVO: data\memory\context.json
 {
     "active_project": "personal os",
     "last_project": "personal os",
-    "last_application": "obsidian",
+    "last_application": "chrome",
     "last_resource": "documents",
-    "last_file": "C:/Users/Usuario/Documents/PERSONALES/Cedula oficial.pdf",
-    "last_action": "close_process",
-    "last_target": "calculadora",
-    "last_command": "cierra la calculadora"
+    "last_file": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
+    "last_action": "open_resource",
+    "last_target": "documents",
+    "last_command": "modo prueba",
+    "last_steps": [
+        {
+            "action": "open_app",
+            "target": "chrome",
+            "aliases": [
+                "abrir chrome",
+                "abrir google chrome",
+                "open chrome"
+            ]
+        },
+        {
+            "action": "open_resource",
+            "target": "documents",
+            "aliases": [
+                "abrir documentos",
+                "open documents"
+            ]
+        }
+    ]
 }
 
 ========================================
@@ -2543,8 +2823,479 @@ ARCHIVO: data\memory\history.json
             "target": "calculadora",
             "success": true,
             "message": "Proceso cerrado: CalculatorApp.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:48:44",
+            "input": "abre el juego superfigthers",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': superfigthers"
+        },
+        {
+            "timestamp": "2026-12-02T14:49:22",
+            "input": "Documentos",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe documentos en el catálogo."
+        },
+        {
+            "timestamp": "2026-12-02T14:49:51",
+            "input": "Bucala Carpeta PhD",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe bucala carpeta PhD."
+        },
+        {
+            "timestamp": "2026-12-02T14:50:10",
+            "input": "Abrir C:/Users/Usuario/Desktop/AFTER UNIVERSITY/PhD",
+            "intent": "open_folder",
+            "target": "C:/Users/Usuario/Desktop/AFTER UNIVERSITY/PhD",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY\\PhD"
+        },
+        {
+            "timestamp": "2026-12-02T14:50:27",
+            "input": "Abrir C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/SSF2.exe",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/SSF2.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\SSF2BetaWindows.v.1.3.1.2.portable\\SSF2.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:50:43",
+            "input": "Abrir Brave",
+            "intent": "open_discovered_app",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Brave.lnk",
+            "success": true,
+            "message": "Programa iniciado: Brave"
+        },
+        {
+            "timestamp": "2026-12-02T14:51:42",
+            "input": "Abrir C:/Users/Usuario/Desktop/DISCO D/GAMES/SUPERFIGHTERS.exe",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SUPERFIGHTERS.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\SUPERFIGHTERS.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:52:00",
+            "input": "Abrir C:/Users/Usuario/Desktop/DISCO D/GAMES/el juego mas dificil del mundo.exe",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/el juego mas dificil del mundo.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\el juego mas dificil del mundo.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:52:39",
+            "input": "Abrir C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream #1.exe",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream #1.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\ICE CREAM\\Bad Ice Cream #1.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:53:01",
+            "input": "abre el archivo bad ice cream #1",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream #1.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\ICE CREAM\\Bad Ice Cream #1.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:53:21",
+            "input": "abre superfigthers",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': superfigthers"
+        },
+        {
+            "timestamp": "2026-12-02T14:53:45",
+            "input": "abre bad ice cream #2",
+            "intent": "open_file",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Archivo no autorizado."
+        },
+        {
+            "timestamp": "2026-12-02T14:53:58",
+            "input": "abre el archivo SUPERFIGHTERS",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SUPERFIGHTERS.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\SUPERFIGHTERS.exe"
+        },
+        {
+            "timestamp": "2026-12-02T14:54:13",
+            "input": "abre chrome",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T14:54:31",
+            "input": "busca un archivo que contenga el numero 1062955164",
+            "intent": "find_file",
+            "target": "que contenga numero 1062955164",
+            "success": true,
+            "message": "No se encontraron archivos para 'que contenga numero 1062955164'"
+        },
+        {
+            "timestamp": "2026-12-02T14:54:41",
+            "input": "Abrir C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T14:54:46",
+            "input": "Abrir C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\SENA\\952300174229TI1062955164C.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T15:05:02",
+            "input": "Documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-02T15:05:56",
+            "input": "Bucala Carpeta PhD",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe bucala carpeta PhD."
+        },
+        {
+            "timestamp": "2026-12-02T15:06:06",
+            "input": "abre bad ice cream #2",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 2.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\ICE CREAM\\Bad Ice Cream 1 2 y 3\\Bad Ice Cream 2.exe"
+        },
+        {
+            "timestamp": "2026-12-02T15:06:37",
+            "input": "abre el juego superfigthers",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': superfigthers"
+        },
+        {
+            "timestamp": "2026-12-02T15:06:50",
+            "input": "busca un archivo que contenga el numero 1062955164",
+            "intent": "search_content",
+            "target": "1062955164",
+            "success": true,
+            "message": "No se encontró contenido coincidente para '1062955164'."
+        },
+        {
+            "timestamp": "2026-12-02T15:55:56",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "search_content",
+            "target": "1062955164",
+            "success": true,
+            "message": "Coincidencias de contenido para '1062955164':\n  1. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/data/memory/context.json\n     ...last action search content last target 1062955164 last command busca un archivo que contenga el numero 1062955164...\n  2. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/data/memory/history.json\n     ...uario documents personales certificates 1062955164taller productividad inteligente disea a asistentes ia a medida para tu hogar y oficina pd...\n  3. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/data/paths/paths.csv\n     ...name type extension path 1062955164formulacia n y estructuraca a n de proyectos pdf file pdf c users usuario documents personales certificat...\n  4. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/logs/personal_os.log\n     ...uario documents personales certificates 1062955164taller productividad inteligente disea a asistentes ia a medida para tu hogar y oficina pd..."
+        },
+        {
+            "timestamp": "2026-12-02T15:56:18",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\data\\memory\\context.json",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\data\\memory\\context.json"
+        },
+        {
+            "timestamp": "2026-12-02T15:56:41",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\data\\memory\\context.json",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\data\\memory\\context.json"
+        },
+        {
+            "timestamp": "2026-12-02T15:56:46",
+            "input": "borra el archivo 1062955164",
+            "intent": "security_block",
+            "target": "",
+            "success": false,
+            "message": "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
+        },
+        {
+            "timestamp": "2026-12-02T16:01:58",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "open_discovered_app",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/VideoLAN/VLC media player - reset preferences and cache files.lnk",
+            "success": true,
+            "message": "Programa iniciado: VLC media player - reset preferences and cache files"
+        },
+        {
+            "timestamp": "2026-12-02T16:02:32",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "search_content",
+            "target": "1062955164",
+            "success": true,
+            "message": "No se encontró contenido coincidente para '1062955164'."
+        },
+        {
+            "timestamp": "2026-12-02T16:12:28",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "find_file",
+            "target": "1062955164",
+            "success": true,
+            "message": "Resultados para '1062955164':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf (score: 0.9)\n  2. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf (score: 0.9)\n  3. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf (score: 0.9)\n  4. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf (score: 0.9)\n  5. C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf (score: 0.9)"
+        },
+        {
+            "timestamp": "2026-12-02T16:13:27",
+            "input": "busca un archivo que contenga 1062955164",
+            "intent": "search_content",
+            "target": "1062955164",
+            "success": true,
+            "message": "Coincidencias de contenido para '1062955164':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf\n     ...felipe martinez hoyos identificado con 1062955164 codigo de verificacion 1d06d7a16cb7a1fe94505530360d8a39...\n  2. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf\n     ...felipe martinez hoyos identificado con 1062955164 codigo de verificacion c3ddeba05b2a0296923db464dadc08f7...\n  3. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf\n     ...felipe martinez hoyos identificado con 1062955164 codigo de verificacion d05029e0c0ce9ec226a233d994c6ccc4...\n  4. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf\n     ...felipe martinez hoyos identificado con 1062955164 codigo de verificacion d39b6f093216c4c75145a48a529a5fad...\n  5. C:/Users/Usuario/Desktop/PERSONAL_OS/PERSONAL_OS/ai/prompts/planner_system.txt\n     ...con steps done true ej busca el archivo 1062955164 y abrelo goal buscar 1062955164 done false steps action find query 1062955164 message bus..."
+        },
+        {
+            "timestamp": "2026-12-02T16:19:32",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "find_file",
+            "target": "1062955164",
+            "success": true,
+            "message": "Resultados para '1062955164':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf (score: 0.9)\n  2. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf (score: 0.9)\n  3. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf (score: 0.9)\n  4. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164V CONGRESO INTERNACIONAL DE INGENIERIA DE SISTEMAS - V CIIS2023.pdf (score: 0.9)\n  5. C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf (score: 0.9)"
+        },
+        {
+            "timestamp": "2026-12-02T16:20:10",
+            "input": "busca el archivo 1062955164 y abre el primero que encuentres",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T16:24:18",
+            "input": "busca un documento que hable de productividad inteligente y abrelo",
+            "intent": "search_content",
+            "target": "productividad inteligente",
+            "success": true,
+            "message": "No se encontró contenido coincidente para 'productividad inteligente'."
+        },
+        {
+            "timestamp": "2026-12-02T16:24:18",
+            "input": "busca un documento que hable de productividad inteligente y abrelo",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsAlarms_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Clock"
+        },
+        {
+            "timestamp": "2026-12-02T16:25:00",
+            "input": "busca un documento que hable de productividad inteligente y abrelo",
+            "intent": "search_content",
+            "target": "productividad inteligente",
+            "success": true,
+            "message": "No se encontró contenido coincidente para 'productividad inteligente'."
+        },
+        {
+            "timestamp": "2026-12-02T16:25:00",
+            "input": "busca un documento que hable de productividad inteligente y abrelo",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsAlarms_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Clock"
+        },
+        {
+            "timestamp": "2026-12-02T16:25:16",
+            "input": "abre Chrome",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T16:49:56",
+            "input": "modo prueba",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T16:49:56",
+            "input": "modo prueba",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-02T16:50:12",
+            "input": "abre Calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T16:50:32",
+            "input": "calc rapida",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T16:55:32",
+            "input": "abre la calculadorea",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Ruta fuera de carpetas autorizadas: C:\\Users\\YourUsername\\Calculadora.exe"
+        },
+        {
+            "timestamp": "2026-12-02T16:56:09",
+            "input": "abre obsidian",
+            "intent": "open_app",
+            "target": "obsidian",
+            "success": true,
+            "message": "Aplicación iniciada: obsidian"
+        },
+        {
+            "timestamp": "2026-12-02T16:56:19",
+            "input": "cierra obsidian",
+            "intent": "close_process",
+            "target": "obsidian",
+            "success": true,
+            "message": "Proceso cerrado: Obsidian.exe"
+        },
+        {
+            "timestamp": "2026-12-02T16:56:42",
+            "input": "calculadora",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DOCUMENTOS VIEJO/taller calculo semana 7.docx",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DOCUMENTOS VIEJO\\taller calculo semana 7.docx"
+        },
+        {
+            "timestamp": "2026-12-02T16:57:08",
+            "input": "calculadora",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Desktop\\DOCUMENTOS VIEJO\\taller calculo semana 7.docx",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DOCUMENTOS VIEJO\\taller calculo semana 7.docx"
+        },
+        {
+            "timestamp": "2026-12-02T16:58:15",
+            "input": "python main.py speak \"aprende que modo prueba es abrir chrome y abrir documentos\"",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T16:58:27",
+            "input": "python main.py speak \"aprende que modo prueba es abrir chrome y abrir documentos\"",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Ruta fuera de carpetas autorizadas: C:\\documents"
+        },
+        {
+            "timestamp": "2026-12-02T16:59:11",
+            "input": "python main.py speak \"mis habilidades\"",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T16:59:36",
+            "input": "python main.py speak \"mis habilidades\"",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T17:00:44",
+            "input": "\"aprende que modo prueba es abrir chrome y abrir documentos\"",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T17:01:51",
+            "input": "dame todas las habilidades guardadas que tienes",
+            "intent": "search_content",
+            "target": "habilidades",
+            "success": true,
+            "message": "Coincidencias de contenido para 'habilidades':\n  1. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 3 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes los...\n  2. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 4 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes los...\n  3. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 5 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes el...\n  4. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 6 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes el...\n  5. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 7 ARTICLE ANEMIA FINAL.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes el..."
+        },
+        {
+            "timestamp": "2026-12-02T17:02:12",
+            "input": "dame todas las habilidades guardadas que tienes",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY\\ARTICLE ANEMIA\\BORRADOR 3 ARTICLE ANEMIA.docx",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY\\ARTICLE ANEMIA\\BORRADOR 3 ARTICLE ANEMIA.docx"
+        },
+        {
+            "timestamp": "2026-12-02T17:02:44",
+            "input": "dame todas mis habilidaedes",
+            "intent": "find_file",
+            "target": "habilidades",
+            "success": true,
+            "message": "Resultados para 'habilidades':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf (score: 0.9)"
+        },
+        {
+            "timestamp": "2026-12-02T17:03:08",
+            "input": "dame todas mis habilidaedes",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T17:03:21",
+            "input": "modo prueba",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T17:03:21",
+            "input": "modo prueba",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-02T17:04:03",
+            "input": "\"olvida modo prueba\"",
+            "intent": "confirm_cancel",
+            "target": "",
+            "success": false,
+            "message": "Ejecución cancelada por el usuario (acción sensible)."
         }
     ]
+}
+
+========================================
+ARCHIVO: data\memory\learned_skills.json
+========================================
+{
+    "skills": {}
 }
 
 ========================================
@@ -163159,6 +163910,110 @@ ARCHIVO: data\paths\paths.json
 }
 
 ========================================
+ARCHIVO: memory\learned_skills.py
+========================================
+import json
+import re
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+
+STRIP_PREFIXES = ("activa ", "inicia ", "ejecuta ", "abre ", "pon ")
+
+
+def _norm_skill(text: str) -> str:
+    text = text.lower().strip()
+    text = unicodedata.normalize("NFD", text)
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    text = re.sub(r"[^\w\s]", " ", text).replace("_", " ")
+    return " ".join(text.split())
+
+
+class LearnedSkillsMemory:
+    def __init__(self, file_path: Path):
+        self.file_path = file_path
+        self.file_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.file_path.is_file():
+            self._save({"skills": {}})
+
+    def _load(self) -> dict:
+        try:
+            with open(self.file_path, "r", encoding="utf-8") as file:
+                data = json.load(file)
+                if isinstance(data, dict) and isinstance(data.get("skills"), dict):
+                    return data
+        except (json.JSONDecodeError, OSError):
+            pass
+        return {"skills": {}}
+
+    def _save(self, data: dict) -> None:
+        with open(self.file_path, "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+
+    def save_skill(self, trigger: str, steps: list[dict], source: str = "user_taught") -> dict:
+        key = _norm_skill(trigger)
+        if not key:
+            raise ValueError("El nombre de la habilidad no puede estar vacío.")
+        if not steps:
+            raise ValueError("La habilidad debe tener al menos un paso válido.")
+
+        data = self._load()
+        now = datetime.now().isoformat(timespec="seconds")
+        existing = data["skills"].get(key, {})
+        entry = {
+            "key": key,
+            "trigger": trigger.strip(),
+            "steps": steps,
+            "source": source,
+            "uses": existing.get("uses", 0),
+            "created_at": existing.get("created_at", now),
+            "last_used": existing.get("last_used"),
+        }
+        data["skills"][key] = entry
+        self._save(data)
+        return entry
+
+    def find_skill(self, phrase: str) -> dict | None:
+        norm = _norm_skill(phrase)
+        if not norm:
+            return None
+
+        skills = self._load().get("skills", {})
+        if norm in skills:
+            return {**skills[norm], "key": norm}
+
+        for prefix in STRIP_PREFIXES:
+            if norm.startswith(prefix):
+                candidate = norm[len(prefix):].strip()
+                if candidate in skills:
+                    return {**skills[candidate], "key": candidate}
+        return None
+
+    def mark_used(self, key: str) -> None:
+        data = self._load()
+        if key in data["skills"]:
+            data["skills"][key]["uses"] = int(data["skills"][key].get("uses", 0)) + 1
+            data["skills"][key]["last_used"] = datetime.now().isoformat(timespec="seconds")
+            self._save(data)
+
+    def delete_skill(self, trigger: str) -> bool:
+        key = _norm_skill(trigger)
+        data = self._load()
+        if key in data["skills"]:
+            del data["skills"][key]
+            self._save(data)
+            return True
+        return False
+
+    def list_skills(self) -> list[dict]:
+        skills = self._load().get("skills", {})
+        return sorted(
+            [{**v, "key": k} for k, v in skills.items()],
+            key=lambda x: x.get("uses", 0),
+            reverse=True,
+        )
+
+========================================
 ARCHIVO: memory\long_term.py
 ========================================
 import json
@@ -163901,9 +164756,9 @@ class AppDiscoverer:
 
             if norm_q == norm_name:
                 score = 1.0
-            elif norm_q in norm_name:
+            elif len(norm_q) >= 3 and re.search(rf"\b{re.escape(norm_q)}\b", norm_name):
                 score = 0.90
-            elif all(t in norm_name for t in tokens):
+            elif len(norm_q) >= 3 and all(re.search(rf"\b{re.escape(t)}\b", norm_name) for t in tokens):
                 score = 0.85
             else:
                 score = SequenceMatcher(None, norm_q, norm_name).ratio()
@@ -163934,6 +164789,9 @@ PATHS_FILE = BASE_DIR / "data" / "paths" / "paths.json"
 PERMISSIONS_FILE = BASE_DIR / "security" / "permissions.json"
 
 TEXT_EXTENSIONS = {".txt", ".md", ".py", ".json", ".csv", ".log"}
+DOC_PRIORITY = {".txt": 0, ".md": 0, ".docx": 0, ".pdf": 1, ".csv": 2, ".py": 2, ".json": 2, ".log": 3}
+EXCLUDED_DIR_PARTS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
+INTERNAL_EXCLUDED_DIRS = [(BASE_DIR / "data").resolve(), (BASE_DIR / "logs").resolve()]
 MAX_FILE_BYTES = 2 * 1024 * 1024  # 2 MB
 
 
@@ -163971,7 +164829,14 @@ class ContentSearchTool:
             return ""
         return ""
 
-    def search(self, query: str, limit: int = 10, cancel_check=None, max_seconds: float = 8.0) -> list[dict]:
+    def search(
+        self,
+        query: str,
+        limit: int = 10,
+        cancel_check=None,
+        max_seconds: float = 8.0,
+        extension: str | None = None,
+    ) -> list[dict]:
         norm_q = normalize_search_text(query)
         if not norm_q or not PATHS_FILE.is_file():
             return []
@@ -163979,12 +164844,37 @@ class ContentSearchTool:
         tokens = norm_q.split()
         items = json.loads(PATHS_FILE.read_text(encoding="utf-8")).get("items", [])
 
-        # Priorizar texto/docx rápidos antes que PDFs pesados
-        candidates = [
-            it for it in items
-            if it.get("type") == "file" and it.get("extension", "").lower() in (TEXT_EXTENSIONS | {".docx", ".pdf"})
-        ]
-        candidates.sort(key=lambda it: 1 if it.get("extension", "").lower() == ".pdf" else 0)
+        norm_ext = None
+        if extension:
+            norm_ext = extension.lower() if extension.startswith(".") else f".{extension.lower()}"
+
+        def _is_searchable(it: dict) -> bool:
+            if it.get("type") != "file":
+                return False
+            ext = it.get("extension", "").lower()
+            if norm_ext:
+                if ext != norm_ext:
+                    return False
+            elif ext not in (TEXT_EXTENSIONS | {".docx", ".pdf"}):
+                return False
+            p = Path(it.get("path", ""))
+            if any(part.lower() in EXCLUDED_DIR_PARTS for part in p.parts):
+                return False
+            try:
+                rp = p.resolve()
+                if any(rp == ex or rp.is_relative_to(ex) for ex in INTERNAL_EXCLUDED_DIRS):
+                    return False
+            except OSError:
+                return False
+            return True
+
+        candidates = [it for it in items if _is_searchable(it)]
+        candidates.sort(
+            key=lambda it: (
+                0 if any(tok in normalize_search_text(it.get("path", "")) for tok in tokens) else 1,
+                DOC_PRIORITY.get(it.get("extension", "").lower(), 9),
+            )
+        )
 
         t0 = time.monotonic()
         results: list[dict] = []
@@ -164090,6 +164980,7 @@ ARCHIVO: tools\file_finder.py
 ========================================
 import json
 import re
+import threading
 import unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -164105,6 +164996,9 @@ def normalize_search_text(text: str) -> str:
 
 
 class FileFinder:
+    _cache_lock = threading.Lock()
+    _cache: dict[tuple[str, str], dict] = {}
+
     def __init__(self):
         self.base_dir = Path(__file__).resolve().parent.parent
         self.paths_file = self.base_dir / "data" / "paths" / "paths.json"
@@ -164138,6 +165032,43 @@ class FileFinder:
                 })
         return roots
 
+    def _get_indexed_entries(self) -> list[tuple[dict, str, str, str, str, str]]:
+        paths_mtime = self.paths_file.stat().st_mtime if self.paths_file.is_file() else None
+        settings_mtime = self.settings_file.stat().st_mtime if self.settings_file.is_file() else None
+        cache_key = (str(self.paths_file), str(self.settings_file))
+        version = (paths_mtime, settings_mtime)
+
+        with self._cache_lock:
+            cached = self._cache.get(cache_key)
+            if cached and cached["version"] == version:
+                return cached["entries"]
+
+        candidates = self._load_catalog_items()
+        seen = {item.get("path", "") for item in candidates}
+        for root_item in self._load_resource_roots():
+            if root_item["path"] not in seen:
+                candidates.append(root_item)
+                seen.add(root_item["path"])
+
+        entries: list[tuple[dict, str, str, str, str, str]] = []
+        for item in candidates:
+            name = item.get("name", "")
+            item_type_val = item.get("type", "")
+            ext_lower = (item.get("extension") or "").lower()
+            path_str = item.get("path", "")
+
+            base_name = Path(name).stem if item_type_val == "file" else name
+            name_norm = normalize_search_text(base_name)
+            full_norm = normalize_search_text(name)
+            path_norm = normalize_search_text(path_str)
+
+            entries.append((item, item_type_val, ext_lower, name_norm, full_norm, path_norm))
+
+        with self._cache_lock:
+            self._cache[cache_key] = {"version": version, "entries": entries}
+
+        return entries
+
     def find(
         self,
         query: str,
@@ -164150,26 +165081,19 @@ class FileFinder:
             return []
 
         query_tokens = normalized_query.split()
+        q_len = len(normalized_query)
         normalized_ext = None
         if extension:
             normalized_ext = extension.lower() if extension.startswith(".") else f".{extension.lower()}"
 
-        candidates = self._load_catalog_items()
-        seen = {item["path"] for item in candidates}
-        for root_item in self._load_resource_roots():
-            if root_item["path"] not in seen:
-                candidates.append(root_item)
-
+        entries = self._get_indexed_entries()
         scored = []
-        for item in candidates:
-            if item_type and item.get("type") != item_type:
-                continue
-            if normalized_ext and item.get("extension", "").lower() != normalized_ext:
-                continue
 
-            name_norm = normalize_search_text(Path(item["name"]).stem if item.get("type") == "file" else item["name"])
-            full_norm = normalize_search_text(item["name"])
-            path_norm = normalize_search_text(item["path"])
+        for item, itype, ext_lower, name_norm, full_norm, path_norm in entries:
+            if item_type and itype != item_type:
+                continue
+            if normalized_ext and ext_lower != normalized_ext:
+                continue
 
             score = 0.0
             if normalized_query == name_norm or normalized_query == full_norm:
@@ -164180,10 +165104,12 @@ class FileFinder:
                 score = 0.85
             elif all(tok in path_norm for tok in query_tokens):
                 score = 0.7
-            else:
-                ratio = SequenceMatcher(None, normalized_query, name_norm).ratio()
-                overlap = sum(1 for tok in query_tokens if tok in name_norm) / len(query_tokens)
-                score = max(ratio * 0.75, overlap * 0.65)
+            elif name_norm:
+                n_len = len(name_norm)
+                if (2 * min(q_len, n_len) / (q_len + n_len)) >= 0.85:
+                    ratio = SequenceMatcher(None, normalized_query, name_norm).ratio()
+                    if ratio >= 0.82:
+                        score = ratio * 0.92
 
             if score >= 0.7:
                 scored.append({**item, "score": round(score, 3)})
@@ -164583,6 +165509,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
+    QComboBox,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -164596,7 +165523,6 @@ from PySide6.QtWidgets import (
     QTextEdit,
     QVBoxLayout,
     QWidget,
-    QComboBox,
 )
 
 from core.command_router import CONFIG_DIR, CommandRouter, load_json
@@ -164612,13 +165538,12 @@ class CommandWorker(QThread):
     confirm_signal = Signal(list, object, object)
     done_signal = Signal(bool)
 
-    
-    def __init__(self, phrase: str):
+    def __init__(self, phrase: str | None = None, step: dict | None = None, label: str = ""):
         super().__init__()
         self.phrase = phrase
+        self.step = step
+        self.label = label
 
-
-    
     def _ask_confirm(self, steps: list[dict]) -> bool:
         event = threading.Event()
         holder = {"ok": False}
@@ -164632,11 +165557,15 @@ class CommandWorker(QThread):
                 confirm_handler=self._ask_confirm,
                 output_handler=self.output_signal.emit,
             )
-            ok = router.run_phrase(self.phrase)
+            if self.step is not None:
+                ok = router.run_step(self.step, raw_input=self.label)
+            else:
+                ok = router.run_phrase(self.phrase or "")
             self.done_signal.emit(bool(ok))
         except Exception as error:
             self.output_signal.emit(f"Error inesperado: {error}")
             self.done_signal.emit(False)
+
 
 class VoiceWorker(QThread):
     recognized_signal = Signal(str)
@@ -164645,7 +165574,6 @@ class VoiceWorker(QThread):
     def __init__(self, recognizer_holder: dict):
         super().__init__()
         self.recognizer_holder = recognizer_holder
-
 
     def run(self):
         try:
@@ -164657,8 +165585,10 @@ class VoiceWorker(QThread):
         except Exception as error:
             self.error_signal.emit(str(error))
 
+
 class ExplorerSearchWorker(QThread):
     results_signal = Signal(list)
+    error_signal = Signal(str)
 
     def __init__(self, mode: str, query: str):
         super().__init__()
@@ -164666,31 +165596,52 @@ class ExplorerSearchWorker(QThread):
         self.query = query
 
     def run(self):
-        from tools.app_discoverer import AppDiscoverer
-        from tools.content_search import ContentSearchTool
-        from tools.file_finder import FileFinder
+        try:
+            from tools.app_discoverer import AppDiscoverer
+            from tools.content_search import ContentSearchTool
+            from tools.file_finder import FileFinder
 
-        results = []
-        if self.mode == "apps":
-            for m in AppDiscoverer().find(self.query, limit=25, min_score=0.45):
-                results.append({"label": f"[APP/{m['kind']}] {m['name']}", "action": "app", "data": m})
-        elif self.mode == "files":
-            for m in FileFinder().find(self.query, limit=25):
-                results.append({"label": f"[{m['type'].upper()}] {m['name']} — {m['path']}", "action": m["type"], "data": m})
-        elif self.mode == "content":
-            for m in ContentSearchTool().search(self.query, limit=15, cancel_check=self.isInterruptionRequested):
-                results.append({"label": f"[CONTENIDO] {m['name']} — ...{m['snippet']}...", "action": "file", "data": m})
+            results = []
+            if self.mode == "apps":
+                for m in AppDiscoverer().find(self.query, limit=25, min_score=0.45):
+                    if self.isInterruptionRequested():
+                        return
+                    results.append({"label": f"[APP/{m['kind']}] {m['name']}", "action": "app", "data": m})
+            elif self.mode == "files":
+                for m in FileFinder().find(self.query, limit=25):
+                    if self.isInterruptionRequested():
+                        return
+                    results.append({"label": f"[{m['type'].upper()}] {m['name']} — {m['path']}", "action": m["type"], "data": m})
+            elif self.mode == "content":
+                for m in ContentSearchTool().search(
+                    self.query, limit=15, cancel_check=self.isInterruptionRequested
+                ):
+                    results.append({"label": f"[CONTENIDO] {m['name']} — ...{m['snippet']}...", "action": "file", "data": m})
+
+            if not self.isInterruptionRequested():
+                self.results_signal.emit(results)
+        except Exception as error:
+            self.error_signal.emit(str(error))
+
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PERSONAL_OS — Centro de Control (Nivel 6.1)")
+        self.setWindowTitle("PERSONAL_OS — Centro de Control (Nivel 6.4)")
         self.resize(1050, 680)
 
         self.router_ro = CommandRouter()
         self.worker: CommandWorker | None = None
         self.explorer_results: list[dict] = []
         self.search_worker: ExplorerSearchWorker | None = None
+        self.voice_holder = {"instance": None}
+        self.voice_worker: VoiceWorker | None = None
+
+        self._apps_mtime = None
+        self._apps_total = 0
+        self._paths_mtime = None
+        self._paths_total = 0
+
         self._build_ui()
         self.refresh_state()
 
@@ -164698,8 +165649,6 @@ class MainWindow(QMainWindow):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_processes_and_context)
         self.timer.start(4000)
-        self.voice_holder = {"instance": None}
-        self.voice_worker: VoiceWorker | None = None
 
     def _build_ui(self):
         central = QWidget()
@@ -164724,7 +165673,7 @@ class MainWindow(QMainWindow):
         top_bar.addWidget(self.status_label)
         root.addLayout(top_bar)
 
-        # Splitter principal (Izquierda: Consola + Workspaces | Derecha: Procesos, Contexto e Historial)
+        # Splitter principal
         splitter = QSplitter(Qt.Horizontal)
         root.addWidget(splitter, stretch=1)
 
@@ -164782,6 +165731,7 @@ class MainWindow(QMainWindow):
         tab_hist_layout.addWidget(QLabel("Errores recientes:"))
         tab_hist_layout.addWidget(self.list_errors, stretch=1)
         right_tabs.addTab(tab_history, "Historial y Errores")
+
         # Tab 3: Explorador interactivo (Nivel 6.4)
         tab_explorer = QWidget()
         exp_layout = QVBoxLayout(tab_explorer)
@@ -164834,21 +165784,25 @@ class MainWindow(QMainWindow):
             f"Última orden: {ctx.get('last_command') or 'ninguna'}"
         )
 
-        apps_total = 0
         if APPS_INDEX_FILE.is_file():
             try:
-                apps_total = json.loads(APPS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+                mtime = APPS_INDEX_FILE.stat().st_mtime
+                if mtime != self._apps_mtime:
+                    self._apps_total = json.loads(APPS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+                    self._apps_mtime = mtime
             except Exception:
                 pass
 
-        paths_total = 0
         if PATHS_INDEX_FILE.is_file():
             try:
-                paths_total = json.loads(PATHS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+                mtime = PATHS_INDEX_FILE.stat().st_mtime
+                if mtime != self._paths_mtime:
+                    self._paths_total = json.loads(PATHS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
+                    self._paths_mtime = mtime
             except Exception:
                 pass
 
-        self.lbl_index.setText(f"Índice local: {apps_total} apps/juegos | {paths_total} archivos/carpetas")
+        self.lbl_index.setText(f"Índice local: {self._apps_total} apps/juegos | {self._paths_total} archivos/carpetas")
 
         proc_tool = ProcessTool(settings)
         self.list_processes.clear()
@@ -164887,22 +165841,28 @@ class MainWindow(QMainWindow):
         proc_key = item.text().split(" ")[0].strip()
         self.run_phrase(f"cierra {proc_key}")
 
-    def run_phrase(self, phrase: str):
+    def _start_worker(self, header_text: str, worker: CommandWorker):
         if self.worker and self.worker.isRunning():
             QMessageBox.information(self, "Ocupado", "Espera a que termine la orden actual.")
             return
 
-        self.console_out.append(f"\n> {phrase}")
+        self.console_out.append(f"\n> {header_text}")
         self.btn_send.setEnabled(False)
         self.status_label.setText("Estado: Procesando...")
 
-        self.worker = CommandWorker(phrase)
+        self.worker = worker
         self.worker.output_signal.connect(
             lambda txt: self.console_out.append(str(txt)) if txt is not None else None
         )
         self.worker.confirm_signal.connect(self.on_confirm_requested)
         self.worker.done_signal.connect(self.on_worker_done)
         self.worker.start()
+
+    def run_phrase(self, phrase: str):
+        self._start_worker(phrase, CommandWorker(phrase=phrase))
+
+    def run_step(self, step: dict, label: str = ""):
+        self._start_worker(label or str(step.get("action", "")), CommandWorker(step=step, label=label))
 
     def on_confirm_requested(self, steps: list, holder: dict, event: threading.Event):
         desc = "\n".join(
@@ -164923,7 +165883,7 @@ class MainWindow(QMainWindow):
         self.btn_send.setEnabled(True)
         self.status_label.setText("Estado: Listo" if ok else "Estado: Finalizado con aviso")
         self.refresh_state()
-        
+
     def on_voice_clicked(self):
         if (self.worker and self.worker.isRunning()) or (self.voice_worker and self.voice_worker.isRunning()):
             return
@@ -164949,18 +165909,30 @@ class MainWindow(QMainWindow):
         self.btn_voice.setEnabled(True)
         self.status_label.setText("Estado: Error de micrófono")
         self.console_out.append(f"Error de voz: {err}")
-        
+
     def on_explorer_search(self):
         query = self.exp_query.text().strip()
         if not query:
             return
+
+        if self.search_worker and self.search_worker.isRunning():
+            self.search_worker.requestInterruption()
+            self.search_worker.wait(1500)
+
         mode_map = {0: "apps", 1: "files", 2: "content"}
         mode = mode_map.get(self.exp_mode.currentIndex(), "apps")
+        self.explorer_results = []
         self.list_explorer.clear()
         self.list_explorer.addItem("Buscando...")
+
         self.search_worker = ExplorerSearchWorker(mode, query)
         self.search_worker.results_signal.connect(self.on_explorer_results)
+        self.search_worker.error_signal.connect(self.on_explorer_error)
         self.search_worker.start()
+
+    def on_explorer_error(self, err: str):
+        self.list_explorer.clear()
+        self.list_explorer.addItem(f"Error al buscar: {err}")
 
     def on_explorer_results(self, results: list):
         self.explorer_results = results
@@ -164977,13 +165949,23 @@ class MainWindow(QMainWindow):
             return
         item = self.explorer_results[row]
         data = item["data"]
+
         if item["action"] == "app":
-            self.run_phrase(f"abre {data['name']}")
+            if data["kind"] == "configured":
+                step = {"action": "open_app", "target": data["target"]}
+            else:
+                step = {
+                    "action": "open_discovered_app",
+                    "name": data["name"],
+                    "kind": data["kind"],
+                    "target": data["target"],
+                }
+            self.run_step(step, f"Abrir {data['name']}")
         elif item["action"] == "folder":
-            self.run_phrase(f"abre la carpeta {data['name']}")
+            self.run_step({"action": "open_folder", "path": data["path"]}, f"Abrir {data['path']}")
         else:
-            self.run_phrase(f"abre el archivo {data['name']}")
-        
+            self.run_step({"action": "open_file", "path": data["path"]}, f"Abrir {data['path']}")
+
     def closeEvent(self, event):
         if self.search_worker and self.search_worker.isRunning():
             self.search_worker.requestInterruption()
@@ -165027,7 +166009,8 @@ MIN_AUDIO_RMS = 0.008
 INITIAL_PROMPT = (
     "Comandos de voz en español: abre Chrome, cierra Chrome, abre documentos, "
     "abre Calculadora, abre Obsidian, abre Visual Studio Code, abre Personal OS, "
-    "prepara mi entorno de programación, busca el pdf, actualiza el índice."
+    "busca la carpeta PhD, busca un archivo que contenga, abre el juego, "
+    "prepara mi entorno de programación, actualiza el índice."
 )
 HALLUCINATION_PATTERNS = [
     r"\[.*?\]",
@@ -165246,9 +166229,10 @@ SEARCH_VERBS = {
 }
 
 FILLER_WORDS = {
-    "el", "la", "los", "las", "un", "una", "mi", "mis", "su", "sus", "en", "a", "al",
-    "de", "del", "por", "favor", "programa", "aplicacion", "app", "carpeta",
-    "carpetas", "folder", "directorio", "archivo", "fichero", "documento", "proceso", "script",
+    "el", "la", "los", "las", "un", "una", "lo", "mi", "mis", "su", "sus", "en", "a", "al",
+    "de", "del", "por", "favor", "programa", "aplicacion", "app", "juego", "juegos",
+    "carpeta", "carpetas", "folder", "directorio", "archivo", "fichero", "documento",
+    "proceso", "script",
 }
 
 CONCEPT_SYNONYMS = {
@@ -165390,11 +166374,19 @@ def recognize_command(text: str, catalog: dict | None = None) -> str | None:
 
 def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
     cleaned = _strip_lead_ins(norm_text)
+    cleaned = re.sub(r"^(abre|busca|cierra)(?:la|lo|las|los)\b", r"\1", cleaned)
     words = cleaned.split()
     if not words:
         return "unknown", []
 
     first = words[0]
+    if first not in (CLOSE_VERBS | SEARCH_VERBS | OPEN_VERBS):
+        # Tolerar pequeñas transcripciones erróneas de Whisper (ej: "bucala" ~ "buscala")
+        for verb_set, fallback in ((SEARCH_VERBS, "busca"), (OPEN_VERBS, "abre"), (CLOSE_VERBS, "cierra")):
+            if any(SequenceMatcher(None, first, v).ratio() >= 0.82 for v in verb_set):
+                first = fallback
+                break
+
     if first in CLOSE_VERBS:
         rest = words[1:]
         while rest and rest[0] in CLOSE_VERBS:
@@ -165466,8 +166458,29 @@ def interpret_instruction(
             return {"intent": "command", "command_id": mapped}
 
     mode, remaining = _detect_intent_and_rest(normalized)
-    if mode == "unknown" or not remaining:
+    if not remaining:
         return None
+    if mode == "unknown":
+        # Solo asumir "open" sin verbo si coincide claramente con una app, carpeta o recurso conocido
+        bare = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
+        if not bare:
+            return None
+        mapped_bare = _apply_synonym(bare)
+        if mapped_bare in catalog.get("commands", {}):
+            return {"intent": "command", "command_id": mapped_bare}
+        if (
+            _match_key(bare, settings.get("applications", {}))
+            or _match_key(bare, settings.get("resources", {}))
+            or _match_key(bare, settings.get("projects", {}))
+            or _match_key(bare, settings.get("files", {}), strip_suffixes=("pdf", "txt", "docx", "doc", "xlsx"))
+        ):
+            mode = "open"
+        else:
+            from tools.app_discoverer import AppDiscoverer
+            if AppDiscoverer().find(bare, limit=1, min_score=0.88):
+                mode = "open"
+            else:
+                return None
 
     raw_entity = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
 
@@ -165559,9 +166572,17 @@ def interpret_instruction(
                     "target": m["target"],
                 },
             }
-    if mode == "search" and any(k in stripped for k in ("en mis archivos", "por contenido", "que hable de", "que diga")):
+    content_triggers = (
+        "en mis archivos", "por contenido", "que hable de", "que diga",
+        "que contenga", "que tenga", "con el texto", "con el numero", "donde dice",
+    )
+    if mode == "search" and any(k in stripped for k in content_triggers):
+        stop_content = {
+            "que", "contenido", "contenga", "tenga", "hable", "diga", "donde", "dice",
+            "sobre", "archivos", "con", "numero", "texto", "palabra",
+        }
         content_q = " ".join(
-            w for w in remaining if w not in FILLER_WORDS and w not in {"contenido", "hable", "diga", "sobre", "archivos"}
+            w for w in remaining if w not in FILLER_WORDS and w not in stop_content
         ).strip()
         if content_q:
             return {"intent": "step", "step": {"action": "search_content", "query": content_q}}

@@ -97,6 +97,14 @@ class ResourceResolver:
     def resolve_step(self, step: dict, settings: dict) -> list[dict]:
         action = step.get("action")
 
+        if action == "open_browser":
+         resolved = {"action": "open_browser"}
+         if step.get("profile"):
+             resolved["profile"] = str(step["profile"]).strip()
+         if step.get("url"):
+             resolved["url"] = str(step["url"]).strip()
+         return [resolved]
+     
         if action == "open":
             raw_target = str(step.get("target") or "").strip()
             raw_query = str(step.get("query") or "").strip()
@@ -140,4 +148,8 @@ class ResourceResolver:
                 raise ValueError(f"Script no registrado: {target}")
             return [{"action": "run_script", "target": script_key}]
 
+        if action in {"list_skills", "check_status"}:
+          return [{"action": action}]
+      
+      
         return [step]

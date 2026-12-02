@@ -168,7 +168,7 @@ class CommandRouter:
     def _build_runtime(self):
         settings = load_json(CONFIG_DIR / "settings.json")
         catalog = load_json(CONFIG_DIR / "commands.json")
-        registry = build_default_registry(settings)
+        registry = build_default_registry(settings, memory=self.memory)
         engine = ExecutionEngine(registry, catalog)
         return settings, catalog, engine
 
@@ -345,15 +345,21 @@ class CommandRouter:
                 if item["ok"]:
                     executed_ok_keys.add(item["step"])
 
-            if plan_result.get("done", True) and last_ok:
-                return True
-
+            exploratory = any(s.get("action") in {"find_file", "search_content"} for s in steps)
+            if last_ok and (plan_result.get("done", True) or not exploratory):
+             return True
             if not round_trace:
                 return False
 
         return last_ok
 
     def run_phrase(self, phrase: str) -> bool:
+        
+        phrase = phrase.strip()
+        if len(phrase) >= 2 and phrase[0] == phrase[-1] and phrase[0] in {'"', "'"}:
+            phrase = phrase[1:-1].strip()
+        
+        
         lower_norm = f" {normalize_text(phrase)} "
         if any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
             msg = "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."

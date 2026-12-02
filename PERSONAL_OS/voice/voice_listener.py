@@ -86,6 +86,9 @@ CONCEPT_SYNONYMS = {
     "entorno de trabajo": "work_mode",
     "jornada": "work_mode",
     "trabajar": "work_mode",
+    "calculadora": "calculator",
+    "reloj": "clock",
+    "bloc de notas": "notepad",
 }
 
 CONTEXT_QUERIES = {
@@ -149,8 +152,17 @@ def _strip_lead_ins(norm_text: str) -> str:
 
 def _apply_synonym(phrase: str) -> str:
     norm = normalize_text(phrase)
-    return CONCEPT_SYNONYMS.get(norm, norm)
-
+    if norm in CONCEPT_SYNONYMS:
+        return CONCEPT_SYNONYMS[norm]
+    best_k = None
+    best_r = 0.0
+    for k in CONCEPT_SYNONYMS:
+        if abs(len(norm) - len(k)) <= 2 and len(norm) >= 5:
+            r = SequenceMatcher(None, norm, k).ratio()
+            if r > best_r:
+                best_r = r
+                best_k = k
+    return CONCEPT_SYNONYMS[best_k] if best_k and best_r >= 0.88 else norm
 
 def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
     if not target_phrase or not section:
@@ -269,9 +281,29 @@ def interpret_instruction(
     if stripped in CONTEXT_QUERIES:
         return {"intent": "memory_query", "query_type": CONTEXT_QUERIES[stripped]}
 
-
+    if stripped in {
+    "que aplicaciones tengo abiertas", "que apps tengo abiertas",
+    "que esta abierto", "apps activas", "procesos activos", "estado del sistema",
+                    }:
+        return {"intent": "step", "step": {"action": "check_status"}}
+    
     if stripped in {"actualiza el indice", "actualizar indice", "reindexar", "reindexar pc", "escanea aplicaciones"}:
         return {"intent": "step", "step": {"action": "refresh_index"}}
+    
+    m_prof = re.match(
+        r"^(?:abre|inicia|pon)\s+(?:mi\s+|el\s+)?(?:(?:(?:google\s+)?chrome|google|navegador|browser)\s+(?:con\s+el\s+perfil\s+(?:de\s+)?|de\s+|para\s+)|perfil\s+(?:de\s+)?(?:google\s+|chrome\s+|navegador\s+)?(?:de\s+|para\s+)?)(.+)$",
+        stripped,
+    )
+    if m_prof:
+        prof_q = re.sub(r"\s+en\s+(?:(?:google\s+)?chrome|google|navegador|browser)$", "", m_prof.group(1)).strip()
+        from tools.browser import BrowserTool
+        matched_prof = BrowserTool(settings).find_profile(prof_q)
+        if matched_prof:
+            return {
+                "intent": "step",
+                "step": {"action": "open_browser", "profile": matched_prof["directory"]},
+            }
+    
 
     # 2. Comandos exactos en commands.json
     command_id = recognize_command(text, catalog=catalog)
@@ -303,7 +335,7 @@ def interpret_instruction(
             mode = "open"
         else:
             from tools.app_discoverer import AppDiscoverer
-            if AppDiscoverer().find(bare, limit=1, min_score=0.88):
+            if AppDiscoverer().find(mapped_bare, limit=1, min_score=0.85):
                 mode = "open"
             else:
                 return None
@@ -384,7 +416,7 @@ def interpret_instruction(
         if script_key:
             return {"intent": "step", "step": {"action": "run_script", "target": script_key}}
         from tools.app_discoverer import AppDiscoverer
-        discovered = AppDiscoverer().find(raw_entity, limit=1, min_score=0.85)
+        discovered = AppDiscoverer().find(mapped_entity, limit=1, min_score=0.85)
         if discovered:
             m = discovered[0]
             if m["kind"] == "configured":

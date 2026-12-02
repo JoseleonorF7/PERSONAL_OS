@@ -1,0 +1,99 @@
+import json
+import os
+import shutil
+import subprocess
+from difflib import SequenceMatcher
+from pathlib import Path
+from urllib.parse import urlparse
+
+from tools.file_finder import normalize_search_text
+
+
+class BrowserTool:
+    def __init__(self, settings: dict):
+        self.applications = settings.get("applications", {})
+
+    def _chrome_exe(self) -> str:
+        raw = self.applications.get("chrome", "")
+        if raw and Path(raw).expanduser().is_file():
+            return str(Path(raw).expanduser())
+        found = shutil.which("chrome") or shutil.which("chrome.exe")
+        if found:
+            return found
+        fallback = Path("C:/Program Files/Google/Chrome/Application/chrome.exe")
+        if fallback.is_file():
+            return str(fallback)
+        raise FileNotFoundError("No se encontró el ejecutable de Google Chrome.")
+
+    def discover_chrome_profiles(self) -> list[dict]:
+        local_app_data = os.environ.get("LOCALAPPDATA", "")
+        if not local_app_data:
+            return []
+        local_state = Path(local_app_data) / "Google" / "Chrome" / "User Data" / "Local State"
+        if not local_state.is_file():
+            return []
+
+        try:
+            data = json.loads(local_state.read_text(encoding="utf-8"))
+        except Exception:
+            return []
+
+        info_cache = data.get("profile", {}).get("info_cache", {})
+        profiles = []
+        for directory, info in info_cache.items():
+            if not isinstance(info, dict):
+                continue
+            display_name = str(
+                info.get("name") or info.get("shortcut_name") or info.get("gaia_name") or directory
+            ).strip()
+            profiles.append({
+                "directory": directory,
+                "name": display_name,
+                "norm_name": normalize_search_text(display_name),
+            })
+        return sorted(profiles, key=lambda p: p["directory"])
+
+    def find_profile(self, query: str) -> dict | None:
+        norm_q = normalize_search_text(query)
+        if not norm_q:
+            return None
+        profiles = self.discover_chrome_profiles()
+        best = None
+        best_score = 0.0
+
+        for prof in profiles:
+            p_norm = prof["norm_name"]
+            dir_norm = normalize_search_text(prof["directory"])
+            if norm_q == p_norm or norm_q == dir_norm:
+                return prof
+            if norm_q in p_norm:
+                score = 0.90
+            else:
+                score = SequenceMatcher(None, norm_q, p_norm).ratio()
+            if score > best_score:
+                best_score = score
+                best = prof
+
+        return best if best and best_score >= 0.72 else None
+
+    def open_chrome(self, profile: str = "", url: str = "") -> str:
+        exe = self._chrome_exe()
+        cmd = [exe]
+        chosen_label = "predeterminado"
+
+        if profile:
+            matched = self.find_profile(profile)
+            if not matched:
+                available = ", ".join(p["name"] for p in self.discover_chrome_profiles()) or "ninguno"
+                raise ValueError(f"Perfil de Chrome '{profile}' no encontrado. Disponibles: {available}")
+            cmd.append(f"--profile-directory={matched['directory']}")
+            chosen_label = f"{matched['name']} ({matched['directory']})"
+
+        if url:
+            parsed = urlparse(url)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise PermissionError(f"URL no permitida: {url}")
+            cmd.append(url)
+
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return f"Chrome abierto (perfil: {chosen_label})" + (f" -> {url}" if url else "")

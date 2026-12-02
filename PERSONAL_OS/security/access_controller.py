@@ -106,4 +106,12 @@ class AccessController:
                 return ok, "OK" if ok else f"AppID UWP inválido: {target}"
             return False, f"Tipo de app no autorizado: {kind}"
 
+        elif action == "open_browser":
+         url = str(step.get("url", "")).strip()
+         if url:
+             from urllib.parse import urlparse
+             parsed = urlparse(url)
+             if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                 return False, f"URL no permitida: {url}"
+             
         return True, "OK"

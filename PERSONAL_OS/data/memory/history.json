@@ -1,94 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-11-29T19:03:29",
-            "input": "abre Personal OS",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-11-29T19:06:54",
-            "input": "abre Chrome",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-11-29T19:07:30",
-            "input": "cierra la última aplicación",
-            "intent": "close_process",
-            "target": "chrome",
-            "success": true,
-            "message": "Proceso cerrado: chrome.exe"
-        },
-        {
-            "timestamp": "2026-11-29T19:09:27",
-            "input": "abre mi navegador",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-11-29T19:09:47",
-            "input": "abre documentos",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-11-29T19:10:00",
-            "input": "abre su carpeta",
-            "intent": "open_folder",
-            "target": "C:/Users/Usuario/Desktop/PERSONAL_OS",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-11-29T19:10:16",
-            "input": "abre certificado grado",
-            "intent": "open_file",
-            "target": "certificado_grado",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
-        },
-        {
-            "timestamp": "2026-11-29T19:10:32",
-            "input": "abre el último archivo",
-            "intent": "open_file",
-            "target": "certificado_grado",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
-        },
-        {
-            "timestamp": "2026-11-29T19:10:48",
-            "input": "abre Chrome",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-11-29T19:11:05",
-            "input": "repítelo",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-11-29T19:11:10",
-            "input": "repítelo",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
             "timestamp": "2026-11-29T19:11:50",
             "input": "abre una carpeta que no existe",
             "intent": "open_folder",
@@ -1455,6 +1367,238 @@
             "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
             "success": true,
             "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T16:55:32",
+            "input": "abre la calculadorea",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Ruta fuera de carpetas autorizadas: C:\\Users\\YourUsername\\Calculadora.exe"
+        },
+        {
+            "timestamp": "2026-12-02T16:56:09",
+            "input": "abre obsidian",
+            "intent": "open_app",
+            "target": "obsidian",
+            "success": true,
+            "message": "Aplicación iniciada: obsidian"
+        },
+        {
+            "timestamp": "2026-12-02T16:56:19",
+            "input": "cierra obsidian",
+            "intent": "close_process",
+            "target": "obsidian",
+            "success": true,
+            "message": "Proceso cerrado: Obsidian.exe"
+        },
+        {
+            "timestamp": "2026-12-02T16:56:42",
+            "input": "calculadora",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DOCUMENTOS VIEJO/taller calculo semana 7.docx",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DOCUMENTOS VIEJO\\taller calculo semana 7.docx"
+        },
+        {
+            "timestamp": "2026-12-02T16:57:08",
+            "input": "calculadora",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Desktop\\DOCUMENTOS VIEJO\\taller calculo semana 7.docx",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DOCUMENTOS VIEJO\\taller calculo semana 7.docx"
+        },
+        {
+            "timestamp": "2026-12-02T16:58:15",
+            "input": "python main.py speak \"aprende que modo prueba es abrir chrome y abrir documentos\"",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T16:58:27",
+            "input": "python main.py speak \"aprende que modo prueba es abrir chrome y abrir documentos\"",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Ruta fuera de carpetas autorizadas: C:\\documents"
+        },
+        {
+            "timestamp": "2026-12-02T16:59:11",
+            "input": "python main.py speak \"mis habilidades\"",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T16:59:36",
+            "input": "python main.py speak \"mis habilidades\"",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T17:00:44",
+            "input": "\"aprende que modo prueba es abrir chrome y abrir documentos\"",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T17:01:51",
+            "input": "dame todas las habilidades guardadas que tienes",
+            "intent": "search_content",
+            "target": "habilidades",
+            "success": true,
+            "message": "Coincidencias de contenido para 'habilidades':\n  1. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 3 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes los...\n  2. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 4 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes los...\n  3. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 5 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes el...\n  4. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 6 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes el...\n  5. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 7 ARTICLE ANEMIA FINAL.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes el..."
+        },
+        {
+            "timestamp": "2026-12-02T17:02:12",
+            "input": "dame todas las habilidades guardadas que tienes",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY\\ARTICLE ANEMIA\\BORRADOR 3 ARTICLE ANEMIA.docx",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY\\ARTICLE ANEMIA\\BORRADOR 3 ARTICLE ANEMIA.docx"
+        },
+        {
+            "timestamp": "2026-12-02T17:02:44",
+            "input": "dame todas mis habilidaedes",
+            "intent": "find_file",
+            "target": "habilidades",
+            "success": true,
+            "message": "Resultados para 'habilidades':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf (score: 0.9)"
+        },
+        {
+            "timestamp": "2026-12-02T17:03:08",
+            "input": "dame todas mis habilidaedes",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T17:03:21",
+            "input": "modo prueba",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T17:03:21",
+            "input": "modo prueba",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-02T17:04:03",
+            "input": "\"olvida modo prueba\"",
+            "intent": "confirm_cancel",
+            "target": "",
+            "success": false,
+            "message": "Ejecución cancelada por el usuario (acción sensible)."
+        },
+        {
+            "timestamp": "2026-12-02T17:48:26",
+            "input": "abre la calculadorea",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T17:49:33",
+            "input": "calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T17:49:54",
+            "input": "calculadora",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"
+        },
+        {
+            "timestamp": "2026-12-02T17:50:40",
+            "input": "dame todas mis habilidades",
+            "intent": "list_skills",
+            "target": "",
+            "success": true,
+            "message": "Todavía no me has enseñado habilidades nuevas."
+        },
+        {
+            "timestamp": "2026-12-02T17:51:23",
+            "input": "que aplicaciones tengo abiertas",
+            "intent": "list_skills",
+            "target": "",
+            "success": true,
+            "message": "Todavía no me has enseñado habilidades nuevas."
+        },
+        {
+            "timestamp": "2026-12-02T18:07:33",
+            "input": "calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T18:07:44",
+            "input": "calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T18:07:48",
+            "input": "que aplicaciones tengo abiertas",
+            "intent": "check_status",
+            "target": "",
+            "success": true,
+            "message": "Apps activas: chrome (chrome.exe), vscode (Code.exe)\nProyecto activo: personal os | Última app: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T18:08:44",
+            "input": "abre chrome con el perfil jugadores",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "Acción no soportada: open_browser"
+        },
+        {
+            "timestamp": "2026-12-02T18:14:02",
+            "input": "abre chrome con el perfil jugadores",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11))"
+        },
+        {
+            "timestamp": "2026-12-02T18:14:26",
+            "input": "abre chrome con el perfil profesional",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Professional (Profile 26))"
+        },
+        {
+            "timestamp": "2026-12-02T18:14:44",
+            "input": "abre chrome con el perfil personal",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default))"
         }
     ]
 }

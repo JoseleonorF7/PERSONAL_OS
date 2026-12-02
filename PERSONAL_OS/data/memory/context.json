@@ -3,16 +3,14 @@
     "last_project": "personal os",
     "last_application": "chrome",
     "last_resource": "documents",
-    "last_file": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164FORMULACIÃ_N Y ESTRUCTURACÃ_Ã_N DE PROYECTOS.pdf",
-    "last_action": "open_discovered_app",
-    "last_target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
-    "last_command": "calc rapida",
+    "last_file": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
+    "last_action": "open_browser",
+    "last_target": "",
+    "last_command": "abre chrome con el perfil personal",
     "last_steps": [
         {
-            "action": "open_discovered_app",
-            "name": "Calculator",
-            "kind": "uwp",
-            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"
+            "action": "open_browser",
+            "profile": "Default"
         }
     ]
 }

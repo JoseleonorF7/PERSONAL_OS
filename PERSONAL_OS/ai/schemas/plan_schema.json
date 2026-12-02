@@ -15,11 +15,13 @@
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["open", "find", "search_content", "close", "run"]
+                        "enum": ["open", "find", "search_content", "list_skills", "check_status", "close", "run","open_browser"]
                     },
                     "target": {"type": "string"},
                     "query": {"type": "string"},
-                    "extension": {"type": "string"}
+                    "extension": {"type": "string"},
+                    "profile": {"type": "string"},
+                    "url": {"type": "string"}
                 }
             }
         },

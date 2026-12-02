@@ -1263,6 +1263,46 @@
             "target": "C:/Users/Usuario/Documents/PERSONALES/Certificates/SENA/952300174229TI1062955164C.pdf",
             "success": true,
             "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\SENA\\952300174229TI1062955164C.pdf"
+        },
+        {
+            "timestamp": "2026-12-02T15:05:02",
+            "input": "Documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-02T15:05:56",
+            "input": "Bucala Carpeta PhD",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "No existe bucala carpeta PhD."
+        },
+        {
+            "timestamp": "2026-12-02T15:06:06",
+            "input": "abre bad ice cream #2",
+            "intent": "open_file",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 2.exe",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DISCO D\\GAMES\\ICE CREAM\\Bad Ice Cream 1 2 y 3\\Bad Ice Cream 2.exe"
+        },
+        {
+            "timestamp": "2026-12-02T15:06:37",
+            "input": "abre el juego superfigthers",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': superfigthers"
+        },
+        {
+            "timestamp": "2026-12-02T15:06:50",
+            "input": "busca un archivo que contenga el numero 1062955164",
+            "intent": "search_content",
+            "target": "1062955164",
+            "success": true,
+            "message": "No se encontró contenido coincidente para '1062955164'."
         }
     ]
 }

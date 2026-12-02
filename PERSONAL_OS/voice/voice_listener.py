@@ -56,8 +56,9 @@ SEARCH_VERBS = {
 
 FILLER_WORDS = {
     "el", "la", "los", "las", "un", "una", "mi", "mis", "su", "sus", "en", "a", "al",
-    "de", "del", "por", "favor", "programa", "aplicacion", "app", "carpeta",
-    "carpetas", "folder", "directorio", "archivo", "fichero", "documento", "proceso", "script",
+    "de", "del", "por", "favor", "programa", "aplicacion", "app", "juego", "juegos",
+    "carpeta", "carpetas", "folder", "directorio", "archivo", "fichero", "documento",
+    "proceso", "script",
 }
 
 CONCEPT_SYNONYMS = {
@@ -199,11 +200,19 @@ def recognize_command(text: str, catalog: dict | None = None) -> str | None:
 
 def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
     cleaned = _strip_lead_ins(norm_text)
+    cleaned = re.sub(r"^(abre|busca|cierra)(la|lo|las|los)\b", r"\1 \2", cleaned)
     words = cleaned.split()
     if not words:
         return "unknown", []
 
     first = words[0]
+    if first not in (CLOSE_VERBS | SEARCH_VERBS | OPEN_VERBS):
+        # Tolerar pequeñas transcripciones erróneas de Whisper (ej: "bucala" ~ "buscala")
+        for verb_set, fallback in ((SEARCH_VERBS, "busca"), (OPEN_VERBS, "abre"), (CLOSE_VERBS, "cierra")):
+            if any(SequenceMatcher(None, first, v).ratio() >= 0.82 for v in verb_set):
+                first = fallback
+                break
+
     if first in CLOSE_VERBS:
         rest = words[1:]
         while rest and rest[0] in CLOSE_VERBS:
@@ -275,8 +284,29 @@ def interpret_instruction(
             return {"intent": "command", "command_id": mapped}
 
     mode, remaining = _detect_intent_and_rest(normalized)
-    if mode == "unknown" or not remaining:
+    if not remaining:
         return None
+    if mode == "unknown":
+        # Solo asumir "open" sin verbo si coincide claramente con una app, carpeta o recurso conocido
+        bare = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
+        if not bare:
+            return None
+        mapped_bare = _apply_synonym(bare)
+        if mapped_bare in catalog.get("commands", {}):
+            return {"intent": "command", "command_id": mapped_bare}
+        if (
+            _match_key(bare, settings.get("applications", {}))
+            or _match_key(bare, settings.get("resources", {}))
+            or _match_key(bare, settings.get("projects", {}))
+            or _match_key(bare, settings.get("files", {}), strip_suffixes=("pdf", "txt", "docx", "doc", "xlsx"))
+        ):
+            mode = "open"
+        else:
+            from tools.app_discoverer import AppDiscoverer
+            if AppDiscoverer().find(bare, limit=1, min_score=0.88):
+                mode = "open"
+            else:
+                return None
 
     raw_entity = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
 
@@ -368,9 +398,17 @@ def interpret_instruction(
                     "target": m["target"],
                 },
             }
-    if mode == "search" and any(k in stripped for k in ("en mis archivos", "por contenido", "que hable de", "que diga")):
+    content_triggers = (
+        "en mis archivos", "por contenido", "que hable de", "que diga",
+        "que contenga", "que tenga", "con el texto", "con el numero", "donde dice",
+    )
+    if mode == "search" and any(k in stripped for k in content_triggers):
+        stop_content = {
+            "que", "contenido", "contenga", "tenga", "hable", "diga", "donde", "dice",
+            "sobre", "archivos", "con", "numero", "texto", "palabra",
+        }
         content_q = " ".join(
-            w for w in remaining if w not in FILLER_WORDS and w not in {"contenido", "hable", "diga", "sobre", "archivos"}
+            w for w in remaining if w not in FILLER_WORDS and w not in stop_content
         ).strip()
         if content_q:
             return {"intent": "step", "step": {"action": "search_content", "query": content_q}}

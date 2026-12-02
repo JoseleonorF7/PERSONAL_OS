@@ -267,10 +267,22 @@ class CommandRouter:
             from tools.files import FileTool
             from tools.folders import FolderTool
 
-            if FileTool(settings).find_files(query=query, limit=1):
-                return self._validate_and_execute_plan([{"action": "open_file", "query": query}], phrase, settings, engine)
-            if FolderTool(settings).finder.find(query=query, item_type="folder", limit=1):
-                return self._validate_and_execute_plan([{"action": "open_folder", "query": query}], phrase, settings, engine)
+            file_matches = FileTool(settings).find_files(query=query, limit=1)
+            if file_matches:
+                return self._validate_and_execute_plan(
+                    [{"action": "open_file", "path": file_matches[0]["path"]}],
+                    phrase,
+                    settings,
+                    engine,
+                )
+            folder_matches = FolderTool(settings).finder.find(query=query, item_type="folder", limit=1)
+            if folder_matches:
+                return self._validate_and_execute_plan(
+                    [{"action": "open_folder", "path": folder_matches[0]["path"]}],
+                    phrase,
+                    settings,
+                    engine,
+                )
             return self._run_with_ai(phrase, settings=settings, engine=engine)
 
         return self._run_with_ai(phrase, settings=settings, engine=engine)

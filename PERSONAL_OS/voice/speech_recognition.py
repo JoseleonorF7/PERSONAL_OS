@@ -23,7 +23,8 @@ MIN_AUDIO_RMS = 0.008
 INITIAL_PROMPT = (
     "Comandos de voz en español: abre Chrome, cierra Chrome, abre documentos, "
     "abre Calculadora, abre Obsidian, abre Visual Studio Code, abre Personal OS, "
-    "prepara mi entorno de programación, busca el pdf, actualiza el índice."
+    "busca la carpeta PhD, busca un archivo que contenga, abre el juego, "
+    "prepara mi entorno de programación, actualiza el índice."
 )
 HALLUCINATION_PATTERNS = [
     r"\[.*?\]",

@@ -125,11 +125,11 @@ class FileFinder:
             elif all(tok in path_norm for tok in query_tokens):
                 score = 0.7
             elif name_norm:
-                # Para que ratio * 0.75 >= 0.7 (ratio >= 0.933), las longitudes deben ser muy parecidas
                 n_len = len(name_norm)
-                if (2 * min(q_len, n_len) / (q_len + n_len)) >= 0.93:
+                if (2 * min(q_len, n_len) / (q_len + n_len)) >= 0.85:
                     ratio = SequenceMatcher(None, normalized_query, name_norm).ratio()
-                    score = ratio * 0.75
+                    if ratio >= 0.82:
+                        score = ratio * 0.92
 
             if score >= 0.7:
                 scored.append({**item, "score": round(score, 3)})

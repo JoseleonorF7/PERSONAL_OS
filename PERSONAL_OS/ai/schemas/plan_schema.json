@@ -1,9 +1,10 @@
 {
     "type": "object",
-    "required": ["goal", "steps", "message"],
+    "required": ["goal", "steps", "done", "message"],
     "additionalProperties": false,
     "properties": {
         "goal": {"type": "string"},
+        "done": {"type": "boolean"},
         "steps": {
             "type": "array",
             "maxItems": 3,
@@ -14,7 +15,7 @@
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["open", "find", "close", "run"]
+                        "enum": ["open", "find", "search_content", "close", "run"]
                     },
                     "target": {"type": "string"},
                     "query": {"type": "string"},

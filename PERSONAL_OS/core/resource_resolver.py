@@ -97,6 +97,7 @@ class ResourceResolver:
     def resolve_step(self, step: dict, settings: dict) -> list[dict]:
         action = step.get("action")
 
+        
         if action == "open_browser":
          resolved = {"action": "open_browser"}
          if step.get("profile"):
@@ -105,6 +106,15 @@ class ResourceResolver:
              resolved["url"] = str(step["url"]).strip()
          return [resolved]
      
+        if action == "open_web":
+            resolved = {"action": "open_web"}
+            for field in ("site", "query", "prompt", "profile", "url"):
+                if step.get(field):
+                    resolved[field] = str(step[field]).strip()
+            return [resolved]
+     
+    
+        
         if action == "open":
             raw_target = str(step.get("target") or "").strip()
             raw_query = str(step.get("query") or "").strip()

@@ -3,6 +3,8 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
+from tools.browser import BrowserTool
+from voice.web_intent_parser import parse_web_intent
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
@@ -264,16 +266,23 @@ def interpret_instruction(
     # para que continúen hacia AIEngine y su capa de seguridad.
     if set(stripped.split()) & UNSAFE_OR_SYSTEM_TERMS:
         return None
-    path_match = RAW_PATH_RE.search(text)
+    
     path_match = RAW_PATH_RE.search(text)
     if path_match:
-        return {
-            "intent": "step",
-            "step": {"action": "open_folder", "path": path_match.group(1)},
-        }
+        raw_p = path_match.group(1)
+        p_obj = Path(raw_p)
+        if p_obj.is_file() or (p_obj.suffix and not p_obj.is_dir()):
+            return {"intent": "step", "step": {"action": "open_file", "path": raw_p}}
+        return {"intent": "step", "step": {"action": "open_folder", "path": raw_p}}
 
-    # Si es petición compuesta (ej: "Abre Chrome y después abre mi proyecto..."), delegar a IA
     padded = f" {stripped} "
+
+    web_intent = parse_web_intent(stripped, settings, normalize_text)
+    if web_intent:
+        return web_intent
+
+    
+    
     if any(conn in padded for conn in MULTI_STEP_CONNECTORS) and len(stripped.split()) >= 4:
         return None
 
@@ -296,7 +305,6 @@ def interpret_instruction(
     )
     if m_prof:
         prof_q = re.sub(r"\s+en\s+(?:(?:google\s+)?chrome|google|navegador|browser)$", "", m_prof.group(1)).strip()
-        from tools.browser import BrowserTool
         matched_prof = BrowserTool(settings).find_profile(prof_q)
         if matched_prof:
             return {

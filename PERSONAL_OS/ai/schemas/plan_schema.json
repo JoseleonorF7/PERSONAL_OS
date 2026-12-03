@@ -15,13 +15,13 @@
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["open", "find", "search_content", "list_skills", "check_status", "close", "run","open_browser"]
+                        "enum": ["open", "find", "search_content", "list_skills", "check_status", "open_browser", "open_web", "close", "run"]
                     },
+                    "site": {"type": "string"}, "prompt": {"type": "string"}, "profile": {"type": "string"}, "url": {"type": "string"},
                     "target": {"type": "string"},
                     "query": {"type": "string"},
-                    "extension": {"type": "string"},
-                    "profile": {"type": "string"},
-                    "url": {"type": "string"}
+                    "extension": {"type": "string"}
+
                 }
             }
         },

@@ -67,6 +67,16 @@ class ContextManager:
         # 3. Órdenes dependientes de contexto previo
         if intent == "context":
             target_type = parsed.get("target_type")
+            
+            if target_type == "ask_last_site":
+             last_site = self.memory.recall("last_site")
+             if not last_site:
+                 return {"intent": "response", "message": "Primero abre una página o IA (ej: 'abre gemini' o 'abre chatgpt')."}
+             step = {"action": "open_web", "site": last_site, "prompt": parsed.get("prompt", "")}
+             last_prof = self.memory.recall("last_profile")
+             if last_prof:
+                 step["profile"] = last_prof
+             return {"intent": "step", "step": step}
 
             if target_type == "last_project":
                 project = self.memory.recall("last_project") or self.memory.get_preference("default_project")

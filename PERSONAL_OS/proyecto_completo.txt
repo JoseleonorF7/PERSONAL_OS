@@ -259,12 +259,13 @@ ARCHIVO: ai\__init__.py
 ARCHIVO: ai\prompts\planner_system.txt
 ========================================
 Planificador PERSONAL_OS (Windows). Responde JSON en 1 linea.
-Acciones (max 3): open(target), find(query,extension?), search_content(query), close(target), run(target).
+Acciones (max 3): open(target), find(query,extension?), search_content(query), list_skills(), check_status(), open_browser(profile?,url?), open_web(site,query?,prompt?,profile?), close(target), run(target).
 Reglas:
-1. Si Observaciones ya tiene rutas encontradas y el usuario pidio abrir, NO repitas find: usa open(target) con la ruta exacta de Observaciones y pon done=true.
-2. Para buscar archivo/carpeta por nombre usa find(query). Para texto dentro de archivos usa search_content(query). Pon done=false si falta abrir el resultado.
-3. Si ya abriste lo pedido o respondiste con Observaciones, steps=[], done=true.
-4. Rechaza borrar/modificar/shell/PowerShell/CMD con steps=[], done=true.
+1. Si Observaciones tiene rutas y pidio abrir, usa open(target) con esa ruta y pon done=true.
+2. find=nombre de archivo/carpeta; search_content=texto dentro de archivos (done=false si falta abrir).
+3. list_skills()=rutinas aprendidas; check_status()=apps abiertas ahora y contexto.
+4. open_web abre sitios de web_sites.json (youtube, google, gemini, chatgpt, github, etc.) usando profile y query/prompt si aplica.
+5. Si ya completaste lo pedido, steps=[], done=true. Rechaza borrar/modificar/shell/PowerShell/CMD con steps=[], done=true.
 Ej1: "Busca contrato y abrelo" -> {"goal":"Buscar contrato","done":false,"steps":[{"action":"find","query":"contrato"}],"message":"Buscando contrato."}
 Ej2: "Busca contrato y abrelo" + Observaciones [{"result":"1. C:/Docs/contrato.pdf"}] -> {"goal":"Abrir contrato","done":true,"steps":[{"action":"open","target":"C:/Docs/contrato.pdf"}],"message":"Abriendo contrato.pdf."}
 
@@ -288,11 +289,13 @@ ARCHIVO: ai\schemas\plan_schema.json
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["open", "find", "search_content", "close", "run"]
+                        "enum": ["open", "find", "search_content", "list_skills", "check_status", "open_browser", "open_web", "close", "run"]
                     },
+                    "site": {"type": "string"}, "prompt": {"type": "string"}, "profile": {"type": "string"}, "url": {"type": "string"},
                     "target": {"type": "string"},
                     "query": {"type": "string"},
                     "extension": {"type": "string"}
+
                 }
             }
         },
@@ -524,6 +527,54 @@ ARCHIVO: config\settings.json
 }
 
 ========================================
+ARCHIVO: config\web_sites.json
+========================================
+{
+    "sites": {
+        "youtube": {
+            "url": "https://www.youtube.com/",
+            "search_url": "https://www.youtube.com/results?search_query={query}",
+            "default_profile": "",
+            "aliases": ["yt"]
+        },
+        "google": {
+            "url": "https://www.google.com/",
+            "search_url": "https://www.google.com/search?q={query}",
+            "default_profile": "",
+            "aliases": ["internet", "web"]
+        },
+        "gemini": {
+            "url": "https://gemini.google.com/app",
+            "copy_prompt": true,
+            "default_profile": "Student",
+            "aliases": ["google gemini"]
+        },
+        "chatgpt": {
+            "url": "https://chatgpt.com/",
+            "search_url": "https://chatgpt.com/?q={query}",
+            "copy_prompt": true,
+            "default_profile": ""
+        },
+        "claude": {
+            "url": "https://claude.ai/new",
+            "copy_prompt": true,
+            "default_profile": ""
+        },
+        "perplexity": {
+            "url": "https://www.perplexity.ai/",
+            "search_url": "https://www.perplexity.ai/search?q={query}",
+            "copy_prompt": true,
+            "default_profile": ""
+        },
+        "github": {
+            "url": "https://github.com/",
+            "search_url": "https://github.com/search?q={query}",
+            "default_profile": ""
+        }
+    }
+}
+
+========================================
 ARCHIVO: core\ai_engine.py
 ========================================
 from ai.ollama_client import OllamaClient
@@ -580,25 +631,41 @@ class AIEngine:
 ========================================
 ARCHIVO: core\command_registry.py
 ========================================
+from core.tool_spec import ToolResult, ToolSpec
 from tools.applications import ApplicationTool
 from tools.files import FileTool
 from tools.folders import FolderTool
 from tools.processes import ProcessTool
 from tools.projects import ProjectTool
-
-
+from tools.browser import BrowserTool
+from tools.web_tools import WebTools
 class CommandRegistry:
     def __init__(self):
-        self._handlers = {}
+        self._tools: dict[str, ToolSpec] = {}
+
+    def register_tool(self, spec: ToolSpec) -> None:
+        self._tools[spec.name] = spec
 
     def register(self, action_name: str, handler) -> None:
-        self._handlers[action_name] = handler
+        self._tools[action_name] = ToolSpec(
+            name=action_name,
+            description=action_name,
+            parameters={},
+            handler=handler,
+        )
 
     def get(self, action_name: str):
-        return self._handlers.get(action_name)
+        spec = self._tools.get(action_name)
+        return spec.handler if spec else None
+
+    def get_spec(self, action_name: str) -> ToolSpec | None:
+        return self._tools.get(action_name)
+
+    def list_specs(self) -> list[ToolSpec]:
+        return list(self._tools.values())
 
 
-def build_default_registry(settings: dict) -> CommandRegistry:
+def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
     registry = CommandRegistry()
 
     apps = ApplicationTool(settings)
@@ -606,8 +673,10 @@ def build_default_registry(settings: dict) -> CommandRegistry:
     files = FileTool(settings)
     projects = ProjectTool(settings)
     processes = ProcessTool(settings)
-    
-    def handle_search_content(step: dict) -> str:
+    browser = BrowserTool(settings)
+    web = WebTools(settings)
+
+    def handle_search_content(step: dict) -> ToolResult:
         from tools.content_search import ContentSearchTool
 
         query = step.get("query", "")
@@ -616,15 +685,12 @@ def build_default_registry(settings: dict) -> CommandRegistry:
             extension=step.get("extension"),
             limit=5,
         )
-        matches = ContentSearchTool().search(query=query, limit=5)
         if not matches:
-            return f"No se encontró contenido coincidente para '{query}'."
+            return ToolResult(True, f"No se encontró contenido coincidente para '{query}'.", [])
         lines = [f"Coincidencias de contenido para '{query}':"]
         for idx, m in enumerate(matches, 1):
             lines.append(f"  {idx}. {m['path']}\n     ...{m['snippet']}...")
-        return "\n".join(lines)
-
-    registry.register("search_content", handle_search_content)
+        return ToolResult(True, "\n".join(lines), matches)
 
     def handle_run_tool(step: dict) -> str:
         target = step.get("target")
@@ -648,7 +714,7 @@ def build_default_registry(settings: dict) -> CommandRegistry:
             return files.open_path(step["path"])
         return files.open_by_query(step["query"], step.get("extension"))
 
-    def handle_find_file(step: dict) -> str:
+    def handle_find_file(step: dict) -> ToolResult:
         query = step.get("query", "")
         matches = files.find_files(
             query=query,
@@ -656,36 +722,83 @@ def build_default_registry(settings: dict) -> CommandRegistry:
             limit=5,
         )
         if not matches:
-            return f"No se encontraron archivos para '{query}'"
+            return ToolResult(True, f"No se encontraron archivos para '{query}'", [])
         lines = [f"Resultados para '{query}':"]
         for idx, item in enumerate(matches, 1):
             lines.append(f"  {idx}. {item['path']} (score: {item['score']})")
-        return "\n".join(lines)
+        return ToolResult(True, "\n".join(lines), matches)
 
     def handle_refresh_index(step: dict) -> str:
         from tools.app_discoverer import AppDiscoverer
         from tools.path_manager import PathManager
 
-        apps_data = AppDiscoverer().build_index()
         pm = PathManager()
         paths_items = pm.scan_allowed_roots()
         pm.export_json()
+        apps_data = AppDiscoverer().build_index()
         return f"Índice actualizado: {apps_data['total']} apps/juegos, {len(paths_items)} archivos/carpetas."
 
-    registry.register("open_app", lambda s: apps.open_app(s["target"]))
-    registry.register("open_discovered_app", lambda s: apps.open_discovered(s["target"], s["kind"], s.get("name", "")))
-    registry.register("run_script", lambda s: apps.run_script(s["target"]))
-    registry.register("open_resource", lambda s: folders.open_resource(s["target"]))
-    registry.register(
-        "open_folder",
-        lambda s: folders.open_path(s["path"]) if "path" in s else folders.open_by_query(s["query"]),
+    def handle_list_skills(step: dict) -> ToolResult:
+        if memory is None:
+            return ToolResult(True, "No hay memoria de habilidades cargada.", [])
+        skills = memory.list_skills()
+        if not skills:
+            return ToolResult(True, "Todavía no me has enseñado habilidades nuevas.", [])
+        lines = ["Habilidades aprendidas:"]
+        for s in skills:
+            lines.append(f"  - '{s['trigger']}' ({len(s['steps'])} paso(s), usada {s.get('uses', 0)} vez/veces)")
+        return ToolResult(True, "\n".join(lines), skills)
+
+    def handle_check_status(step: dict) -> ToolResult:
+        active = [
+            f"{k} ({exe})"
+            for k, exe in settings.get("processes", {}).items()
+            if processes.is_running(exe)
+        ]
+        ctx = memory.get_context() if memory else {}
+        msg = (
+            f"Apps activas: {', '.join(active) if active else 'ninguna'}\n"
+            f"Proyecto activo: {ctx.get('active_project') or 'ninguno'} | "
+            f"Última app: {ctx.get('last_application') or 'ninguna'}"
+        )
+        return ToolResult(True, msg, {"active_processes": active, "context": ctx})
+
+    registry.register_tool(ToolSpec("open_app", "Abre app configurada", {"target": "str"}, lambda s: apps.open_app(s["target"])))
+    registry.register_tool(ToolSpec("open_discovered_app", "Abre app descubierta", {"target": "str", "kind": "str"}, lambda s: apps.open_discovered(s["target"], s["kind"], s.get("name", ""))))
+    registry.register_tool(ToolSpec("run_script", "Ejecuta script autorizado", {"target": "str"}, lambda s: apps.run_script(s["target"]), risk_level="high", requires_confirmation=True))
+    registry.register_tool(ToolSpec("open_resource", "Abre carpeta configurada", {"target": "str"}, lambda s: folders.open_resource(s["target"])))
+    registry.register_tool(ToolSpec("open_folder", "Abre carpeta por ruta o búsqueda", {"path": "str?"}, lambda s: folders.open_path(s["path"]) if "path" in s else folders.open_by_query(s["query"])))
+    registry.register_tool(ToolSpec("open_file", "Abre archivo autorizado", {"path": "str?"}, handle_open_file))
+    registry.register_tool(ToolSpec("find_file", "Busca archivos por nombre", {"query": "str", "extension": "str?"}, handle_find_file))
+    registry.register_tool(ToolSpec("search_content", "Busca texto dentro de documentos", {"query": "str", "extension": "str?"}, handle_search_content))
+    registry.register_tool(ToolSpec("open_project", "Abre proyecto en VS Code", {"query": "str"}, lambda s: projects.open_project(s["query"])))
+    registry.register_tool(ToolSpec("close_process", "Cierra proceso abierto", {"target": "str"}, lambda s: processes.close_process(s["target"]), risk_level="medium", requires_confirmation=True))
+    registry.register_tool(ToolSpec("run_tool", "Ejecuta herramienta interna", {"target": "str"}, handle_run_tool))
+    registry.register_tool(ToolSpec("refresh_index", "Reindexa apps y archivos", {}, handle_refresh_index))
+    registry.register_tool(ToolSpec("list_skills", "Lista habilidades aprendidas", {}, handle_list_skills))
+    registry.register_tool(ToolSpec("check_status", "Consulta estado y apps activas", {}, handle_check_status))
+    registry.register_tool(
+        ToolSpec(
+            "open_browser",
+            "Abre navegador con un perfil y/o URL opcional",
+            {"profile": "str?", "url": "str?"},
+            lambda s: browser.open_chrome(s.get("profile", ""), s.get("url", "")),
+        )
     )
-    registry.register("open_file", handle_open_file)
-    registry.register("find_file", handle_find_file)
-    registry.register("open_project", lambda s: projects.open_project(s["query"]))
-    registry.register("close_process", lambda s: processes.close_process(s["target"]))
-    registry.register("run_tool", handle_run_tool)
-    registry.register("refresh_index", handle_refresh_index)
+    registry.register_tool(
+        ToolSpec(
+            "open_web",
+            "Abre cualquier sitio de web_sites.json con búsqueda/prompt y perfil",
+            {"site": "str?", "query": "str?", "prompt": "str?", "profile": "str?", "url": "str?"},
+            lambda s: web.open_site(
+                site=s.get("site", ""),
+                query=s.get("query", ""),
+                prompt=s.get("prompt", ""),
+                profile=s.get("profile", ""),
+                url=s.get("url", ""),
+            ),
+        )
+    )
 
     return registry
 
@@ -703,6 +816,8 @@ from core.execution_engine import ExecutionEngine
 from core.memory_manager import MemoryManager
 from core.resource_resolver import ResourceResolver
 from voice.voice_listener import CLOSE_VERBS, OPEN_VERBS, SEARCH_VERBS, interpret_instruction, normalize_text
+from tools.browser import BrowserTool
+from tools.web_tools import WebTools
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
@@ -862,7 +977,7 @@ class CommandRouter:
     def _build_runtime(self):
         settings = load_json(CONFIG_DIR / "settings.json")
         catalog = load_json(CONFIG_DIR / "commands.json")
-        registry = build_default_registry(settings)
+        registry = build_default_registry(settings, memory=self.memory)
         engine = ExecutionEngine(registry, catalog)
         return settings, catalog, engine
 
@@ -954,9 +1069,22 @@ class CommandRouter:
             action = step.get("action", "unknown")
             target = str(step.get("target") or step.get("query") or step.get("path") or "")
             try:
+                if action == "open_web" and not step.get("profile"):
+                    found_site = WebTools(settings).find_site(step.get("site", ""))
+                    site_def_prof = found_site[1].get("default_profile") if found_site else ""
+                    if not site_def_prof and self.memory.recall("last_profile"):
+                        step = {**step, "profile": self.memory.recall("last_profile")}
                 result = engine.execute_step(step)
                 self.memory.record_execution(raw_phrase, action, target, True, result)
+                
                 done.append(result)
+                if action == "open_browser" and step.get("profile"):
+                 self.memory.remember("last_profile", step["profile"])
+                elif action == "open_web":
+                 if step.get("site"):
+                     self.memory.remember("last_site", step["site"])
+                 if step.get("profile"):
+                     self.memory.remember("last_profile", step["profile"])
                 if trace_out is not None:
                     trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:550]})
                 self._emit(result)
@@ -1039,15 +1167,21 @@ class CommandRouter:
                 if item["ok"]:
                     executed_ok_keys.add(item["step"])
 
-            if plan_result.get("done", True) and last_ok:
-                return True
-
+            exploratory = any(s.get("action") in {"find_file", "search_content"} for s in steps)
+            if last_ok and (plan_result.get("done", True) or not exploratory):
+             return True
             if not round_trace:
                 return False
 
         return last_ok
 
     def run_phrase(self, phrase: str) -> bool:
+        
+        phrase = phrase.strip()
+        if len(phrase) >= 2 and phrase[0] == phrase[-1] and phrase[0] in {'"', "'"}:
+            phrase = phrase[1:-1].strip()
+        
+        
         lower_norm = f" {normalize_text(phrase)} "
         if any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
             msg = "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
@@ -1220,6 +1354,16 @@ class ContextManager:
         # 3. Órdenes dependientes de contexto previo
         if intent == "context":
             target_type = parsed.get("target_type")
+            
+            if target_type == "ask_last_site":
+             last_site = self.memory.recall("last_site")
+             if not last_site:
+                 return {"intent": "response", "message": "Primero abre una página o IA (ej: 'abre gemini' o 'abre chatgpt')."}
+             step = {"action": "open_web", "site": last_site, "prompt": parsed.get("prompt", "")}
+             last_prof = self.memory.recall("last_profile")
+             if last_prof:
+                 step["profile"] = last_prof
+             return {"intent": "step", "step": step}
 
             if target_type == "last_project":
                 project = self.memory.recall("last_project") or self.memory.get_preference("default_project")
@@ -1265,6 +1409,7 @@ class ContextManager:
 ARCHIVO: core\execution_engine.py
 ========================================
 from core.command_registry import CommandRegistry
+from core.tool_spec import ToolResult
 
 
 class ExecutionEngine:
@@ -1272,11 +1417,11 @@ class ExecutionEngine:
         self.registry = registry
         self.commands = catalog.get("commands", {})
 
-    def execute_step(self, step: dict) -> str:
+    def execute_step_structured(self, step: dict) -> ToolResult:
         action = step.get("action")
 
         if action == "sequence":
-            results = []
+            results: list[str] = []
             for sub_step in step.get("steps", []):
                 if isinstance(sub_step, str):
                     cmd_def = self.commands.get(sub_step)
@@ -1285,13 +1430,21 @@ class ExecutionEngine:
                     results.append(self.execute_step(cmd_def))
                 else:
                     results.append(self.execute_step(sub_step))
-            return "\n".join(results)
+            return ToolResult(True, "\n".join(results), results)
 
         handler = self.registry.get(action)
         if not handler:
             raise ValueError(f"Acción no soportada: {action}")
 
-        return handler(step)
+        raw = handler(step)
+        if isinstance(raw, ToolResult):
+            if not raw.ok:
+                raise RuntimeError(raw.message)
+            return raw
+        return ToolResult(True, str(raw), raw)
+
+    def execute_step(self, step: dict) -> str:
+        return self.execute_step_structured(step).message
 
 ========================================
 ARCHIVO: core\memory_manager.py
@@ -1608,6 +1761,24 @@ class ResourceResolver:
     def resolve_step(self, step: dict, settings: dict) -> list[dict]:
         action = step.get("action")
 
+        
+        if action == "open_browser":
+         resolved = {"action": "open_browser"}
+         if step.get("profile"):
+             resolved["profile"] = str(step["profile"]).strip()
+         if step.get("url"):
+             resolved["url"] = str(step["url"]).strip()
+         return [resolved]
+     
+        if action == "open_web":
+            resolved = {"action": "open_web"}
+            for field in ("site", "query", "prompt", "profile", "url"):
+                if step.get(field):
+                    resolved[field] = str(step[field]).strip()
+            return [resolved]
+     
+    
+        
         if action == "open":
             raw_target = str(step.get("target") or "").strip()
             raw_query = str(step.get("query") or "").strip()
@@ -1651,7 +1822,35 @@ class ResourceResolver:
                 raise ValueError(f"Script no registrado: {target}")
             return [{"action": "run_script", "target": script_key}]
 
+        if action in {"list_skills", "check_status"}:
+          return [{"action": action}]
+      
+      
         return [step]
+
+========================================
+ARCHIVO: core\tool_spec.py
+========================================
+from dataclasses import dataclass
+from typing import Any, Callable
+
+
+@dataclass
+class ToolResult:
+    ok: bool
+    message: str
+    data: Any = None
+
+
+@dataclass
+class ToolSpec:
+    name: str
+    description: str
+    parameters: dict[str, str]
+    handler: Callable[[dict], ToolResult | str]
+    risk_level: str = "low"  # "low" | "medium" | "high"
+    requires_confirmation: bool = False
+    validator: Callable[[dict, dict], tuple[bool, str]] | None = None
 
 ========================================
 ARCHIVO: core\__init__.py
@@ -1667,28 +1866,18 @@ ARCHIVO: data\memory\context.json
     "last_application": "chrome",
     "last_resource": "documents",
     "last_file": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
-    "last_action": "open_resource",
-    "last_target": "documents",
-    "last_command": "modo prueba",
+    "last_action": "open_web",
+    "last_target": "",
+    "last_command": "preguntale a chatgpt que es un agente ia",
     "last_steps": [
         {
-            "action": "open_app",
-            "target": "chrome",
-            "aliases": [
-                "abrir chrome",
-                "abrir google chrome",
-                "open chrome"
-            ]
-        },
-        {
-            "action": "open_resource",
-            "target": "documents",
-            "aliases": [
-                "abrir documentos",
-                "open documents"
-            ]
+            "action": "open_web",
+            "site": "chatgpt",
+            "prompt": "es un agente ia"
         }
-    ]
+    ],
+    "last_profile": "Profile 27",
+    "last_site": "chatgpt"
 }
 
 ========================================
@@ -1696,238 +1885,6 @@ ARCHIVO: data\memory\history.json
 ========================================
 {
     "events": [
-        {
-            "timestamp": "2026-11-29T19:03:29",
-            "input": "abre Personal OS",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-11-29T19:06:54",
-            "input": "abre Chrome",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-11-29T19:07:30",
-            "input": "cierra la última aplicación",
-            "intent": "close_process",
-            "target": "chrome",
-            "success": true,
-            "message": "Proceso cerrado: chrome.exe"
-        },
-        {
-            "timestamp": "2026-11-29T19:09:27",
-            "input": "abre mi navegador",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-11-29T19:09:47",
-            "input": "abre documentos",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-11-29T19:10:00",
-            "input": "abre su carpeta",
-            "intent": "open_folder",
-            "target": "C:/Users/Usuario/Desktop/PERSONAL_OS",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-11-29T19:10:16",
-            "input": "abre certificado grado",
-            "intent": "open_file",
-            "target": "certificado_grado",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
-        },
-        {
-            "timestamp": "2026-11-29T19:10:32",
-            "input": "abre el último archivo",
-            "intent": "open_file",
-            "target": "certificado_grado",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
-        },
-        {
-            "timestamp": "2026-11-29T19:10:48",
-            "input": "abre Chrome",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-11-29T19:11:05",
-            "input": "repítelo",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-11-29T19:11:10",
-            "input": "repítelo",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-11-29T19:11:50",
-            "input": "abre una carpeta que no existe",
-            "intent": "open_folder",
-            "target": "que no existe",
-            "success": false,
-            "message": "No se encontró la carpeta: que no existe"
-        },
-        {
-            "timestamp": "2026-11-30T10:48:25",
-            "input": "Este desleste es muy raro, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para mi, para",
-            "intent": "open_file",
-            "target": "este desleste es muy raro para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para para",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf"
-        },
-        {
-            "timestamp": "2026-11-30T10:48:42",
-            "input": "El color es así que ha hecho una idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de",
-            "intent": "open_file",
-            "target": "color es asi que ha hecho idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\BOOK AND IDEAS\\BOOK AND IDEAS.rar"
-        },
-        {
-            "timestamp": "2026-11-30T10:48:59",
-            "input": "La conocida pasada...",
-            "intent": "open_file",
-            "target": "conocida pasada",
-            "success": false,
-            "message": "No se encontró el archivo: conocida pasada"
-        },
-        {
-            "timestamp": "2026-11-30T10:49:10",
-            "input": "Y no hay que saber que estamos con, ni me quien eres. Estamos de vuelta con.",
-            "intent": "open_file",
-            "target": "y no hay que saber que estamos con ni me quien eres estamos vuelta con",
-            "success": false,
-            "message": "No se encontró el archivo: y no hay que saber que estamos con ni me quien eres estamos vuelta con"
-        },
-        {
-            "timestamp": "2026-11-30T10:49:21",
-            "input": "Y ahora un poquito de como marco ese ante y después le doy mil en los unidos, no tiene que ir a la viata.",
-            "intent": "open_file",
-            "target": "y ahora poquito como marco ese ante y despues le doy mil unidos no tiene que ir viata",
-            "success": false,
-            "message": "No se encontró el archivo: y ahora poquito como marco ese ante y despues le doy mil unidos no tiene que ir viata"
-        },
-        {
-            "timestamp": "2026-11-30T10:49:33",
-            "input": "En completo se va a llamar que se me va a llamar a la serie de información.",
-            "intent": "open_file",
-            "target": "completo se va llamar que se me va llamar serie informacion",
-            "success": false,
-            "message": "No se encontró el archivo: completo se va llamar que se me va llamar serie informacion"
-        },
-        {
-            "timestamp": "2026-11-30T10:49:43",
-            "input": "No hay por un día, recuerdos, que...",
-            "intent": "open_file",
-            "target": "no hay dia recuerdos que",
-            "success": false,
-            "message": "No se encontró el archivo: no hay dia recuerdos que"
-        },
-        {
-            "timestamp": "2026-11-30T10:50:09",
-            "input": "Encontarla, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que",
-            "intent": "open_file",
-            "target": "encontarla no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que",
-            "success": false,
-            "message": "No se encontró el archivo: encontarla no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que"
-        },
-        {
-            "timestamp": "2026-11-30T10:50:26",
-            "input": "No sé, receta de la sala, que no paso de agua.",
-            "intent": "open_file",
-            "target": "no se receta sala que no paso agua",
-            "success": false,
-            "message": "No se encontró el archivo: no se receta sala que no paso agua"
-        },
-        {
-            "timestamp": "2026-11-30T10:50:43",
-            "input": "Me conceda el señón y en ese momento, el confesiono de ánita es muy llomping.",
-            "intent": "open_file",
-            "target": "me conceda senon y ese momento confesiono anita es muy llomping",
-            "success": false,
-            "message": "No se encontró el archivo: me conceda senon y ese momento confesiono anita es muy llomping"
-        },
-        {
-            "timestamp": "2026-11-30T10:51:10",
-            "input": "A lo que sí me voy a dar, a lo que sí me voy a dar.",
-            "intent": "open_file",
-            "target": "lo que si me voy dar lo que si me voy dar",
-            "success": false,
-            "message": "No se encontró el archivo: lo que si me voy dar lo que si me voy dar"
-        },
-        {
-            "timestamp": "2026-11-30T10:51:30",
-            "input": "Obviamente la vida de que está volviendo.",
-            "intent": "open_file",
-            "target": "obviamente vida que esta volviendo",
-            "success": false,
-            "message": "No se encontró el archivo: obviamente vida que esta volviendo"
-        },
-        {
-            "timestamp": "2026-11-30T10:52:23",
-            "input": "Y no es de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura",
-            "intent": "open_file",
-            "target": "y no es pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura",
-            "success": false,
-            "message": "No se encontró el archivo: y no es pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura"
-        },
-        {
-            "timestamp": "2026-11-30T10:53:02",
-            "input": "Para que la gente conozca de Dios, atravese de la plataforma y con los mensajes contuntentes.",
-            "intent": "open_file",
-            "target": "para que gente conozca dios atravese plataforma y con mensajes contuntentes",
-            "success": false,
-            "message": "No se encontró el archivo: para que gente conozca dios atravese plataforma y con mensajes contuntentes"
-        },
-        {
-            "timestamp": "2026-11-30T10:53:22",
-            "input": "y me quien eres. Estamos en vuelta con, de me quien eres.",
-            "intent": "open_file",
-            "target": "y me quien eres estamos vuelta con me quien eres",
-            "success": false,
-            "message": "No se encontró el archivo: y me quien eres estamos vuelta con me quien eres"
-        },
-        {
-            "timestamp": "2026-11-30T10:54:24",
-            "input": "Comandos de voz en español, abre documentos, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre",
-            "intent": "open_file",
-            "target": "comandos voz espanol abre documentos abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre",
-            "success": false,
-            "message": "No se encontró el archivo: comandos voz espanol abre documentos abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre"
-        },
-        {
-            "timestamp": "2026-11-30T10:54:35",
-            "input": "Este es muy bonito que una tica de trabajo conmigo eso y yo salgo, se que me entraba.",
-            "intent": "open_file",
-            "target": "este es muy bonito que tica trabajo conmigo eso y yo salgo se que me entraba",
-            "success": false,
-            "message": "No se encontró el archivo: este es muy bonito que tica trabajo conmigo eso y yo salgo se que me entraba"
-        },
         {
             "timestamp": "2026-11-30T10:55:24",
             "input": "El truco para el volto de la pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf,",
@@ -3287,6 +3244,246 @@ ARCHIVO: data\memory\history.json
             "target": "",
             "success": false,
             "message": "Ejecución cancelada por el usuario (acción sensible)."
+        },
+        {
+            "timestamp": "2026-12-02T17:48:26",
+            "input": "abre la calculadorea",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T17:49:33",
+            "input": "calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T17:49:54",
+            "input": "calculadora",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"
+        },
+        {
+            "timestamp": "2026-12-02T17:50:40",
+            "input": "dame todas mis habilidades",
+            "intent": "list_skills",
+            "target": "",
+            "success": true,
+            "message": "Todavía no me has enseñado habilidades nuevas."
+        },
+        {
+            "timestamp": "2026-12-02T17:51:23",
+            "input": "que aplicaciones tengo abiertas",
+            "intent": "list_skills",
+            "target": "",
+            "success": true,
+            "message": "Todavía no me has enseñado habilidades nuevas."
+        },
+        {
+            "timestamp": "2026-12-02T18:07:33",
+            "input": "calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T18:07:44",
+            "input": "calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-02T18:07:48",
+            "input": "que aplicaciones tengo abiertas",
+            "intent": "check_status",
+            "target": "",
+            "success": true,
+            "message": "Apps activas: chrome (chrome.exe), vscode (Code.exe)\nProyecto activo: personal os | Última app: chrome"
+        },
+        {
+            "timestamp": "2026-12-02T18:08:44",
+            "input": "abre chrome con el perfil jugadores",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "Acción no soportada: open_browser"
+        },
+        {
+            "timestamp": "2026-12-02T18:14:02",
+            "input": "abre chrome con el perfil jugadores",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11))"
+        },
+        {
+            "timestamp": "2026-12-02T18:14:26",
+            "input": "abre chrome con el perfil profesional",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Professional (Profile 26))"
+        },
+        {
+            "timestamp": "2026-12-02T18:14:44",
+            "input": "abre chrome con el perfil personal",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default))"
+        },
+        {
+            "timestamp": "2026-12-02T18:29:49",
+            "input": "abre superfigthers",
+            "intent": "open_discovered_app",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SUPERFIGHTERS.exe",
+            "success": true,
+            "message": "Juego/programa iniciado: SUPERFIGHTERS"
+        },
+        {
+            "timestamp": "2026-12-02T18:30:03",
+            "input": "abre bad ice cream 2",
+            "intent": "open_discovered_app",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 2.exe",
+            "success": true,
+            "message": "Juego/programa iniciado: Bad Ice Cream 2"
+        },
+        {
+            "timestamp": "2026-12-02T18:45:58",
+            "input": "busca python en youtube con el perfil student",
+            "intent": "search_youtube",
+            "target": "python",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://www.youtube.com/results?search_query=python"
+        },
+        {
+            "timestamp": "2026-12-02T18:47:08",
+            "input": "busca en google arquitectura limpia en python",
+            "intent": "search_web",
+            "target": "arquitectura limpia en python",
+            "success": true,
+            "message": "Chrome abierto (perfil: predeterminado) -> https://www.google.com/search?q=arquitectura+limpia+en+python"
+        },
+        {
+            "timestamp": "2026-12-02T19:14:46",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "cannot access local variable 'WebTools' where it is not associated with a value"
+        },
+        {
+            "timestamp": "2026-12-02T19:18:25",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "cannot access local variable 'WebTools' where it is not associated with a value"
+        },
+        {
+            "timestamp": "2026-12-02T19:22:28",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "cannot access local variable 'WebTools' where it is not associated with a value"
+        },
+        {
+            "timestamp": "2026-12-02T19:29:25",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27))"
+        },
+        {
+            "timestamp": "2026-12-02T19:29:37",
+            "input": "abre gemini",
+            "intent": "open_web",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Acción no autorizada: open_web"
+        },
+        {
+            "timestamp": "2026-12-02T19:29:43",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27))"
+        },
+        {
+            "timestamp": "2026-12-02T19:29:48",
+            "input": "abre gemini",
+            "intent": "open_web",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Acción no autorizada: open_web"
+        },
+        {
+            "timestamp": "2026-12-02T19:37:14",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27))"
+        },
+        {
+            "timestamp": "2026-12-02T19:37:35",
+            "input": "abre gemini",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app"
+        },
+        {
+            "timestamp": "2026-12-02T19:37:59",
+            "input": "preguntale que es docker",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app"
+        },
+        {
+            "timestamp": "2026-12-02T19:38:24",
+            "input": "preguntale que es docker",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-02T19:38:47",
+            "input": "busca python en youtube con el perfil student",
+            "intent": "open_web",
+            "target": "python",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://www.youtube.com/results?search_query=python"
+        },
+        {
+            "timestamp": "2026-12-02T19:39:13",
+            "input": "busca en google arquitectura limpia en python",
+            "intent": "open_web",
+            "target": "arquitectura limpia en python",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://www.google.com/search?q=arquitectura+limpia+en+python"
+        },
+        {
+            "timestamp": "2026-12-02T19:39:32",
+            "input": "preguntale a chatgpt que es un agente ia",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://chatgpt.com/?q=es+un+agente+ia"
         }
     ]
 }
@@ -3311,8 +3508,8 @@ ARCHIVO: data\memory\preferences.json
 ARCHIVO: data\paths\apps_index.json
 ========================================
 {
-    "generated_at": "2026-12-02T12:59:21",
-    "total": 176,
+    "generated_at": "2026-12-02T18:29:08",
+    "total": 188,
     "items": [
         {
             "name": "3D Viewer",
@@ -3378,6 +3575,34 @@ ARCHIVO: data\paths\apps_index.json
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/AutoHotkey Window Spy.lnk"
         },
         {
+            "name": "Bad Ice Cream #1",
+            "norm_name": "bad ice cream 1",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream #1.exe"
+        },
+        {
+            "name": "Bad Ice Cream 2",
+            "norm_name": "bad ice cream 2",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 2.exe"
+        },
+        {
+            "name": "Bad Ice Cream 3",
+            "norm_name": "bad ice cream 3",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 3.exe"
+        },
+        {
+            "name": "Boxhead 2",
+            "norm_name": "boxhead 2",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOX HEAD/Boxhead 2.exe"
+        },
+        {
             "name": "Brave",
             "norm_name": "brave",
             "kind": "shortcut",
@@ -3404,6 +3629,13 @@ ARCHIVO: data\paths\apps_index.json
             "kind": "uwp",
             "source": "StartApps",
             "target": "Microsoft.WindowsCamera_8wekyb3d8bbwe!App"
+        },
+        {
+            "name": "CaptiveAppEntry",
+            "norm_name": "captiveappentry",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/Adobe AIR/Versions/1.0/Resources/CaptiveAppEntry.exe"
         },
         {
             "name": "Character Map",
@@ -3553,6 +3785,13 @@ ARCHIVO: data\paths\apps_index.json
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Windows Kits/Windows Software Development Kit/Documentation for UWP Apps.lnk"
         },
         {
+            "name": "el juego mas dificil del mundo",
+            "norm_name": "el juego mas dificil del mundo",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/el juego mas dificil del mundo.exe"
+        },
+        {
             "name": "El Tiempo",
             "norm_name": "el tiempo",
             "kind": "uwp",
@@ -3586,6 +3825,13 @@ ARCHIVO: data\paths\apps_index.json
             "kind": "shortcut",
             "source": "Programs",
             "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/System Tools/File Explorer.lnk"
+        },
+        {
+            "name": "flashplayer_11_sa",
+            "norm_name": "flashplayer 11 sa",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/COLECCION DE PAPAS-TUS-TOS/flashplayer_11_sa.exe"
         },
         {
             "name": "Game Bar",
@@ -3980,6 +4226,13 @@ ARCHIVO: data\paths\apps_index.json
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Herramientas de Microsoft Office/Project Server Accounts.lnk"
         },
         {
+            "name": "Project64",
+            "norm_name": "project64",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Project64.exe"
+        },
+        {
             "name": "Python 3.12 (64-bit)",
             "norm_name": "python 3 12 64 bit",
             "kind": "shortcut",
@@ -4197,6 +4450,13 @@ ARCHIVO: data\paths\apps_index.json
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Skype Empresarial.lnk"
         },
         {
+            "name": "snes9x",
+            "norm_name": "snes9x",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/snes9x.exe"
+        },
+        {
             "name": "Snip & Sketch",
             "norm_name": "snip sketch",
             "kind": "uwp",
@@ -4232,6 +4492,13 @@ ARCHIVO: data\paths\apps_index.json
             "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Herramientas de Microsoft Office/Spreadsheet Compare.lnk"
         },
         {
+            "name": "SSF2",
+            "norm_name": "ssf2",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SSF2BetaWindows.v.1.3.1.2.portable/SSF2.exe"
+        },
+        {
             "name": "Steps Recorder",
             "norm_name": "steps recorder",
             "kind": "shortcut",
@@ -4251,6 +4518,13 @@ ARCHIVO: data\paths\apps_index.json
             "kind": "shortcut",
             "source": "Desktop",
             "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/BOMBERMAN/Snes9X/Super Nintendo.lnk"
+        },
+        {
+            "name": "SUPERFIGHTERS",
+            "norm_name": "superfighters",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SUPERFIGHTERS.exe"
         },
         {
             "name": "Support",
@@ -4300,6 +4574,13 @@ ARCHIVO: data\paths\apps_index.json
             "kind": "uwp",
             "source": "StartApps",
             "target": "Microsoft.Getstarted_8wekyb3d8bbwe!App"
+        },
+        {
+            "name": "tool64",
+            "norm_name": "tool64",
+            "kind": "portable_exe",
+            "source": "Portable",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/SMASH BROTHERS/Tool/tool64.exe"
         },
         {
             "name": "Tools for Desktop Apps",
@@ -164258,8 +164539,22 @@ class AccessController:
                 return False, "open_folder requiere 'path' o 'query'."
 
         elif action == "open_discovered_app":
+            
             kind = step.get("kind", "")
             target = step.get("target", "")
+            if kind == "portable_exe":
+                from tools.app_discoverer import get_portable_exe_roots
+
+                p = Path(target).resolve()
+                ok_path = self.path_validator.is_path_allowed(str(p))[0]
+                ok = (
+                    ok_path
+                    and p.is_file()
+                    and p.suffix.lower() == ".exe"
+                    and any(p.is_relative_to(r) for r in get_portable_exe_roots(self.permissions_file))
+                )
+                return ok, "OK" if ok else f"Ejecutable fuera de carpetas portables permitidas: {p}"
+            
             if kind == "configured":
                 ok = target in settings.get("applications", {})
                 return ok, "OK" if ok else f"App no registrada: {target}"
@@ -164279,6 +164574,25 @@ class AccessController:
                 return ok, "OK" if ok else f"AppID UWP inválido: {target}"
             return False, f"Tipo de app no autorizado: {kind}"
 
+        elif action == "open_browser":
+         url = str(step.get("url", "")).strip()
+         if url:
+             from urllib.parse import urlparse
+             parsed = urlparse(url)
+             if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                 return False, f"URL no permitida: {url}"
+             
+        elif action == "open_web":
+            site = str(step.get("site", "")).strip()
+            url = str(step.get("url", "")).strip()
+            if not site and not url:
+                return False, "open_web requiere 'site' o 'url'."
+            if url:
+                from urllib.parse import urlparse
+                parsed = urlparse(url)
+                if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                    return False, f"URL no permitida: {url}"
+        
         return True, "OK"
 
 ========================================
@@ -164336,7 +164650,11 @@ ARCHIVO: security\permissions.json
         "close_process",
         "open_discovered_app",
         "refresh_index",
-         "search_content"
+        "search_content",
+        "list_skills",
+        "check_status",
+        "open_browser",
+        "open_web"
     ],
     "confirm_actions": [
         "close_process",
@@ -164361,6 +164679,9 @@ ARCHIVO: security\permissions.json
         "C:/Program Files",
         "C:/Program Files (x86)",
         "C:/ProgramData"
+    ],
+    "portable_exe_roots": [
+        "C:/Users/Usuario/Desktop/DISCO D/GAMES"
     ],
     "max_plan_steps": 3
 }
@@ -164485,6 +164806,17 @@ class ApplicationTool:
     def open_discovered(self, target: str, kind: str, name: str = "") -> str:
         if kind == "configured":
             return self.open_app(target)
+        
+        if kind == "portable_exe":
+            from tools.app_discoverer import get_portable_exe_roots
+
+            exe_path = Path(target).resolve()
+            if exe_path.suffix.lower() != ".exe" or not exe_path.is_file():
+                raise PermissionError(f"Ejecutable no válido: {exe_path}")
+            if not any(exe_path.is_relative_to(r) for r in get_portable_exe_roots()):
+                raise PermissionError(f"Ejecutable fuera de carpetas permitidas: {exe_path}")
+            subprocess.Popen([str(exe_path)], cwd=str(exe_path.parent))
+            return f"Juego/programa iniciado: {name or exe_path.stem}"
 
         if kind == "steam":
             if not re.fullmatch(r"steam://rungameid/\d+", target):
@@ -164579,7 +164911,12 @@ APPS_INDEX_FILE = BASE_DIR / "data" / "paths" / "apps_index.json"
 SETTINGS_FILE = BASE_DIR / "config" / "settings.json"
 
 SKIP_KEYWORDS = ("uninstall", "desinstalar", "readme", "leeme", "manual", "ayuda", "help")
-
+PATHS_INDEX_FILE = BASE_DIR / "data" / "paths" / "paths.json"
+PERMISSIONS_FILE = BASE_DIR / "security" / "permissions.json"
+SKIP_EXE_KEYWORDS = (
+    "uninstall", "unins", "setup", "install", "updater", "update",
+    "crash", "redist", "vcredist", "dxsetup", "dotnet", "helper",
+)
 
 def normalize_app_name(text: str) -> str:
     text = text.lower().strip()
@@ -164588,6 +164925,24 @@ def normalize_app_name(text: str) -> str:
     text = re.sub(r"[^\w\s]", " ", text).replace("_", " ")
     return " ".join(text.split())
 
+def get_portable_exe_roots(permissions_file: Path | None = None) -> list[Path]:
+    perm_path = permissions_file or PERMISSIONS_FILE
+    if not perm_path.is_file():
+        return []
+    try:
+        rules = json.loads(perm_path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+    roots: list[Path] = []
+    for raw in rules.get("portable_exe_roots", []):
+        try:
+            p = Path(raw).expanduser().resolve()
+            if p.is_dir():
+                roots.append(p)
+        except OSError:
+            continue
+    return roots
 
 def get_allowed_shortcut_roots() -> list[Path]:
     candidates = [
@@ -164607,10 +164962,57 @@ def get_allowed_shortcut_roots() -> list[Path]:
 
 
 class AppDiscoverer:
+    _mem_mtime: float | None = None
+    _mem_items: list[dict] = []
+    
     def __init__(self, index_file: Path | None = None):
         self.index_file = index_file or APPS_INDEX_FILE
         self.index_file.parent.mkdir(parents=True, exist_ok=True)
+        
+    def _scan_portable_exes(self) -> list[dict]:
+        if not PATHS_INDEX_FILE.is_file():
+            return []
+        portable_roots = get_portable_exe_roots()
+        if not portable_roots:
+            return []
 
+        from security.path_validator import PathValidator
+        pv = PathValidator(PERMISSIONS_FILE)
+
+        try:
+            items_raw = json.loads(PATHS_INDEX_FILE.read_text(encoding="utf-8")).get("items", [])
+        except Exception:
+            return []
+
+        items: list[dict] = []
+        for entry in items_raw:
+            if entry.get("type") != "file" or entry.get("extension", "").lower() != ".exe":
+                continue
+            raw_path = entry.get("path", "")
+            try:
+                exe_path = Path(raw_path).resolve()
+            except OSError:
+                continue
+            if not exe_path.is_file() or not pv.is_path_allowed(str(exe_path))[0]:
+                continue
+            if not any(exe_path.is_relative_to(r) for r in portable_roots):
+                continue
+
+            stem = exe_path.stem
+            norm = normalize_app_name(stem)
+            if not norm or any(bad in norm for bad in SKIP_KEYWORDS + SKIP_EXE_KEYWORDS):
+                continue
+
+            items.append({
+                "name": stem,
+                "norm_name": norm,
+                "kind": "portable_exe",
+                "source": "Portable",
+                "target": str(exe_path).replace("\\", "/"),
+            })
+        return items
+    
+    
     def _scan_uwp_apps(self) -> list[dict]:
         import subprocess
 
@@ -164718,6 +165120,7 @@ class AppDiscoverer:
             + self._scan_steam_games()
             + self._scan_shortcuts()
             + self._scan_uwp_apps()
+            + self._scan_portable_exes()
         )
         dedup: dict[str, dict] = {}
         for item in raw_items:
@@ -164737,8 +165140,14 @@ class AppDiscoverer:
         if not self.index_file.is_file():
             return self.build_index().get("items", [])
         try:
+            mtime = self.index_file.stat().st_mtime
+            if AppDiscoverer._mem_mtime == mtime and AppDiscoverer._mem_items:
+                return AppDiscoverer._mem_items
             data = json.loads(self.index_file.read_text(encoding="utf-8"))
-            return data.get("items", [])
+            items = data.get("items", [])
+            AppDiscoverer._mem_mtime = mtime
+            AppDiscoverer._mem_items = items
+            return items
         except Exception:
             return self.build_index().get("items", [])
 
@@ -164768,6 +165177,109 @@ class AppDiscoverer:
 
         scored.sort(key=lambda x: x["score"], reverse=True)
         return scored[:limit]
+
+========================================
+ARCHIVO: tools\browser.py
+========================================
+import json
+import os
+import shutil
+import subprocess
+from difflib import SequenceMatcher
+from pathlib import Path
+from urllib.parse import urlparse
+
+from tools.file_finder import normalize_search_text
+
+
+class BrowserTool:
+    def __init__(self, settings: dict):
+        self.applications = settings.get("applications", {})
+
+    def _chrome_exe(self) -> str:
+        raw = self.applications.get("chrome", "")
+        if raw and Path(raw).expanduser().is_file():
+            return str(Path(raw).expanduser())
+        found = shutil.which("chrome") or shutil.which("chrome.exe")
+        if found:
+            return found
+        fallback = Path("C:/Program Files/Google/Chrome/Application/chrome.exe")
+        if fallback.is_file():
+            return str(fallback)
+        raise FileNotFoundError("No se encontró el ejecutable de Google Chrome.")
+
+    def discover_chrome_profiles(self) -> list[dict]:
+        local_app_data = os.environ.get("LOCALAPPDATA", "")
+        if not local_app_data:
+            return []
+        local_state = Path(local_app_data) / "Google" / "Chrome" / "User Data" / "Local State"
+        if not local_state.is_file():
+            return []
+
+        try:
+            data = json.loads(local_state.read_text(encoding="utf-8"))
+        except Exception:
+            return []
+
+        info_cache = data.get("profile", {}).get("info_cache", {})
+        profiles = []
+        for directory, info in info_cache.items():
+            if not isinstance(info, dict):
+                continue
+            display_name = str(
+                info.get("name") or info.get("shortcut_name") or info.get("gaia_name") or directory
+            ).strip()
+            profiles.append({
+                "directory": directory,
+                "name": display_name,
+                "norm_name": normalize_search_text(display_name),
+            })
+        return sorted(profiles, key=lambda p: p["directory"])
+
+    def find_profile(self, query: str) -> dict | None:
+        norm_q = normalize_search_text(query)
+        if not norm_q:
+            return None
+        profiles = self.discover_chrome_profiles()
+        best = None
+        best_score = 0.0
+
+        for prof in profiles:
+            p_norm = prof["norm_name"]
+            dir_norm = normalize_search_text(prof["directory"])
+            if norm_q == p_norm or norm_q == dir_norm:
+                return prof
+            if norm_q in p_norm:
+                score = 0.90
+            else:
+                score = SequenceMatcher(None, norm_q, p_norm).ratio()
+            if score > best_score:
+                best_score = score
+                best = prof
+
+        return best if best and best_score >= 0.72 else None
+
+    def open_chrome(self, profile: str = "", url: str = "") -> str:
+        exe = self._chrome_exe()
+        cmd = [exe]
+        chosen_label = "predeterminado"
+
+        if profile:
+            matched = self.find_profile(profile)
+            if not matched:
+                available = ", ".join(p["name"] for p in self.discover_chrome_profiles()) or "ninguno"
+                raise ValueError(f"Perfil de Chrome '{profile}' no encontrado. Disponibles: {available}")
+            cmd.append(f"--profile-directory={matched['directory']}")
+            chosen_label = f"{matched['name']} ({matched['directory']})"
+
+        if url:
+            parsed = urlparse(url)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise PermissionError(f"URL no permitida: {url}")
+            cmd.append(url)
+
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return f"Chrome abierto (perfil: {chosen_label})" + (f" -> {url}" if url else "")
 
 ========================================
 ARCHIVO: tools\content_search.py
@@ -165501,6 +166013,104 @@ class ProjectTool:
         return f"Carpeta de proyecto abierta: {project_path}"
 
 ========================================
+ARCHIVO: tools\web_tools.py
+========================================
+import json
+import os
+import subprocess
+from pathlib import Path
+from urllib.parse import quote_plus
+
+from tools.browser import BrowserTool
+from tools.file_finder import normalize_search_text
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+WEB_SITES_FILE = BASE_DIR / "config" / "web_sites.json"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def _copy_to_clipboard(text: str) -> bool:
+    if not text:
+        return False
+    try:
+        env = os.environ.copy()
+        env["POS_CLIP"] = text
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", "Set-Clipboard -Value $env:POS_CLIP"],
+            env=env,
+            capture_output=True,
+            creationflags=NO_WINDOW,
+            timeout=3,
+        )
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
+class WebTools:
+    def __init__(self, settings: dict, sites_file: Path | None = None):
+        self.browser = BrowserTool(settings)
+        self.sites_file = sites_file or WEB_SITES_FILE
+
+    def load_sites(self) -> dict[str, dict]:
+        if not self.sites_file.is_file():
+            return {}
+        try:
+            return json.loads(self.sites_file.read_text(encoding="utf-8")).get("sites", {})
+        except Exception:
+            return {}
+
+    def find_site(self, name: str) -> tuple[str, dict] | None:
+        norm = normalize_search_text(name)
+        if not norm:
+            return None
+        for key, cfg in self.load_sites().items():
+            if normalize_search_text(key) == norm:
+                return key, cfg
+            for alias in cfg.get("aliases", []):
+                if normalize_search_text(alias) == norm:
+                    return key, cfg
+        return None
+
+    def open_site(
+        self,
+        site: str = "",
+        query: str = "",
+        prompt: str = "",
+        profile: str = "",
+        url: str = "",
+    ) -> str:
+        clean_text = (prompt or query).strip()
+        target_url = url.strip()
+        chosen_profile = profile.strip()
+        site_label = site.strip()
+        copy_prompt = False
+
+        if site_label:
+            found = self.find_site(site_label)
+            if not found:
+                available = ", ".join(sorted(self.load_sites()))
+                raise ValueError(f"Sitio '{site_label}' no encontrado en web_sites.json. Disponibles: {available}")
+            site_key, cfg = found
+            site_label = site_key
+            copy_prompt = bool(cfg.get("copy_prompt", False))
+            if not chosen_profile:
+                chosen_profile = str(cfg.get("default_profile", "")).strip()
+            if clean_text and cfg.get("search_url"):
+                target_url = cfg["search_url"].format(query=quote_plus(clean_text))
+            elif not target_url:
+                target_url = cfg.get("url", "")
+
+        if not target_url:
+            raise ValueError("open_web requiere 'site' o 'url'.")
+
+        copied = _copy_to_clipboard(clean_text) if (copy_prompt and clean_text) else False
+        res = self.browser.open_chrome(profile=chosen_profile, url=target_url)
+        if copied and "{query}" not in (self.find_site(site_label)[1].get("search_url", "") if site_label and self.find_site(site_label) else ""):
+            return f"{res} | Prompt copiado al portapapeles (Ctrl+V)"
+        return res
+
+========================================
 ARCHIVO: ui\main_window.py
 ========================================
 import json
@@ -166177,6 +166787,8 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
+from tools.browser import BrowserTool
+from tools.web_tools import WebTools
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
@@ -166260,6 +166872,9 @@ CONCEPT_SYNONYMS = {
     "entorno de trabajo": "work_mode",
     "jornada": "work_mode",
     "trabajar": "work_mode",
+    "calculadora": "calculator",
+    "reloj": "clock",
+    "bloc de notas": "notepad",
 }
 
 CONTEXT_QUERIES = {
@@ -166323,8 +166938,17 @@ def _strip_lead_ins(norm_text: str) -> str:
 
 def _apply_synonym(phrase: str) -> str:
     norm = normalize_text(phrase)
-    return CONCEPT_SYNONYMS.get(norm, norm)
-
+    if norm in CONCEPT_SYNONYMS:
+        return CONCEPT_SYNONYMS[norm]
+    best_k = None
+    best_r = 0.0
+    for k in CONCEPT_SYNONYMS:
+        if abs(len(norm) - len(k)) <= 2 and len(norm) >= 5:
+            r = SequenceMatcher(None, norm, k).ratio()
+            if r > best_r:
+                best_r = r
+                best_k = k
+    return CONCEPT_SYNONYMS[best_k] if best_k and best_r >= 0.88 else norm
 
 def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
     if not target_phrase or not section:
@@ -166436,6 +167060,79 @@ def interpret_instruction(
 
     # Si es petición compuesta (ej: "Abre Chrome y después abre mi proyecto..."), delegar a IA
     padded = f" {stripped} "
+
+    def _extract_profile(text_seg: str) -> tuple[str, str]:
+        m = re.search(
+            r"\s+(?:con\s+el\s+perfil\s+(?:de\s+)?|en\s+el\s+perfil\s+(?:de\s+)?|en\s+perfil\s+)([a-z0-9._ -]+)$",
+            text_seg,
+        )
+        if not m:
+            return text_seg.strip(), ""
+        prof_candidate = m.group(1).strip()
+        matched = BrowserTool(settings).find_profile(prof_candidate)
+        if matched:
+            return text_seg[:m.start()].strip(), matched["directory"]
+        return text_seg.strip(), ""
+
+    # Seguimiento conversacional: "preguntale que es docker" (usa last_site y last_profile)
+    m_followup = re.match(r"^(?:pregunta|preguntale|dile|busca\s+ahi)(?:\s+que)?\s+(.+)$", stripped)
+    if m_followup and not re.match(r"^(?:pregunta|preguntale)\s+a\s+", stripped):
+        return {"intent": "context", "target_type": "ask_last_site", "prompt": m_followup.group(1).strip()}
+
+    web_sites = WebTools(settings).load_sites()
+    site_names = []
+    for s_key, s_cfg in web_sites.items():
+        site_names.append(normalize_text(s_key))
+        site_names.extend(normalize_text(a) for a in s_cfg.get("aliases", []))
+    site_names = sorted({n for n in site_names if n}, key=len, reverse=True)
+
+    if site_names:
+        sites_pat = "|".join(re.escape(n) for n in site_names)
+        # 1. "busca <X> en <sitio>..." o "busca en <sitio> <X>..."
+        m_ws = re.match(rf"^(?:busca|buscame|pon|ponme|ver)\s+(.+?)\s+en\s+({sites_pat})(?:\s+(.+))?$", stripped) or re.match(
+            rf"^(?:busca|buscame)\s+en\s+({sites_pat})\s+(.+)$", stripped
+        )
+        if m_ws:
+            g1, g2 = m_ws.group(1).strip(), m_ws.group(2).strip()
+            if g1 in site_names:
+                site_q, raw_q = g1, g2
+            else:
+                site_q, raw_q = g2, f"{g1} {m_ws.group(3) or ''}".strip()
+            q_clean, prof = _extract_profile(raw_q)
+            return {
+                "intent": "step",
+                "step": {"action": "open_web", "site": site_q, "query": q_clean, **({"profile": prof} if prof else {})},
+            }
+
+        # 2. "preguntale a <sitio> <texto>"
+        m_ask = re.match(rf"^(?:pregunta|preguntale)\s+a\s+({sites_pat})(?:\s+(?:sobre|que))?\s+(.+)$", stripped)
+        if m_ask:
+            prompt_clean, prof = _extract_profile(m_ask.group(2).strip())
+            return {
+                "intent": "step",
+                "step": {"action": "open_web", "site": m_ask.group(1), "prompt": prompt_clean, **({"profile": prof} if prof else {})},
+            }
+
+        # 3. "abre <sitio> [con el perfil X] [y preguntale Y]"
+        m_open_site = re.match(rf"^(?:abre|inicia|entra\s+a)\s+({sites_pat})(.*)$", stripped)
+        if m_open_site:
+            site_q = m_open_site.group(1)
+            rest_s = m_open_site.group(2).strip()
+            prompt_txt = ""
+            m_tail = re.search(r"\s+(?:y\s+)?(?:pregunta|preguntale)(?:\s+que)?\s+(.+)$", rest_s)
+            if m_tail:
+                prompt_txt = m_tail.group(1).strip()
+                rest_s = rest_s[:m_tail.start()].strip()
+            _, prof = _extract_profile(f" {rest_s}" if rest_s else "")
+            step = {"action": "open_web", "site": site_q}
+            if prompt_txt:
+                step["prompt"] = prompt_txt
+            if prof:
+                step["profile"] = prof
+            return {"intent": "step", "step": step}
+
+    
+    
     if any(conn in padded for conn in MULTI_STEP_CONNECTORS) and len(stripped.split()) >= 4:
         return None
 
@@ -166443,9 +167140,28 @@ def interpret_instruction(
     if stripped in CONTEXT_QUERIES:
         return {"intent": "memory_query", "query_type": CONTEXT_QUERIES[stripped]}
 
-
+    if stripped in {
+    "que aplicaciones tengo abiertas", "que apps tengo abiertas",
+    "que esta abierto", "apps activas", "procesos activos", "estado del sistema",
+                    }:
+        return {"intent": "step", "step": {"action": "check_status"}}
+    
     if stripped in {"actualiza el indice", "actualizar indice", "reindexar", "reindexar pc", "escanea aplicaciones"}:
         return {"intent": "step", "step": {"action": "refresh_index"}}
+    
+    m_prof = re.match(
+        r"^(?:abre|inicia|pon)\s+(?:mi\s+|el\s+)?(?:(?:(?:google\s+)?chrome|google|navegador|browser)\s+(?:con\s+el\s+perfil\s+(?:de\s+)?|de\s+|para\s+)|perfil\s+(?:de\s+)?(?:google\s+|chrome\s+|navegador\s+)?(?:de\s+|para\s+)?)(.+)$",
+        stripped,
+    )
+    if m_prof:
+        prof_q = re.sub(r"\s+en\s+(?:(?:google\s+)?chrome|google|navegador|browser)$", "", m_prof.group(1)).strip()
+        matched_prof = BrowserTool(settings).find_profile(prof_q)
+        if matched_prof:
+            return {
+                "intent": "step",
+                "step": {"action": "open_browser", "profile": matched_prof["directory"]},
+            }
+    
 
     # 2. Comandos exactos en commands.json
     command_id = recognize_command(text, catalog=catalog)
@@ -166477,7 +167193,7 @@ def interpret_instruction(
             mode = "open"
         else:
             from tools.app_discoverer import AppDiscoverer
-            if AppDiscoverer().find(bare, limit=1, min_score=0.88):
+            if AppDiscoverer().find(mapped_bare, limit=1, min_score=0.85):
                 mode = "open"
             else:
                 return None
@@ -166558,7 +167274,7 @@ def interpret_instruction(
         if script_key:
             return {"intent": "step", "step": {"action": "run_script", "target": script_key}}
         from tools.app_discoverer import AppDiscoverer
-        discovered = AppDiscoverer().find(raw_entity, limit=1, min_score=0.85)
+        discovered = AppDiscoverer().find(mapped_entity, limit=1, min_score=0.85)
         if discovered:
             m = discovered[0]
             if m["kind"] == "configured":

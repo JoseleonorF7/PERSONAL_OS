@@ -128,4 +128,15 @@ class AccessController:
              if parsed.scheme not in {"http", "https"} or not parsed.netloc:
                  return False, f"URL no permitida: {url}"
              
+        elif action == "open_web":
+            site = str(step.get("site", "")).strip()
+            url = str(step.get("url", "")).strip()
+            if not site and not url:
+                return False, "open_web requiere 'site' o 'url'."
+            if url:
+                from urllib.parse import urlparse
+                parsed = urlparse(url)
+                if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                    return False, f"URL no permitida: {url}"
+        
         return True, "OK"

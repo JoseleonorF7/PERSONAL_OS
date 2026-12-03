@@ -1,0 +1,72 @@
+{
+    "sites": {
+        "youtube": {
+            "url": "https://www.youtube.com/",
+            "search_url": "https://www.youtube.com/results?search_query={query}",
+            "default_profile": "",
+            "title_hint": "YouTube",
+            "new_window": true,
+            "aliases": ["yt"]
+        },
+        "google": {
+            "url": "https://www.google.com/",
+            "search_url": "https://www.google.com/search?q={query}",
+            "default_profile": "",
+            "title_hint": "Google",
+            "new_window": true,
+            "aliases": ["internet", "web"]
+        },
+        "gemini": {
+            "url": "https://gemini.google.com/app",
+            "copy_prompt": true,
+            "auto_paste": true,
+            "auto_submit": true,
+            "submit_delay_ms": 2800,
+            "focus_input_click": [0.5, 0.86],
+            "title_hint": "Gemini",
+            "new_window": true,
+            "default_profile": "Student",
+            "aliases": ["google gemini"]
+        },
+        "chatgpt": {
+            "url": "https://chatgpt.com/",
+            "search_url": "https://chatgpt.com/?q={query}",
+            "copy_prompt": true,
+            "auto_paste": false,
+            "auto_submit": true,
+            "submit_delay_ms": 3000,
+            "focus_input_click": [0.5, 0.85],
+            "title_hint": "ChatGPT",
+            "new_window": true,
+            "default_profile": ""
+        },
+        "claude": {
+            "url": "https://claude.ai/new",
+            "copy_prompt": true,
+            "auto_paste": true,
+            "auto_submit": true,
+            "submit_delay_ms": 2600,
+            "focus_input_click": [0.5, 0.56],
+            "title_hint": "Claude",
+            "new_window": true,
+            "default_profile": ""
+        },
+        "perplexity": {
+            "url": "https://www.perplexity.ai/",
+            "search_url": "https://www.perplexity.ai/search?q={query}",
+            "copy_prompt": true,
+            "auto_paste": false,
+            "auto_submit": false,
+            "title_hint": "Perplexity",
+            "new_window": true,
+            "default_profile": ""
+        },
+        "github": {
+            "url": "https://github.com/",
+            "search_url": "https://github.com/search?q={query}",
+            "default_profile": "",
+            "title_hint": "GitHub",
+            "new_window": true
+        }
+    }
+}

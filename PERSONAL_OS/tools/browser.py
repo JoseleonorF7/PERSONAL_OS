@@ -5,9 +5,7 @@ import subprocess
 from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import urlparse
-
 from tools.file_finder import normalize_search_text
-
 
 class BrowserTool:
     def __init__(self, settings: dict):
@@ -76,7 +74,15 @@ class BrowserTool:
 
         return best if best and best_score >= 0.72 else None
 
-    def open_chrome(self, profile: str = "", url: str = "") -> str:
+    def open_chrome_tracked(
+        self,
+        profile: str = "",
+        url: str = "",
+        new_window: bool = False,
+        title_hint: str = "",
+    ) -> tuple[str, int | None]:
+        from tools.win32_helper import find_new_or_matching_window, list_visible_hwnds
+
         exe = self._chrome_exe()
         cmd = [exe]
         chosen_label = "predeterminado"
@@ -89,11 +95,21 @@ class BrowserTool:
             cmd.append(f"--profile-directory={matched['directory']}")
             chosen_label = f"{matched['name']} ({matched['directory']})"
 
+        if new_window:
+            cmd.append("--new-window")
+
         if url:
             parsed = urlparse(url)
             if parsed.scheme not in {"http", "https"} or not parsed.netloc:
                 raise PermissionError(f"URL no permitida: {url}")
             cmd.append(url)
 
+        before = list_visible_hwnds()
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return f"Chrome abierto (perfil: {chosen_label})" + (f" -> {url}" if url else "")
+        hwnd = find_new_or_matching_window(title_hint=title_hint, previous_hwnds=before, timeout=6.0)
+        msg = f"Chrome abierto (perfil: {chosen_label})" + (f" -> {url}" if url else "")
+        return msg, hwnd
+
+    def open_chrome(self, profile: str = "", url: str = "", new_window: bool = False) -> str:
+        msg, _ = self.open_chrome_tracked(profile=profile, url=url, new_window=new_window)
+        return msg

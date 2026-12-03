@@ -1,158 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-11-30T10:48:42",
-            "input": "El color es así que ha hecho una idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de la idea de",
-            "intent": "open_file",
-            "target": "color es asi que ha hecho idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea idea",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\BOOK AND IDEAS\\BOOK AND IDEAS.rar"
-        },
-        {
-            "timestamp": "2026-11-30T10:48:59",
-            "input": "La conocida pasada...",
-            "intent": "open_file",
-            "target": "conocida pasada",
-            "success": false,
-            "message": "No se encontró el archivo: conocida pasada"
-        },
-        {
-            "timestamp": "2026-11-30T10:49:10",
-            "input": "Y no hay que saber que estamos con, ni me quien eres. Estamos de vuelta con.",
-            "intent": "open_file",
-            "target": "y no hay que saber que estamos con ni me quien eres estamos vuelta con",
-            "success": false,
-            "message": "No se encontró el archivo: y no hay que saber que estamos con ni me quien eres estamos vuelta con"
-        },
-        {
-            "timestamp": "2026-11-30T10:49:21",
-            "input": "Y ahora un poquito de como marco ese ante y después le doy mil en los unidos, no tiene que ir a la viata.",
-            "intent": "open_file",
-            "target": "y ahora poquito como marco ese ante y despues le doy mil unidos no tiene que ir viata",
-            "success": false,
-            "message": "No se encontró el archivo: y ahora poquito como marco ese ante y despues le doy mil unidos no tiene que ir viata"
-        },
-        {
-            "timestamp": "2026-11-30T10:49:33",
-            "input": "En completo se va a llamar que se me va a llamar a la serie de información.",
-            "intent": "open_file",
-            "target": "completo se va llamar que se me va llamar serie informacion",
-            "success": false,
-            "message": "No se encontró el archivo: completo se va llamar que se me va llamar serie informacion"
-        },
-        {
-            "timestamp": "2026-11-30T10:49:43",
-            "input": "No hay por un día, recuerdos, que...",
-            "intent": "open_file",
-            "target": "no hay dia recuerdos que",
-            "success": false,
-            "message": "No se encontró el archivo: no hay dia recuerdos que"
-        },
-        {
-            "timestamp": "2026-11-30T10:50:09",
-            "input": "Encontarla, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que bajar, no hay que",
-            "intent": "open_file",
-            "target": "encontarla no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que",
-            "success": false,
-            "message": "No se encontró el archivo: encontarla no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que bajar no hay que"
-        },
-        {
-            "timestamp": "2026-11-30T10:50:26",
-            "input": "No sé, receta de la sala, que no paso de agua.",
-            "intent": "open_file",
-            "target": "no se receta sala que no paso agua",
-            "success": false,
-            "message": "No se encontró el archivo: no se receta sala que no paso agua"
-        },
-        {
-            "timestamp": "2026-11-30T10:50:43",
-            "input": "Me conceda el señón y en ese momento, el confesiono de ánita es muy llomping.",
-            "intent": "open_file",
-            "target": "me conceda senon y ese momento confesiono anita es muy llomping",
-            "success": false,
-            "message": "No se encontró el archivo: me conceda senon y ese momento confesiono anita es muy llomping"
-        },
-        {
-            "timestamp": "2026-11-30T10:51:10",
-            "input": "A lo que sí me voy a dar, a lo que sí me voy a dar.",
-            "intent": "open_file",
-            "target": "lo que si me voy dar lo que si me voy dar",
-            "success": false,
-            "message": "No se encontró el archivo: lo que si me voy dar lo que si me voy dar"
-        },
-        {
-            "timestamp": "2026-11-30T10:51:30",
-            "input": "Obviamente la vida de que está volviendo.",
-            "intent": "open_file",
-            "target": "obviamente vida que esta volviendo",
-            "success": false,
-            "message": "No se encontró el archivo: obviamente vida que esta volviendo"
-        },
-        {
-            "timestamp": "2026-11-30T10:52:23",
-            "input": "Y no es de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura de pecura",
-            "intent": "open_file",
-            "target": "y no es pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura",
-            "success": false,
-            "message": "No se encontró el archivo: y no es pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura pecura"
-        },
-        {
-            "timestamp": "2026-11-30T10:53:02",
-            "input": "Para que la gente conozca de Dios, atravese de la plataforma y con los mensajes contuntentes.",
-            "intent": "open_file",
-            "target": "para que gente conozca dios atravese plataforma y con mensajes contuntentes",
-            "success": false,
-            "message": "No se encontró el archivo: para que gente conozca dios atravese plataforma y con mensajes contuntentes"
-        },
-        {
-            "timestamp": "2026-11-30T10:53:22",
-            "input": "y me quien eres. Estamos en vuelta con, de me quien eres.",
-            "intent": "open_file",
-            "target": "y me quien eres estamos vuelta con me quien eres",
-            "success": false,
-            "message": "No se encontró el archivo: y me quien eres estamos vuelta con me quien eres"
-        },
-        {
-            "timestamp": "2026-11-30T10:54:24",
-            "input": "Comandos de voz en español, abre documentos, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre visual studio code, abre",
-            "intent": "open_file",
-            "target": "comandos voz espanol abre documentos abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre",
-            "success": false,
-            "message": "No se encontró el archivo: comandos voz espanol abre documentos abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre visual studio code abre"
-        },
-        {
-            "timestamp": "2026-11-30T10:54:35",
-            "input": "Este es muy bonito que una tica de trabajo conmigo eso y yo salgo, se que me entraba.",
-            "intent": "open_file",
-            "target": "este es muy bonito que tica trabajo conmigo eso y yo salgo se que me entraba",
-            "success": false,
-            "message": "No se encontró el archivo: este es muy bonito que tica trabajo conmigo eso y yo salgo se que me entraba"
-        },
-        {
-            "timestamp": "2026-11-30T10:55:24",
-            "input": "El truco para el volto de la pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf,",
-            "intent": "open_file",
-            "target": "truco para volto abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf",
-            "success": false,
-            "message": "No se encontró el archivo: truco para volto abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf"
-        },
-        {
-            "timestamp": "2026-11-30T10:55:46",
-            "input": "Se convierte en pasores, los pasó muy rullos, yo me quiebra, que sofué en el 2015.",
-            "intent": "open_file",
-            "target": "se convierte pasores paso muy rullos yo me quiebra que sofue 2015",
-            "success": false,
-            "message": "No se encontró el archivo: se convierte pasores paso muy rullos yo me quiebra que sofue 2015"
-        },
-        {
-            "timestamp": "2026-11-30T10:56:26",
-            "input": "Que uno tiene que guiar un encar, jala una muy bonita y con romántico todos los años,",
-            "intent": "open_file",
-            "target": "que uno tiene que guiar encar jala muy bonita y con romantico todos anos",
-            "success": false,
-            "message": "No se encontró el archivo: que uno tiene que guiar encar jala muy bonita y con romantico todos anos"
-        },
-        {
             "timestamp": "2026-11-30T10:56:37",
             "input": "Entonces, cuando tu te compras con un...",
             "intent": "open_file",
@@ -1599,6 +1447,158 @@
             "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 2.exe",
             "success": true,
             "message": "Juego/programa iniciado: Bad Ice Cream 2"
+        },
+        {
+            "timestamp": "2026-12-02T18:45:58",
+            "input": "busca python en youtube con el perfil student",
+            "intent": "search_youtube",
+            "target": "python",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://www.youtube.com/results?search_query=python"
+        },
+        {
+            "timestamp": "2026-12-02T18:47:08",
+            "input": "busca en google arquitectura limpia en python",
+            "intent": "search_web",
+            "target": "arquitectura limpia en python",
+            "success": true,
+            "message": "Chrome abierto (perfil: predeterminado) -> https://www.google.com/search?q=arquitectura+limpia+en+python"
+        },
+        {
+            "timestamp": "2026-12-02T19:14:46",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "cannot access local variable 'WebTools' where it is not associated with a value"
+        },
+        {
+            "timestamp": "2026-12-02T19:18:25",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "cannot access local variable 'WebTools' where it is not associated with a value"
+        },
+        {
+            "timestamp": "2026-12-02T19:22:28",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "cannot access local variable 'WebTools' where it is not associated with a value"
+        },
+        {
+            "timestamp": "2026-12-02T19:29:25",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27))"
+        },
+        {
+            "timestamp": "2026-12-02T19:29:37",
+            "input": "abre gemini",
+            "intent": "open_web",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Acción no autorizada: open_web"
+        },
+        {
+            "timestamp": "2026-12-02T19:29:43",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27))"
+        },
+        {
+            "timestamp": "2026-12-02T19:29:48",
+            "input": "abre gemini",
+            "intent": "open_web",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Acción no autorizada: open_web"
+        },
+        {
+            "timestamp": "2026-12-02T19:37:14",
+            "input": "abre chrome con el perfil student",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27))"
+        },
+        {
+            "timestamp": "2026-12-02T19:37:35",
+            "input": "abre gemini",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app"
+        },
+        {
+            "timestamp": "2026-12-02T19:37:59",
+            "input": "preguntale que es docker",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app"
+        },
+        {
+            "timestamp": "2026-12-02T19:38:24",
+            "input": "preguntale que es docker",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-02T19:38:47",
+            "input": "busca python en youtube con el perfil student",
+            "intent": "open_web",
+            "target": "python",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://www.youtube.com/results?search_query=python"
+        },
+        {
+            "timestamp": "2026-12-02T19:39:13",
+            "input": "busca en google arquitectura limpia en python",
+            "intent": "open_web",
+            "target": "arquitectura limpia en python",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://www.google.com/search?q=arquitectura+limpia+en+python"
+        },
+        {
+            "timestamp": "2026-12-02T19:39:32",
+            "input": "preguntale a chatgpt que es un agente ia",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://chatgpt.com/?q=es+un+agente+ia"
+        },
+        {
+            "timestamp": "2026-12-02T23:05:18",
+            "input": "busca en gemini que es docker",
+            "intent": "open_web",
+            "target": "que es docker",
+            "success": false,
+            "message": "'BrowserTool' object has no attribute 'open_chrome_tracked'"
+        },
+        {
+            "timestamp": "2026-12-02T23:09:53",
+            "input": "busca en gemini que es docker",
+            "intent": "open_web",
+            "target": "que es docker",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-02T23:12:04",
+            "input": "preguntale a chatgpt responde solo ok",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://chatgpt.com/?q=responde+solo+ok | Prompt enviado automáticamente"
         }
     ]
 }

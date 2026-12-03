@@ -9,28 +9,14 @@ from core.execution_engine import ExecutionEngine
 from core.memory_manager import MemoryManager
 from core.resource_resolver import ResourceResolver
 from voice.voice_listener import CLOSE_VERBS, OPEN_VERBS, SEARCH_VERBS, interpret_instruction, normalize_text
+from core.skill_commands import SkillCommandHandler
+from tools.web_tools import WebTools
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
 
 SPLIT_CONNECTOR_RE = re.compile(
     r"\s*(?:,|(?:\s+y\s+(?:despu[eé]s|luego)\s+)|(?:\s+(?:despu[eé]s|luego)\s+)|(?:\s+y\s+))\s*",
-    flags=re.IGNORECASE,
-)
-TEACH_SKILL_RE = re.compile(
-    r"^(?:aprende(?:\s+que)?|ense[nñ]a(?:\s+que)?|recuerda(?:\s+que)?)\s+(.+?)\s+(?:es|significa|haz)\s+(.+)$",
-    flags=re.IGNORECASE,
-)
-TEACH_WHEN_RE = re.compile(
-    r"^(?:aprende|ense[nñ]a|recuerda)?[:\s]*cuando\s+(?:diga|te\s+diga)\s+(.+?)\s+(?:haz|ejecuta|abre)\s+(.+)$",
-    flags=re.IGNORECASE,
-)
-SAVE_LAST_RE = re.compile(
-    r"^(?:guarda|recuerda)\s+(?:eso|lo\s+[uú]ltimo|esto)\s+como\s+(.+)$",
-    flags=re.IGNORECASE,
-)
-FORGET_SKILL_RE = re.compile(
-    r"^(?:olvida|borra|elimina)\s+(?:la\s+habilidad\s+|el\s+comando\s+|la\s+rutina\s+)?(.+)$",
     flags=re.IGNORECASE,
 )
 
@@ -51,6 +37,7 @@ class CommandRouter:
         self.resolver = ResourceResolver()
         self.confirm_handler = confirm_handler or self._default_confirm
         self.output_handler = output_handler or (lambda msg: print(msg, flush=True))
+        self.skill_handler = SkillCommandHandler(self)
 
 
     def _resolve_steps_for_skill(self, actions_text: str, settings: dict, catalog: dict) -> list[dict] | None:
@@ -260,9 +247,22 @@ class CommandRouter:
             action = step.get("action", "unknown")
             target = str(step.get("target") or step.get("query") or step.get("path") or "")
             try:
+                if action == "open_web" and not step.get("profile"):
+                    found_site = WebTools(settings).find_site(step.get("site", ""))
+                    site_def_prof = found_site[1].get("default_profile") if found_site else ""
+                    if not site_def_prof and self.memory.recall("last_profile"):
+                        step = {**step, "profile": self.memory.recall("last_profile")}
                 result = engine.execute_step(step)
                 self.memory.record_execution(raw_phrase, action, target, True, result)
+                
                 done.append(result)
+                if action == "open_browser" and step.get("profile"):
+                 self.memory.remember("last_profile", step["profile"])
+                elif action == "open_web":
+                 if step.get("site"):
+                     self.memory.remember("last_site", step["site"])
+                 if step.get("profile"):
+                     self.memory.remember("last_profile", step["profile"])
                 if trace_out is not None:
                     trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:550]})
                 self._emit(result)
@@ -354,21 +354,28 @@ class CommandRouter:
         return last_ok
 
     def run_phrase(self, phrase: str) -> bool:
-        
         phrase = phrase.strip()
         if len(phrase) >= 2 and phrase[0] == phrase[-1] and phrase[0] in {'"', "'"}:
             phrase = phrase[1:-1].strip()
-        
-        
+
+        settings, catalog, engine = self._build_runtime()
+        parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
+        is_web_query = bool(
+            parsed_preview
+            and (
+                (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") == "open_web")
+                or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
+            )
+        )
+
         lower_norm = f" {normalize_text(phrase)} "
-        if any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
+        if not is_web_query and any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
             msg = "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
             self.memory.record_execution(phrase, "security_block", "", False, msg)
             self._emit(msg)
             return False
 
-        settings, catalog, engine = self._build_runtime()
-        skill_cmd = self._handle_skill_commands(phrase, settings, catalog)
+        skill_cmd = self.skill_handler.handle(phrase, settings, catalog)
         if skill_cmd is not None:
             return skill_cmd
 

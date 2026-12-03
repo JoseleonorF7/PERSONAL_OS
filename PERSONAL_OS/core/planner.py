@@ -20,15 +20,17 @@ class Planner:
         context: dict,
         observations: list[dict] | None = None,
     ) -> dict:
+        from tools.web_tools import WebTools
         catalog_view = {
-            "workspaces": list(settings.get("workspaces", {}).keys()),
-            "apps": list(settings.get("applications", {}).keys()),
-            "folders": list(settings.get("resources", {}).keys()),
-            "projects": list(settings.get("projects", {}).keys()),
-            "files": list(settings.get("files", {}).keys()),
-            "scripts": list(settings.get("scripts", {}).keys()),
-            "processes": list(settings.get("processes", {}).keys()),
-        }
+          "workspaces": list(settings.get("workspaces", {}).keys()),
+          "apps": list(settings.get("applications", {}).keys()),
+          "folders": list(settings.get("resources", {}).keys()),
+          "projects": list(settings.get("projects", {}).keys()),
+          "files": list(settings.get("files", {}).keys()),
+          "scripts": list(settings.get("scripts", {}).keys()),
+          "processes": list(settings.get("processes", {}).keys()),
+          "web_sites": list(WebTools(settings).load_sites().keys()),
+      }
         compact_catalog = {k: v for k, v in catalog_view.items() if v}
         compact_context = {
             k: context[k]

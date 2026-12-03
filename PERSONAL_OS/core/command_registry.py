@@ -5,7 +5,7 @@ from tools.folders import FolderTool
 from tools.processes import ProcessTool
 from tools.projects import ProjectTool
 from tools.browser import BrowserTool
-
+from tools.web_tools import WebTools
 class CommandRegistry:
     def __init__(self):
         self._tools: dict[str, ToolSpec] = {}
@@ -41,6 +41,7 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
     projects = ProjectTool(settings)
     processes = ProcessTool(settings)
     browser = BrowserTool(settings)
+    web = WebTools(settings)
 
     def handle_search_content(step: dict) -> ToolResult:
         from tools.content_search import ContentSearchTool
@@ -151,4 +152,19 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
             lambda s: browser.open_chrome(s.get("profile", ""), s.get("url", "")),
         )
     )
+    registry.register_tool(
+        ToolSpec(
+            "open_web",
+            "Abre cualquier sitio de web_sites.json con búsqueda/prompt y perfil",
+            {"site": "str?", "query": "str?", "prompt": "str?", "profile": "str?", "url": "str?"},
+            lambda s: web.open_site(
+                site=s.get("site", ""),
+                query=s.get("query", ""),
+                prompt=s.get("prompt", ""),
+                profile=s.get("profile", ""),
+                url=s.get("url", ""),
+            ),
+        )
+    )
+
     return registry

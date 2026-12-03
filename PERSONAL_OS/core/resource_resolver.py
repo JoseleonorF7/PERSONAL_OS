@@ -99,16 +99,32 @@ class ResourceResolver:
 
         
         if action == "open_browser":
-         resolved = {"action": "open_browser"}
-         if step.get("profile"):
-             resolved["profile"] = str(step["profile"]).strip()
-         if step.get("url"):
-             resolved["url"] = str(step["url"]).strip()
-         return [resolved]
-     
+            resolved = {"action": "open_browser"}
+            prof = str(step.get("profile") or "").strip()
+            if prof and _norm(prof) not in {"chrome", "google", "navegador", "browser", "perfil", "predeterminado", "default"}:
+                resolved["profile"] = prof
+            url = str(step.get("url") or "").strip()
+            if url:
+                from tools.web_tools import WebTools
+                found_site = WebTools(settings).find_site(url)
+                if found_site and "://" not in url:
+                    web_step = {"action": "open_web", "site": found_site[0]}
+                    if "profile" in resolved:
+                        web_step["profile"] = resolved["profile"]
+                    return [web_step]
+                resolved["url"] = url
+            return [resolved]
+
         if action == "open_web":
             resolved = {"action": "open_web"}
-            for field in ("site", "query", "prompt", "profile", "url"):
+            for field in ("site", "query", "prompt", "profile", "url", "mode"):
+                if step.get(field):
+                    resolved[field] = str(step[field]).strip()
+            return [resolved]
+
+        if action == "web_act":
+            resolved = {"action": "web_act"}
+            for field in ("goal", "site", "url", "prompt", "profile", "mode"):
                 if step.get(field):
                     resolved[field] = str(step[field]).strip()
             return [resolved]

@@ -1,0 +1,13 @@
+{
+    "domains": {
+        "chatgpt.com": {
+            "ask_ai": {
+                "input_selector": "#pending-home-input",
+                "submit_selector": "button[aria-label=\"Send\"]",
+                "uses": 3,
+                "fail_count": 0,
+                "updated_at": "2026-12-03 17:19:38"
+            }
+        }
+    }
+}

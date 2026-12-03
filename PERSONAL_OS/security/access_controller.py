@@ -138,5 +138,17 @@ class AccessController:
                 parsed = urlparse(url)
                 if parsed.scheme not in {"http", "https"} or not parsed.netloc:
                     return False, f"URL no permitida: {url}"
-        
+        elif action == "web_act":
+            goal = str(step.get("goal", "")).strip()
+            prompt = str(step.get("prompt", "")).strip()
+            url = str(step.get("url", "")).strip()
+            site = str(step.get("site", "")).strip()
+            if not (goal or prompt or url or site):
+                return False, "web_act requiere 'goal', 'prompt', 'site' o 'url'."
+            if url:
+                from urllib.parse import urlparse
+                parsed = urlparse(url)
+                if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                    return False, f"URL no permitida: {url}"
+                
         return True, "OK"

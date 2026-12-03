@@ -1,19 +1,19 @@
 {
     "active_project": "personal os",
     "last_project": "personal os",
-    "last_application": "chrome",
+    "last_application": "vscode",
     "last_resource": "documents",
-    "last_file": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
+    "last_file": "C:\\Users\\Usuario\\Downloads\\INSTRUCCIONES DE INSTALACION.txt",
     "last_action": "open_web",
-    "last_target": "",
-    "last_command": "preguntale a chatgpt responde solo ok",
+    "last_target": "chatgpt",
+    "last_command": "busca en chagpt que e s la paciencia y para que sirve",
     "last_steps": [
         {
             "action": "open_web",
             "site": "chatgpt",
-            "prompt": "responde solo ok"
+            "query": "que e s la paciencia y para que sirve"
         }
     ],
-    "last_profile": "Profile 27",
+    "last_profile": "Profile 11",
     "last_site": "chatgpt"
 }

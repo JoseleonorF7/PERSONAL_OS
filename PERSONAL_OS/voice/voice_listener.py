@@ -1,10 +1,11 @@
 import json
 import re
-import unicodedata
-from difflib import SequenceMatcher
 from pathlib import Path
 from tools.browser import BrowserTool
 from voice.web_intent_parser import parse_web_intent
+from shared.normalization import normalize_text
+from shared.matching import find_best_key, sequence_score
+from shared.json_utils import load_json
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
@@ -112,33 +113,11 @@ CONTEXT_QUERIES = {
 
 RAW_PATH_RE = re.compile(r"([a-zA-Z]:[/\\][^\s\"']+)")
 
-UNSAFE_OR_SYSTEM_TERMS = {
-    "borra", "borrar", "elimina", "eliminar", "formatea", "formatear",
-    "powershell", "cmd", "terminal", "consola", "regedit", "registro",
-    "comando", "disco",
-}
-
 MULTI_STEP_CONNECTORS = (" luego ", " despues ", " y ", " e ", " tambien ")
 
 REPEAT_PHRASES = {
     "repitelo", "repite eso", "hazlo otra vez", "otra vez", "de nuevo", "repite la orden",
 }
-
-
-def normalize_text(text: str) -> str:
-    text = text.lower().strip()
-    text = unicodedata.normalize("NFD", text)
-    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    text = re.sub(r"[^\w\s]", " ", text)
-    text = text.replace("_", " ")
-    return " ".join(text.split())
-
-
-def _load_json(path: Path) -> dict:
-    if not path.is_file():
-        return {}
-    with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
 
 
 def _strip_lead_ins(norm_text: str) -> str:
@@ -160,43 +139,19 @@ def _apply_synonym(phrase: str) -> str:
     best_r = 0.0
     for k in CONCEPT_SYNONYMS:
         if abs(len(norm) - len(k)) <= 2 and len(norm) >= 5:
-            r = SequenceMatcher(None, norm, k).ratio()
+            r = sequence_score(norm, k)
             if r > best_r:
                 best_r = r
                 best_k = k
     return CONCEPT_SYNONYMS[best_k] if best_k and best_r >= 0.88 else norm
 
 def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
-    if not target_phrase or not section:
-        return None
-
-    candidates = [target_phrase, _apply_synonym(target_phrase)]
-
-    for cand in candidates:
-        for key in section:
-            key_norm = normalize_text(key)
-            base_norm = key_norm
-            for suf in strip_suffixes:
-                if base_norm.endswith(" " + suf):
-                    base_norm = base_norm[: -(len(suf) + 1)].strip()
-            if cand == key_norm or cand == base_norm:
-                return key
-
-    best_key = None
-    best_score = 0.0
-    for cand in candidates:
-        for key in section:
-            key_norm = normalize_text(key)
-            score = SequenceMatcher(None, cand, key_norm).ratio()
-            if score > best_score:
-                best_score = score
-                best_key = key
-
-    return best_key if best_score >= 0.80 else None
+    """Wrapper using shared.find_best_key for consistency."""
+    return find_best_key(target_phrase, section, normalize_text, strip_suffixes, 0.80)
 
 
 def recognize_command(text: str, catalog: dict | None = None) -> str | None:
-    catalog = catalog or _load_json(COMMANDS_FILE)
+    catalog = catalog or load_json(COMMANDS_FILE)
     normalized_text = _strip_lead_ins(normalize_text(text))
     commands = catalog.get("commands", {})
 
@@ -223,7 +178,7 @@ def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
     if first not in (CLOSE_VERBS | SEARCH_VERBS | OPEN_VERBS):
         # Tolerar pequeñas transcripciones erróneas de Whisper (ej: "bucala" ~ "buscala")
         for verb_set, fallback in ((SEARCH_VERBS, "busca"), (OPEN_VERBS, "abre"), (CLOSE_VERBS, "cierra")):
-            if any(SequenceMatcher(None, first, v).ratio() >= 0.82 for v in verb_set):
+            if any(sequence_score(first, v) >= 0.82 for v in verb_set):
                 first = fallback
                 break
 
@@ -247,14 +202,23 @@ def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
 
     return "unknown", words
 
+import unicodedata
+
+def _normalize_for_web(text: str) -> str:
+    text = text.lower().strip()
+    text = unicodedata.normalize("NFD", text)
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    # Conserva puntos en dominios/URLs (ej. wikipedia.org) y barras
+    text = re.sub(r"[^\w\s./:-]", " ", text)
+    return " ".join(text.split())
 
 def interpret_instruction(
     text: str,
     settings: dict | None = None,
     catalog: dict | None = None,
 ) -> dict | None:
-    settings = settings or _load_json(SETTINGS_FILE)
-    catalog = catalog or _load_json(COMMANDS_FILE)
+    settings = settings or load_json(SETTINGS_FILE)
+    catalog = catalog or load_json(COMMANDS_FILE)
 
     normalized = normalize_text(text)
     if not normalized:
@@ -277,7 +241,8 @@ def interpret_instruction(
 
     padded = f" {stripped} "
 
-    web_intent = parse_web_intent(stripped, settings, normalize_text)
+    web_stripped = _strip_lead_ins(_normalize_for_web(text))
+    web_intent = parse_web_intent(web_stripped, settings, normalize_text)
     if web_intent:
         return web_intent
 
@@ -285,6 +250,11 @@ def interpret_instruction(
     
     if any(conn in padded for conn in MULTI_STEP_CONNECTORS) and len(stripped.split()) >= 4:
         return None
+    if stripped in {"cierra lo que abriste", "libera recursos", "limpia memoria", "modo ligero", "cierra todo lo abierto"}:
+        return {"intent": "step", "step": {"action": "cleanup_resources", "mode": "all"}}
+
+    if stripped in {"cierra la ultima ventana", "cierra lo anterior", "ya termine"}:
+        return {"intent": "step", "step": {"action": "cleanup_resources", "mode": "last"}}
 
     # 1. Consultas de memoria y repetición (Nivel 4)
     if stripped in CONTEXT_QUERIES:
@@ -300,7 +270,7 @@ def interpret_instruction(
         return {"intent": "step", "step": {"action": "refresh_index"}}
     
     m_prof = re.match(
-        r"^(?:abre|inicia|pon)\s+(?:mi\s+|el\s+)?(?:(?:(?:google\s+)?chrome|google|navegador|browser)\s+(?:con\s+el\s+perfil\s+(?:de\s+)?|de\s+|para\s+)|perfil\s+(?:de\s+)?(?:google\s+|chrome\s+|navegador\s+)?(?:de\s+|para\s+)?)(.+)$",
+        r"^(?:abre|inicia|pon)\s+(?:mi\s+|el\s+)?(?:(?:(?:google\s+)?chrome|google|navegador|browser)\s+(?:(?:con|en)\s+(?:el\s+)?perfi[a-z]*(?:\s+(?:de|del|para|e))?\s+|de\s+|para\s+)|perfi[a-z]*(?:\s+(?:de\s+)?(?:google\s+|chrome\s+|navegador\s+)?)?(?:\s+(?:de|del|para|e))?\s+)(.+)$",
         stripped,
     )
     if m_prof:

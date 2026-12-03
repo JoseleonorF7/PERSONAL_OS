@@ -1,0 +1,14 @@
+# .clineignore / .gitignore style rules for Cline
+# Ignorar directorios de datos y bases de datos o archivos JSON pesados / de memoria
+
+data/
+**/data/
+*.json
+**/data/**/*.json
+logs/
+__pycache__/
+*.pyc
+*.pyo
+.vscode/
+proyecto_completo.txt
+proyecto_completo.md

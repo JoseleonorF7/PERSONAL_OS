@@ -1,4 +1,6 @@
 import json
+import re
+import subprocess
 import threading
 from pathlib import Path
 
@@ -26,10 +28,27 @@ from tools.processes import ProcessTool
 BASE_DIR = Path(__file__).resolve().parent.parent
 PATHS_INDEX_FILE = BASE_DIR / "data" / "paths" / "paths.json"
 APPS_INDEX_FILE = BASE_DIR / "data" / "paths" / "apps_index.json"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def _read_json_total_fast(file_path: Path) -> int:
+    """Lee solo el campo 'total' en los primeros bytes sin cargar 7+ MB en RAM."""
+    if not file_path.is_file():
+        return 0
+    try:
+        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+            head = f.read(512)
+        m = re.search(r'"total"\s*:\s*(\d+)', head)
+        if m:
+            return int(m.group(1))
+        return json.loads(file_path.read_text(encoding="utf-8")).get("total", 0)
+    except Exception:
+        return 0
 
 
 class CommandWorker(QThread):
     output_signal = Signal(str)
+    chat_signal = Signal(str, str)
     confirm_signal = Signal(list, object, object)
     done_signal = Signal(bool)
 
@@ -51,6 +70,7 @@ class CommandWorker(QThread):
             router = CommandRouter(
                 confirm_handler=self._ask_confirm,
                 output_handler=self.output_signal.emit,
+                chat_handler=self.chat_signal.emit,
             )
             if self.step is not None:
                 ok = router.run_step(self.step, raw_input=self.label)
@@ -60,6 +80,69 @@ class CommandWorker(QThread):
         except Exception as error:
             self.output_signal.emit(f"Error inesperado: {error}")
             self.done_signal.emit(False)
+
+
+class TTSWorker(QThread):
+    """Voz SAPI nativa de Windows en segundo plano (sin pyttsx3 ni bloqueo de UI)."""
+
+    def __init__(self, text: str):
+        super().__init__()
+        self.text = text
+        self.proc: subprocess.Popen | None = None
+
+    def stop(self):
+        if self.proc and self.proc.poll() is None:
+            try:
+                self.proc.terminate()
+            except Exception:
+                pass
+
+    def run(self):
+        clean = re.sub(r"\s+", " ", self.text).strip()[:450]
+        if not clean:
+            return
+        ps_script = (
+            "Add-Type -AssemblyName System.Speech; "
+            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            "$s.Rate = 1; "
+            "$s.Speak($env:POS_TTS)"
+        )
+        env = dict(__import__("os").environ)
+        env["POS_TTS"] = clean
+        try:
+            self.proc = subprocess.Popen(
+                ["powershell", "-NoProfile", "-Command", ps_script],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=NO_WINDOW,
+            )
+            self.proc.wait(timeout=35)
+        except Exception:
+            self.stop()
+
+
+class StatusRefreshWorker(QThread):
+    """Consulta tasklist en hilo secundario para no congelar la interfaz."""
+    status_signal = Signal(list, list)
+
+    def run(self):
+        try:
+            from core.resource_tracker import ResourceTracker
+            expired_msgs = ResourceTracker().close_expired()
+            settings = load_json(CONFIG_DIR / "settings.json")
+            proc_tool = ProcessTool(settings)
+            running_set = {str(p).lower() for p in proc_tool.list_running_processes()}
+
+            proc_items = []
+            for key, proc_info in settings.get("processes", {}).items():
+                if not isinstance(proc_info, str):
+                    continue
+                estado = "ACTIVO" if proc_info.lower() in running_set else "cerrado"
+                proc_items.append(f"{key} ({proc_info}) — [{estado}]")
+            self.status_signal.emit(expired_msgs, proc_items)
+        except Exception:
+            pass
 
 
 class VoiceWorker(QThread):
@@ -122,11 +205,14 @@ class ExplorerSearchWorker(QThread):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PERSONAL_OS — Centro de Control (Nivel 6.4)")
+        self.setWindowTitle("PERSONAL_OS — Centro de Control")
         self.resize(1050, 680)
 
+        self.is_muted = False
         self.router_ro = CommandRouter()
         self.worker: CommandWorker | None = None
+        self.tts_worker: TTSWorker | None = None
+        self.status_worker: StatusRefreshWorker | None = None
         self.explorer_results: list[dict] = []
         self.search_worker: ExplorerSearchWorker | None = None
         self.voice_holder = {"instance": None}
@@ -140,20 +226,18 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self.refresh_state()
 
-        # Refresco periódico de procesos y estado cada 4 segundos
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_processes_and_context)
-        self.timer.start(4000)
+        self.timer.start(15000)
 
     def _build_ui(self):
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
 
-        # Barra superior de orden
         top_bar = QHBoxLayout()
         self.input_cmd = QLineEdit()
-        self.input_cmd.setPlaceholderText("Escribe una orden (ej: 'Prepara mi entorno de programación' o 'Abre Chrome y documentos')...")
+        self.input_cmd.setPlaceholderText("Escribe una orden (ej: 'preguntale a chatgpt que es docker' o 'Prepara mi entorno')...")
         self.input_cmd.returnPressed.connect(self.on_send_command)
 
         self.btn_send = QPushButton("Ejecutar")
@@ -168,11 +252,9 @@ class MainWindow(QMainWindow):
         top_bar.addWidget(self.status_label)
         root.addLayout(top_bar)
 
-        # Splitter principal
         splitter = QSplitter(Qt.Horizontal)
         root.addWidget(splitter, stretch=1)
 
-        # --- Panel izquierdo ---
         left_widget = QWidget()
         left_layout = QVBoxLayout(left_widget)
 
@@ -180,19 +262,39 @@ class MainWindow(QMainWindow):
         self.ws_layout = QHBoxLayout(ws_group)
         left_layout.addWidget(ws_group)
 
-        console_group = QGroupBox("Salida de ejecución / Planificador")
+        console_group = QGroupBox("Salida técnica / Planificador")
         console_layout = QVBoxLayout(console_group)
         self.console_out = QTextEdit()
         self.console_out.setReadOnly(True)
         console_layout.addWidget(self.console_out)
         left_layout.addWidget(console_group, stretch=1)
 
+        ai_box = QGroupBox("💬 Mini-Ventana Asistente & Lectura Rápida")
+        ai_layout = QVBoxLayout(ai_box)
+
+        self.ai_output_view = QTextEdit()
+        self.ai_output_view.setReadOnly(True)
+        self.ai_output_view.setPlaceholderText("Aquí verás resumido y en conversación lo que responda la IA o las páginas que investigues...")
+        self.ai_output_view.setMinimumHeight(160)
+        ai_layout.addWidget(self.ai_output_view)
+
+        ai_btns_layout = QHBoxLayout()
+        self.btn_mute = QPushButton("🔊 Silenciar Voz (Mute)")
+        self.btn_mute.setCheckable(True)
+        self.btn_mute.clicked.connect(self.on_mute_toggled)
+        ai_btns_layout.addWidget(self.btn_mute)
+
+        self.btn_clear_mini = QPushButton("Limpiar Mini-Ventana")
+        self.btn_clear_mini.clicked.connect(self.ai_output_view.clear)
+        ai_btns_layout.addWidget(self.btn_clear_mini)
+
+        ai_layout.addLayout(ai_btns_layout)
+        left_layout.addWidget(ai_box)
+
         splitter.addWidget(left_widget)
 
-        # --- Panel derecho ---
         right_tabs = QTabWidget()
 
-        # Tab 1: Estado y Procesos
         tab_status = QWidget()
         tab_status_layout = QVBoxLayout(tab_status)
 
@@ -216,7 +318,6 @@ class MainWindow(QMainWindow):
 
         right_tabs.addTab(tab_status, "Estado y Procesos")
 
-        # Tab 2: Historial y Errores
         tab_history = QWidget()
         tab_hist_layout = QVBoxLayout(tab_history)
         self.list_history = QListWidget()
@@ -227,7 +328,6 @@ class MainWindow(QMainWindow):
         tab_hist_layout.addWidget(self.list_errors, stretch=1)
         right_tabs.addTab(tab_history, "Historial y Errores")
 
-        # Tab 3: Explorador interactivo (Nivel 6.4)
         tab_explorer = QWidget()
         exp_layout = QVBoxLayout(tab_explorer)
 
@@ -249,7 +349,7 @@ class MainWindow(QMainWindow):
         exp_layout.addWidget(QLabel("Doble clic en un resultado para abrirlo:"))
         exp_layout.addWidget(self.list_explorer, stretch=1)
 
-        right_tabs.addTab(tab_explorer, "Explorador (6.4)")
+        right_tabs.addTab(tab_explorer, "Explorador")
 
         splitter.addWidget(right_tabs)
         splitter.setSizes([600, 450])
@@ -270,7 +370,9 @@ class MainWindow(QMainWindow):
         self.ws_layout.addWidget(btn_reindex)
 
     def refresh_processes_and_context(self):
-        settings = load_json(CONFIG_DIR / "settings.json")
+        if self.isMinimized():
+            return
+
         ctx = self.router_ro.memory.get_context()
         self.lbl_context.setText(
             f"Proyecto activo: {ctx.get('active_project') or 'ninguno'}\n"
@@ -280,31 +382,31 @@ class MainWindow(QMainWindow):
         )
 
         if APPS_INDEX_FILE.is_file():
-            try:
-                mtime = APPS_INDEX_FILE.stat().st_mtime
-                if mtime != self._apps_mtime:
-                    self._apps_total = json.loads(APPS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
-                    self._apps_mtime = mtime
-            except Exception:
-                pass
+            mtime = APPS_INDEX_FILE.stat().st_mtime
+            if mtime != self._apps_mtime:
+                self._apps_total = _read_json_total_fast(APPS_INDEX_FILE)
+                self._apps_mtime = mtime
 
         if PATHS_INDEX_FILE.is_file():
-            try:
-                mtime = PATHS_INDEX_FILE.stat().st_mtime
-                if mtime != self._paths_mtime:
-                    self._paths_total = json.loads(PATHS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
-                    self._paths_mtime = mtime
-            except Exception:
-                pass
+            mtime = PATHS_INDEX_FILE.stat().st_mtime
+            if mtime != self._paths_mtime:
+                self._paths_total = _read_json_total_fast(PATHS_INDEX_FILE)
+                self._paths_mtime = mtime
 
         self.lbl_index.setText(f"Índice local: {self._apps_total} apps/juegos | {self._paths_total} archivos/carpetas")
 
-        proc_tool = ProcessTool(settings)
+        if self.status_worker and self.status_worker.isRunning():
+            return
+        self.status_worker = StatusRefreshWorker()
+        self.status_worker.status_signal.connect(self._on_status_refreshed)
+        self.status_worker.start()
+
+    def _on_status_refreshed(self, expired_msgs: list, proc_items: list):
+        for msg in expired_msgs:
+            self.console_out.append(f"[AUTO-CIERRE] {msg}")
         self.list_processes.clear()
-        for key, exe_name in settings.get("processes", {}).items():
-            running = proc_tool.is_running(exe_name)
-            estado = "ACTIVO" if running else "cerrado"
-            self.list_processes.addItem(f"{key} ({exe_name}) — [{estado}]")
+        for line in proc_items:
+            self.list_processes.addItem(line)
 
     def refresh_history(self):
         self.list_history.clear()
@@ -329,6 +431,36 @@ class MainWindow(QMainWindow):
         self.input_cmd.clear()
         self.run_phrase(phrase)
 
+    def _stop_tts(self):
+        if self.tts_worker and self.tts_worker.isRunning():
+            self.tts_worker.stop()
+            self.tts_worker.wait(500)
+
+    def _speak_async(self, text: str):
+        if self.is_muted or not text:
+            return
+        self._stop_tts()
+        self.tts_worker = TTSWorker(text)
+        self.tts_worker.start()
+
+    def on_mute_toggled(self, checked: bool):
+        self.is_muted = checked
+        if checked:
+            self._stop_tts()
+            self.btn_mute.setText("🔇 Silenciado (Solo leer)")
+            self.status_label.setText("Estado: Asistente en modo silencioso")
+        else:
+            self.btn_mute.setText("🔊 Silenciar Voz (Mute)")
+            self.status_label.setText("Estado: Asistente con voz activa")
+
+    def _append_ai_mini_output(self, role: str, text: str):
+        if not text:
+            return
+        icon = "🧑" if role == "Tú" else "🤖"
+        self.ai_output_view.append(f"{icon} {role}: {text}\n")
+        if role != "Tú":
+            self._speak_async(text)
+
     def on_close_selected_process(self):
         item = self.list_processes.currentItem()
         if not item:
@@ -346,14 +478,16 @@ class MainWindow(QMainWindow):
         self.status_label.setText("Estado: Procesando...")
 
         self.worker = worker
-        self.worker.output_signal.connect(
-            lambda txt: self.console_out.append(str(txt)) if txt is not None else None
-        )
+        self.worker.output_signal.connect(self.console_out.append)
+        self.worker.chat_signal.connect(self._append_ai_mini_output)
         self.worker.confirm_signal.connect(self.on_confirm_requested)
         self.worker.done_signal.connect(self.on_worker_done)
         self.worker.start()
 
     def run_phrase(self, phrase: str):
+        low = phrase.lower()
+        if any(k in low for k in ("pregunta", "segun", "según", "busca", "bucar", "gemini", "chatgpt", "claude", "perplexity", "pagina", "página", "investiga")):
+            self._append_ai_mini_output("Tú", phrase)
         self._start_worker(phrase, CommandWorker(phrase=phrase))
 
     def run_step(self, step: dict, label: str = ""):
@@ -462,6 +596,9 @@ class MainWindow(QMainWindow):
             self.run_step({"action": "open_file", "path": data["path"]}, f"Abrir {data['path']}")
 
     def closeEvent(self, event):
+        self._stop_tts()
+        if self.status_worker and self.status_worker.isRunning():
+            self.status_worker.wait(1000)
         if self.search_worker and self.search_worker.isRunning():
             self.search_worker.requestInterruption()
             self.search_worker.wait(1500)
@@ -469,4 +606,9 @@ class MainWindow(QMainWindow):
             self.worker.wait(1500)
         if self.voice_worker and self.voice_worker.isRunning():
             self.voice_worker.wait(1500)
+
+        settings = load_json(CONFIG_DIR / "settings.json")
+        if settings.get("resource_management", {}).get("auto_close_on_exit", True):
+            from core.resource_tracker import ResourceTracker
+            ResourceTracker().close_all()
         event.accept()

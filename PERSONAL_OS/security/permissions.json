@@ -14,7 +14,9 @@
         "list_skills",
         "check_status",
         "open_browser",
-        "open_web"
+        "open_web",
+        "web_act",
+        "cleanup_resources"
     ],
     "confirm_actions": [
         "close_process",

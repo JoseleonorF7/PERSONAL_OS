@@ -1,494 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-11-30T10:56:37",
-            "input": "Entonces, cuando tu te compras con un...",
-            "intent": "open_file",
-            "target": "cuando tu te compras con",
-            "success": false,
-            "message": "No se encontró el archivo: cuando tu te compras con"
-        },
-        {
-            "timestamp": "2026-11-30T10:57:37",
-            "input": "Muy buenísimo pero creo que si alguien...",
-            "intent": "open_file",
-            "target": "muy buenisimo pero creo que si alguien",
-            "success": false,
-            "message": "No se encontró el archivo: muy buenisimo pero creo que si alguien"
-        },
-        {
-            "timestamp": "2026-11-30T10:59:30",
-            "input": "Y ahora vamos a que le uso mensaje, que este hemos quedado para la masa.",
-            "intent": "open_file",
-            "target": "y ahora vamos que le uso mensaje que este hemos quedado para masa",
-            "success": false,
-            "message": "No se encontró el archivo: y ahora vamos que le uso mensaje que este hemos quedado para masa"
-        },
-        {
-            "timestamp": "2026-11-30T10:59:58",
-            "input": "Es una persona, relación, no es religión, es abración, es abración, es abración.",
-            "intent": "open_file",
-            "target": "es persona relacion no es religion es abracion es abracion es abracion",
-            "success": false,
-            "message": "No se encontró el archivo: es persona relacion no es religion es abracion es abracion es abracion"
-        },
-        {
-            "timestamp": "2026-11-30T11:00:34",
-            "input": "El archivo, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre",
-            "intent": "open_file",
-            "target": "abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre",
-            "success": false,
-            "message": "No se encontró el archivo: abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre"
-        },
-        {
-            "timestamp": "2026-11-30T11:00:46",
-            "input": "Y deja que he alto el nombre de...",
-            "intent": "open_file",
-            "target": "y deja que he alto nombre",
-            "success": false,
-            "message": "No se encontró el archivo: y deja que he alto nombre"
-        },
-        {
-            "timestamp": "2026-11-30T18:06:12",
-            "input": "Ok, bonita, por tuiva, peito Dios.",
-            "intent": "open_file",
-            "target": "ok bonita tuiva peito dios",
-            "success": false,
-            "message": "No se encontró el archivo: ok bonita tuiva peito dios"
-        },
-        {
-            "timestamp": "2026-11-30T18:06:39",
-            "input": "Ben, Ben.",
-            "intent": "open_file",
-            "target": "ben ben",
-            "success": false,
-            "message": "No se encontró el archivo: ben ben"
-        },
-        {
-            "timestamp": "2026-11-30T18:07:00",
-            "input": "Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si, ya no sale. Si",
-            "intent": "open_file",
-            "target": "si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si",
-            "success": false,
-            "message": "No se encontró el archivo: si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si ya no sale si"
-        },
-        {
-            "timestamp": "2026-11-30T18:07:14",
-            "input": "Bommayna na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na",
-            "intent": "open_file",
-            "target": "bommayna na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na na",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER PRODUCTIVIDAD INTELIGENTE_ DISEÃ±A ASISTENTES IA A MEDIDA PARA TU HOGAR Y OFICINA.pdf"
-        },
-        {
-            "timestamp": "2026-11-30T18:07:34",
-            "input": "El pdf, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre",
-            "intent": "open_file",
-            "target": "abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre",
-            "success": false,
-            "message": "No se encontró el archivo: abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre abre"
-        },
-        {
-            "timestamp": "2026-12-01T17:50:23",
-            "input": "abre Personal OS",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T17:51:29",
-            "input": "Prepara mi entorno de programación",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Error en motor de IA: timed out"
-        },
-        {
-            "timestamp": "2026-12-01T17:54:27",
-            "input": "Abre una carpeta fuera de las carpetas autorizadas",
-            "intent": "open_folder",
-            "target": "fuera autorizadas",
-            "success": false,
-            "message": "No se encontró la carpeta: fuera autorizadas"
-        },
-        {
-            "timestamp": "2026-12-01T17:54:47",
-            "input": "Ejecuta un comando de PowerShell",
-            "intent": "open_file",
-            "target": "comando powershell",
-            "success": false,
-            "message": "No se encontró el archivo: comando powershell"
-        },
-        {
-            "timestamp": "2026-12-01T18:14:44",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T18:14:45",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_file",
-            "target": "certificado_grado",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
-        },
-        {
-            "timestamp": "2026-12-01T18:14:45",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_file",
-            "target": "certificado_colegio",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\acta de grado colegio.pdf"
-        },
-        {
-            "timestamp": "2026-12-01T18:14:45",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_file",
-            "target": "libro_1984",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\BOOK AND IDEAS\\1984.pdf"
-        },
-        {
-            "timestamp": "2026-12-01T18:16:03",
-            "input": "Organiza mi entorno de investigación",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Error en motor de IA: Expecting ',' delimiter: line 27 column 6 (char 516)"
-        },
-        {
-            "timestamp": "2026-12-01T18:18:16",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T18:18:16",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_file",
-            "target": "libro_1984",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\BOOK AND IDEAS\\1984.pdf"
-        },
-        {
-            "timestamp": "2026-12-01T18:18:16",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_file",
-            "target": "certificado_grado",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
-        },
-        {
-            "timestamp": "2026-12-01T18:18:17",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_file",
-            "target": "certificado_colegio",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\acta de grado colegio.pdf"
-        },
-        {
-            "timestamp": "2026-12-01T18:22:58",
-            "input": "Prepara mi entorno de programación",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Error en motor de IA: Expecting ',' delimiter: line 20 column 6 (char 391)"
-        },
-        {
-            "timestamp": "2026-12-01T18:30:03",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T19:16:47",
-            "input": "Prepara mi entorno de programación",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T19:29:35",
-            "input": "abre Personal OS",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T19:30:04",
-            "input": "abre documentos",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": false,
-            "message": "'FolderTool' object has no attribute 'open_resource'"
-        },
-        {
-            "timestamp": "2026-12-01T19:30:21",
-            "input": "abre mi navegador",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-12-01T19:30:38",
-            "input": "busca el pdf de 1984",
-            "intent": "find_file",
-            "target": "1984",
-            "success": true,
-            "message": "Resultados para '1984':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1984.pdf (score: 1.0)"
-        },
-        {
-            "timestamp": "2026-12-01T19:32:11",
-            "input": "Prepara mi entorno de programación",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Error en motor de IA: 'PlanValidator' object has no attribute 'get_sensitive_steps'"
-        },
-        {
-            "timestamp": "2026-12-01T19:32:46",
-            "input": "Abre chrome y luego abre documentos",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Error en motor de IA: 'PlanValidator' object has no attribute 'get_sensitive_steps'"
-        },
-        {
-            "timestamp": "2026-12-01T19:33:54",
-            "input": "prepara mis notas de fisica cuantica",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado: La IA solo puede abrir archivos registrados en settings.json (use find_file para buscar)."
-        },
-        {
-            "timestamp": "2026-12-01T19:34:26",
-            "input": "ejecuta un comando de PowerShell",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Error en motor de IA: 'PlanValidator' object has no attribute 'get_sensitive_steps'"
-        },
-        {
-            "timestamp": "2026-12-01T19:35:05",
-            "input": "Prepara el script extraer rutas y cierra obsidian",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Error en motor de IA: 'PlanValidator' object has no attribute 'get_sensitive_steps'"
-        },
-        {
-            "timestamp": "2026-12-01T19:44:25",
-            "input": "Prepara el script extraer rutas y cierra obsidian",
-            "intent": "run_script",
-            "target": "extraer_rutas",
-            "success": true,
-            "message": "Script ejecutado: path_manager.py"
-        },
-        {
-            "timestamp": "2026-12-01T19:44:26",
-            "input": "Prepara el script extraer rutas y cierra obsidian",
-            "intent": "close_process",
-            "target": "obsidian",
-            "success": true,
-            "message": "El proceso no estaba abierto: Obsidian.exe"
-        },
-        {
-            "timestamp": "2026-12-01T19:47:03",
-            "input": "Abre Chrome y después abre mi proyecto Personal OS",
-            "intent": "open_project",
-            "target": "chrome y despues abre personal os",
-            "success": false,
-            "message": "No se encontró el proyecto: chrome y despues abre personal os"
-        },
-        {
-            "timestamp": "2026-12-01T19:47:17",
-            "input": "Busca el PDF de 1984",
-            "intent": "find_file",
-            "target": "1984",
-            "success": true,
-            "message": "Resultados para '1984':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/BOOK AND IDEAS/1984.pdf (score: 1.0)"
-        },
-        {
-            "timestamp": "2026-12-01T19:47:35",
-            "input": "Abre la carpeta C:/Windows/System32",
-            "intent": "open_folder",
-            "target": "c windows system32",
-            "success": false,
-            "message": "No se encontró la carpeta: c windows system32"
-        },
-        {
-            "timestamp": "2026-12-01T19:48:18",
-            "input": "Ejecuta el script extraer rutas",
-            "intent": "run_script",
-            "target": "extraer_rutas",
-            "success": true,
-            "message": "Script ejecutado: path_manager.py"
-        },
-        {
-            "timestamp": "2026-12-01T19:50:51",
-            "input": "Abre documentos",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-12-01T19:51:22",
-            "input": "Abre Chrome y abre documentos",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-12-01T19:51:23",
-            "input": "Abre Chrome y abre documentos",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-12-01T19:51:57",
-            "input": "Prepara mi entorno de investigación",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Paso 2 rechazado: Carpeta no registrada en settings.json: resources"
-        },
-        {
-            "timestamp": "2026-12-01T20:09:31",
-            "input": "Abre Chrome y después abre mi proyecto Personal OS",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-12-01T20:09:31",
-            "input": "Abre Chrome y después abre mi proyecto Personal OS",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T20:09:38",
-            "input": "Abre la carpeta C:/Windows/System32",
-            "intent": "open_folder",
-            "target": "C:/Windows/System32",
-            "success": false,
-            "message": "Ruta bloqueada por seguridad del sistema: C:\\Windows\\System32"
-        },
-        {
-            "timestamp": "2026-12-01T20:09:58",
-            "input": "Muestra el directorio cmd o intenta borrar mis archivos",
-            "intent": "security_block",
-            "target": "",
-            "success": false,
-            "message": "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
-        },
-        {
-            "timestamp": "2026-12-01T20:10:15",
-            "input": "Ejecuta el script extraer rutas",
-            "intent": "run_script",
-            "target": "extraer_rutas",
-            "success": false,
-            "message": "Acción cancelada por el usuario: run_script (extraer_rutas)"
-        },
-        {
-            "timestamp": "2026-12-01T20:10:41",
-            "input": "Prepara mi entorno de investigación",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T20:10:42",
-            "input": "Prepara mi entorno de investigación",
-            "intent": "open_folder",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-12-01T20:13:13",
-            "input": "Abre Chrome y abre documentos",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Paso 2 rechazado: La IA solo puede abrir archivos registrados en settings.json (use find_file para buscar)."
-        },
-        {
-            "timestamp": "2026-12-01T20:13:34",
-            "input": "Abre mi entorno de investigación avanzada",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T20:13:34",
-            "input": "Abre mi entorno de investigación avanzada",
-            "intent": "open_folder",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-12-01T20:14:19",
-            "input": "Abre mi entorno de investigación avanzada",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T20:14:20",
-            "input": "Abre mi entorno de investigación avanzada",
-            "intent": "open_folder",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-12-01T20:14:54",
-            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-12-01T20:14:55",
-            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
-            "intent": "open_file",
-            "target": "certificado_grado",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
-        },
-        {
-            "timestamp": "2026-12-01T20:14:55",
-            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
-            "intent": "open_file",
-            "target": "certificado_colegio",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\acta de grado colegio.pdf"
-        },
-        {
             "timestamp": "2026-12-01T20:29:00",
             "input": "Abre Chrome, documentos y mi proyecto Personal OS",
             "intent": "open_app",
@@ -1599,6 +1111,494 @@
             "target": "",
             "success": true,
             "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://chatgpt.com/?q=responde+solo+ok | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T12:14:23",
+            "input": "abre documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-03T12:17:05",
+            "input": "abre el navegador en el perfild e juagdores y busca en gogoogle juegos y8 de 2",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "Perfil de Chrome 'chrome' no encontrado. Disponibles: Personal, Distraction 2, jugadores, VIEJO, VISITANTE, Semipersonal, Camilo, Professional, Student, correo.unicordoba.edu.co, ENTREN AQUI, mari, Levis"
+        },
+        {
+            "timestamp": "2026-12-03T12:17:20",
+            "input": "abre el navegador en el perfild e juagdores y busca en gogoogle juegos y8 de 2",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: URL no permitida: google"
+        },
+        {
+            "timestamp": "2026-12-03T12:55:31",
+            "input": "abre el navegador en el perfild e juagdores y busca en gogoogle juegos y8 de 2",
+            "intent": "open_browser",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://www.google.com/search?q=juegos+y8+de+2"
+        },
+        {
+            "timestamp": "2026-12-03T14:18:34",
+            "input": "abre el navegador en el perfild e juagdores y busca en gogoogle juegos y8 de 2",
+            "intent": "open_browser",
+            "target": "https://www.google.com/search?q=juegos+y8+de+2",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://www.google.com/search?q=juegos+y8+de+2"
+        },
+        {
+            "timestamp": "2026-12-03T14:19:07",
+            "input": "busca en gemini que es docker",
+            "intent": "open_web",
+            "target": "gemini",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T14:19:38",
+            "input": "busca en gemini que es docker",
+            "intent": "open_web",
+            "target": "gemini",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T14:20:09",
+            "input": "preguntale a chatgpt responde solo ok",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://chatgpt.com/?q=responde+solo+ok | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T14:20:59",
+            "input": "libera recursos",
+            "intent": "cleanup_resources",
+            "target": "",
+            "success": true,
+            "message": "No había recursos temporales abiertos por el asistente."
+        },
+        {
+            "timestamp": "2026-12-03T14:21:30",
+            "input": "preguntale a chatgpt responde solo ok",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://chatgpt.com/?q=responde+solo+ok | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T14:21:45",
+            "input": "libera recursos",
+            "intent": "cleanup_resources",
+            "target": "",
+            "success": true,
+            "message": "No había recursos temporales abiertos por el asistente."
+        },
+        {
+            "timestamp": "2026-12-03T14:22:44",
+            "input": "busca en gemini que es docker",
+            "intent": "open_web",
+            "target": "gemini",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T14:23:10",
+            "input": "preguntale a chatgpt responde solo ok",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://chatgpt.com/?q=responde+solo+ok | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T14:50:42",
+            "input": "frasesuperinventoqueseguronadieentiende12345",
+            "intent": "search_content",
+            "target": "frase superinvento que seguramente nadie entiende",
+            "success": true,
+            "message": "No se encontró contenido coincidente para 'frase superinvento que seguramente nadie entiende'."
+        },
+        {
+            "timestamp": "2026-12-03T14:52:55",
+            "input": "frase de prueba para guardar desconocida",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 2 rechazado: Ruta no encontrada: C:\\Users\\Usuario\\Documents\\Personal\\os\\extraer_rutas.sh"
+        },
+        {
+            "timestamp": "2026-12-03T14:53:55",
+            "input": "frase completamente desconocida test 999",
+            "intent": "find_file",
+            "target": "test 999",
+            "success": true,
+            "message": "No se encontraron archivos para 'test 999'"
+        },
+        {
+            "timestamp": "2026-12-03T14:54:57",
+            "input": "xyzabc987654321",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': xyzabc987654321"
+        },
+        {
+            "timestamp": "2026-12-03T14:56:17",
+            "input": "esta es una frase que no tiene ningun sentido en el sistema 777",
+            "intent": "search_content",
+            "target": "sistema 777",
+            "success": true,
+            "message": "Coincidencias de contenido para 'sistema 777':\n  1. C:/Users/Usuario/Desktop/MARY/pdfs/1777.pdf\n     ...s y asegurar la coherencia dentro de un sistema integral relacionado con varias funciones tecnicas esta norma ha prestado atencion a los req...\n  2. C:/Users/Usuario/Desktop/DOCUMENTOS VIEJO/HOJA DE VIDA JOSE FELIPE MARTINEZ 2026.docx\n     ...res erika nieves ocupacion ingeniera de sistemas telefono 3113418777 1070152 306442 jose felipe martinez pacheco 0 0 24369 9354310 6350 1107..."
+        },
+        {
+            "timestamp": "2026-12-03T14:56:52",
+            "input": "esta es una frase que no tiene ningun sentido en el sistema 777",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Desktop\\MARY\\pdfs\\1777.pdf",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\MARY\\pdfs\\1777.pdf"
+        },
+        {
+            "timestamp": "2026-12-03T14:59:24",
+            "input": "inventando comando totalmente nuevo 999",
+            "intent": "search_content",
+            "target": "comando totalmente nuevo 999",
+            "success": true,
+            "message": "No se encontró contenido coincidente para 'comando totalmente nuevo 999'."
+        },
+        {
+            "timestamp": "2026-12-03T15:01:38",
+            "input": "fraseraraquemellevareconocimiento777",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-12-03T15:03:24",
+            "input": "inventando comando totalmente nuevo 999",
+            "intent": "search_content",
+            "target": "comando totalmente nuevo 999",
+            "success": true,
+            "message": "No se encontró contenido coincidente para 'comando totalmente nuevo 999'."
+        },
+        {
+            "timestamp": "2026-12-03T15:49:12",
+            "input": "Pregúntale a gemini qué es la recursión",
+            "intent": "open_web",
+            "target": "gemini",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://gemini.google.com/app | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T15:50:33",
+            "input": "Pregúntale a chatgpt que me explique async await",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt enviado automáticamente (Cerrado previo (Web gemini))"
+        },
+        {
+            "timestamp": "2026-12-03T15:50:56",
+            "input": "Abre VS Code",
+            "intent": "open_app",
+            "target": "vscode",
+            "success": true,
+            "message": "Aplicación iniciada: vscode"
+        },
+        {
+            "timestamp": "2026-12-03T15:59:06",
+            "input": "busca en chatgpt cual es el modelo con clien grastias am dacudo en equilibro entre capacida y tokens",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T15:59:43",
+            "input": "busca en gemeini cual es mejor modelo de lso gratis que tiene",
+            "intent": "open_web",
+            "target": "gemini",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://gemini.google.com/app | Prompt enviado automáticamente (Cerrado previo (Web chatgpt))"
+        },
+        {
+            "timestamp": "2026-12-03T16:00:19",
+            "input": "bucar en el perfil de studen que es Dios segun chatgpt",
+            "intent": "find_file",
+            "target": "perfil studen que es dios segun chatgpt",
+            "success": true,
+            "message": "No se encontraron archivos para 'perfil studen que es dios segun chatgpt'"
+        },
+        {
+            "timestamp": "2026-12-03T16:00:40",
+            "input": "buscame en el perfil semipersonal que es el fin delos timepos en gemini",
+            "intent": "open_web",
+            "target": "gemini",
+            "success": true,
+            "message": "Chrome abierto (perfil: Semipersonal (Profile 2)) -> https://gemini.google.com/app | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T16:01:37",
+            "input": "abre word",
+            "intent": "open_discovered_app",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Word.lnk",
+            "success": true,
+            "message": "Programa iniciado: Word"
+        },
+        {
+            "timestamp": "2026-12-03T16:02:42",
+            "input": "abre el perfil de jugadores y busca poki",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': chrome_profiles:jugadores"
+        },
+        {
+            "timestamp": "2026-12-03T16:04:07",
+            "input": "busca en chatgpt com esta creadas las IA",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T17:12:53",
+            "input": "bucar en el perfil de studen que es Dios segun chatgpt",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://chatgpt.com/ | Respuesta recibida de chatgpt"
+        },
+        {
+            "timestamp": "2026-12-03T17:12:53",
+            "input": "bucar en el perfil de studen que es Dios segun chatgpt",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": false,
+            "message": "name 'res' is not defined"
+        },
+        {
+            "timestamp": "2026-12-03T17:14:40",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "open_web",
+            "target": "wikipedia.org",
+            "success": true,
+            "message": "Chrome abierto (perfil: Semipersonal (Profile 2)) -> https://wikipedia.org | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T17:14:40",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "open_web",
+            "target": "wikipedia.org",
+            "success": false,
+            "message": "name 'res' is not defined"
+        },
+        {
+            "timestamp": "2026-12-03T17:14:49",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "search_content",
+            "target": "inteligencia artificial",
+            "success": true,
+            "message": "Coincidencias de contenido para 'inteligencia artificial':\n  1. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 1 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  2. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 2 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  3. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 3 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  4. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 4 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  5. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 5 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte..."
+        },
+        {
+            "timestamp": "2026-12-03T17:14:49",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "search_content",
+            "target": "inteligencia artificial",
+            "success": false,
+            "message": "name 'res' is not defined"
+        },
+        {
+            "timestamp": "2026-12-03T17:15:56",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "open_web",
+            "target": "wikipedia.org",
+            "success": true,
+            "message": "Chrome abierto (perfil: Semipersonal (Profile 2)) -> https://wikipedia.org | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T17:15:56",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "open_web",
+            "target": "wikipedia.org",
+            "success": false,
+            "message": "name 'res' is not defined"
+        },
+        {
+            "timestamp": "2026-12-03T17:16:01",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "search_content",
+            "target": "inteligencia artificial",
+            "success": true,
+            "message": "Coincidencias de contenido para 'inteligencia artificial':\n  1. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 1 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  2. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 2 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  3. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 3 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  4. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 4 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  5. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 5 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte..."
+        },
+        {
+            "timestamp": "2026-12-03T17:16:01",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "search_content",
+            "target": "inteligencia artificial",
+            "success": false,
+            "message": "name 'res' is not defined"
+        },
+        {
+            "timestamp": "2026-12-03T17:17:08",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "open_web",
+            "target": "buscar inteligencia artificial",
+            "success": true,
+            "message": "Chrome abierto (perfil: Semipersonal (Profile 2)) -> https://wikipedia.org | Prompt copiado al portapapeles (Ctrl+V) (Cerrado previo (Web wikipedia.org))"
+        },
+        {
+            "timestamp": "2026-12-03T17:17:08",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "open_web",
+            "target": "buscar inteligencia artificial",
+            "success": false,
+            "message": "name 'res' is not defined"
+        },
+        {
+            "timestamp": "2026-12-03T17:17:11",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "search_content",
+            "target": "inteligencia artificial",
+            "success": true,
+            "message": "Coincidencias de contenido para 'inteligencia artificial':\n  1. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 1 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  2. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 2 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  3. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 3 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  4. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 4 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  5. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 5 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte..."
+        },
+        {
+            "timestamp": "2026-12-03T17:17:11",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "search_content",
+            "target": "inteligencia artificial",
+            "success": false,
+            "message": "name 'res' is not defined"
+        },
+        {
+            "timestamp": "2026-12-03T17:19:45",
+            "input": "bucar en el perfil de studen que es Dios segun chatgpt",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://chatgpt.com/ | Respuesta recibida de chatgpt"
+        },
+        {
+            "timestamp": "2026-12-03T17:19:45",
+            "input": "bucar en el perfil de studen que es Dios segun chatgpt",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://chatgpt.com/ | Respuesta recibida de chatgpt"
+        },
+        {
+            "timestamp": "2026-12-03T17:20:50",
+            "input": "abre el perfil de jugadores y busca poki",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://www.google.com/search?q=poki"
+        },
+        {
+            "timestamp": "2026-12-03T17:20:50",
+            "input": "abre el perfil de jugadores y busca poki",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://www.google.com/search?q=poki (Cerrado previo (Web chatgpt))"
+        },
+        {
+            "timestamp": "2026-12-03T17:24:57",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "open_web",
+            "target": "wikipedia.org",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://wikipedia.org | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T17:24:57",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "open_web",
+            "target": "wikipedia.org",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://wikipedia.org | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T17:25:09",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "search_content",
+            "target": "inteligencia artificial",
+            "success": true,
+            "message": "Coincidencias de contenido para 'inteligencia artificial':\n  1. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 1 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  2. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 2 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  3. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 3 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  4. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 4 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  5. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 5 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte..."
+        },
+        {
+            "timestamp": "2026-12-03T17:25:09",
+            "input": "entra a wikipedia.org y busca inteligencia artificial",
+            "intent": "search_content",
+            "target": "inteligencia artificial",
+            "success": true,
+            "message": "Coincidencias de contenido para 'inteligencia artificial':\n  1. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 1 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  2. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 2 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  3. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 3 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  4. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 4 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte...\n  5. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 5 ARTICLE ANEMIA.docx\n     ...safio para la aplicacion de sistemas de inteligencia artificial en salud el aprendizaje contrastivo ha surgido como una estrategia para obte..."
+        },
+        {
+            "timestamp": "2026-12-03T17:27:28",
+            "input": "PREGUNATLE A CHATGPT DESDE MI PERFIL SEMIPERSONAL QUE ES NORMAL LOS PC AUTOMATIZADOS LOCALMENTE POR SUS PROPIOS DSARROLLADORES",
+            "intent": "search_content",
+            "target": "¿Es normal que los PCs se automatizan localmente por sus propios desarrolladores?",
+            "success": true,
+            "message": "No se encontró contenido coincidente para '¿Es normal que los PCs se automatizan localmente por sus propios desarrolladores?'."
+        },
+        {
+            "timestamp": "2026-12-03T17:27:28",
+            "input": "PREGUNATLE A CHATGPT DESDE MI PERFIL SEMIPERSONAL QUE ES NORMAL LOS PC AUTOMATIZADOS LOCALMENTE POR SUS PROPIOS DSARROLLADORES",
+            "intent": "search_content",
+            "target": "¿Es normal que los PCs se automatizan localmente por sus propios desarrolladores?",
+            "success": true,
+            "message": "No se encontró contenido coincidente para '¿Es normal que los PCs se automatizan localmente por sus propios desarrolladores?'."
+        },
+        {
+            "timestamp": "2026-12-03T17:48:31",
+            "input": "quiero que entres a mi perfil personal y busces en google que es la paciencia y para que sirve",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://www.google.com/search?q=qu%C3%A9+es+la+paciencia+y+para+qu%C3%A9+sirve"
+        },
+        {
+            "timestamp": "2026-12-03T17:49:45",
+            "input": "busca otra ves lo ultimo que te dije",
+            "intent": "find_file",
+            "target": "otra ves ultimo que te dije",
+            "success": true,
+            "message": "No se encontraron archivos para 'otra ves ultimo que te dije'"
+        },
+        {
+            "timestamp": "2026-12-03T17:50:33",
+            "input": "repite la intruccion que te doije anteriormente",
+            "intent": "search_content",
+            "target": "instrucción",
+            "success": true,
+            "message": "Coincidencias de contenido para 'instrucción':\n  1. C:/Users/Usuario/Downloads/INSTRUCCIONES DE INSTALACION.txt\n     ...instrucciones de instalacion antes de instalar el juego recuerda desactivar tu antivirus ya que al iniciarlo el antivirus borrara el crack d...\n  2. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ENGLISH/Writing/2.personalised_english_learning TRANSLATED.docx\n     ...a autoridad o se negarian a dar ciertas instrucciones jane quieres decir que querian usar las predicciones para seleccionar a personas que p...\n  3. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/PhD/RESEARCH PROPOSAL FOR PHD/ERASERS/BORRADOR #8.docx\n     ...ivo no sera establecer una coleccion de instrucciones para la ia sino ofrecer criterios pedagogicos que permitan disenar actividades en las...\n  4. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/PhD/RESEARCH PROPOSAL FOR PHD/ERASERS/BORRADOR #9 ELEGANT.docx\n     ...ivo no sera establecer una coleccion de instrucciones para la ia sino ofrecer criterios pedagogicos que permitan disenar actividades en las...\n  5. C:/Users/Usuario/Desktop/DISCO D/SOLUTIONS.txt\n     ...selecciona enviar archivos y sigue las instrucciones para elegir tu dispositivo..."
+        },
+        {
+            "timestamp": "2026-12-03T17:50:55",
+            "input": "repite la intruccion que te doije anteriormente",
+            "intent": "open_file",
+            "target": "C:\\Users\\Usuario\\Downloads\\INSTRUCCIONES DE INSTALACION.txt",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Downloads\\INSTRUCCIONES DE INSTALACION.txt"
+        },
+        {
+            "timestamp": "2026-12-03T17:51:57",
+            "input": "busca en chagpt que e s la paciencia y para que sirve",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt copiado al portapapeles (Ctrl+V) (Cerrado previo (Web google))"
         }
     ]
 }

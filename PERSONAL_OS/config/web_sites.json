@@ -21,24 +21,24 @@
             "copy_prompt": true,
             "auto_paste": true,
             "auto_submit": true,
-            "submit_delay_ms": 2800,
+            "submit_delay_ms": 1800,
             "focus_input_click": [0.5, 0.86],
             "title_hint": "Gemini",
-            "new_window": true,
-            "default_profile": "Student",
-            "aliases": ["google gemini"]
+            "new_window": false,
+            "default_profile": "Personal",
+            "aliases": ["google gemini", "ia", "inteligencia artificial", "asistente"]
         },
         "chatgpt": {
             "url": "https://chatgpt.com/",
-            "search_url": "https://chatgpt.com/?q={query}",
             "copy_prompt": true,
-            "auto_paste": false,
+            "auto_paste": true,
             "auto_submit": true,
-            "submit_delay_ms": 3000,
+            "submit_delay_ms": 2000,
             "focus_input_click": [0.5, 0.85],
             "title_hint": "ChatGPT",
-            "new_window": true,
-            "default_profile": ""
+            "new_window": false,
+            "default_profile": "Personal",
+            "aliases": ["gpt", "chat"]
         },
         "claude": {
             "url": "https://claude.ai/new",

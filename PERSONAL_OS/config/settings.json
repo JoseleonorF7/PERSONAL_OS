@@ -39,5 +39,13 @@
         "chrome": "chrome.exe",
         "obsidian": "Obsidian.exe",
         "vscode": "Code.exe"
+    },
+    "resource_management": {
+        "max_active_tracked": 3,
+        "web_ttl_seconds": 300,
+        "app_ttl_seconds": 900,
+        "folder_ttl_seconds": 300,
+        "replace_previous_web": true,
+        "auto_close_on_exit": true
     }
 }

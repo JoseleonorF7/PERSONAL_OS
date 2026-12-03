@@ -36,7 +36,7 @@ class OllamaClient:
             "model": self.model,
             "stream": False,
             "think": False,
-            "keep_alive": "5m",
+            "keep_alive": "90s",
             "format": schema if schema else "json",
             "messages": [
                 {"role": "system", "content": system_prompt},

@@ -150,6 +150,58 @@ if __name__ == "__main__":
     main()
 
 ========================================
+ARCHIVO: update_voice_listener.py
+========================================
+import re
+
+with open('C:/Users/Usuario/Desktop/PERSONAL_OS/personal_os/voice/voice_listener.py', 'r', encoding='utf-8') as f:
+    content = f.read()
+
+# Replace SequenceMatcher calls with sequence_score
+content = re.sub(r'r = SequenceMatcher\(None, norm, k\)\.ratio\(\)', 'r = sequence_score(norm, k)', content)
+content = re.sub(r'score = SequenceMatcher\(None, cand, key_norm\)\.ratio\(\)', 'score = sequence_score(cand, key_norm)', content)
+
+# Replace _match_key function with wrapper
+old_match_key = '''def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
+    if not target_phrase or not section:
+        return None
+
+    candidates = [target_phrase, _apply_synonym(target_phrase)]
+
+    for cand in candidates:
+        for key in section:
+            key_norm = normalize_text(key)
+            base_norm = key_norm
+            for suf in strip_suffixes:
+                if base_norm.endswith(" " + suf):
+                    base_norm = base_norm[: -(len(suf) + 1)].strip()
+            if cand == key_norm or cand == base_norm:
+                return key
+
+    best_key = None
+    best_score = 0.0
+    for cand in candidates:
+        for key in section:
+            key_norm = normalize_text(key)
+            score = sequence_score(cand, key_norm)
+            if score > best_score:
+                best_score = score
+                best_key = key
+
+    return best_key if best_score >= 0.80 else None'''
+
+new_match_key = '''def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
+    """Wrapper using shared.find_best_key for consistency."""
+    return find_best_key(target_phrase, section, normalize_text, strip_suffixes, 0.80)'''
+
+content = content.replace(old_match_key, new_match_key)
+
+with open('C:/Users/Usuario/Desktop/PERSONAL_OS/personal_os/voice/voice_listener.py', 'w', encoding='utf-8') as f:
+    f.write(content)
+
+print('Done')
+
+========================================
 ARCHIVO: ai\ollama_client.py
 ========================================
 import json
@@ -535,17 +587,27 @@ ARCHIVO: config\web_sites.json
             "url": "https://www.youtube.com/",
             "search_url": "https://www.youtube.com/results?search_query={query}",
             "default_profile": "",
+            "title_hint": "YouTube",
+            "new_window": true,
             "aliases": ["yt"]
         },
         "google": {
             "url": "https://www.google.com/",
             "search_url": "https://www.google.com/search?q={query}",
             "default_profile": "",
+            "title_hint": "Google",
+            "new_window": true,
             "aliases": ["internet", "web"]
         },
         "gemini": {
             "url": "https://gemini.google.com/app",
             "copy_prompt": true,
+            "auto_paste": true,
+            "auto_submit": true,
+            "submit_delay_ms": 2800,
+            "focus_input_click": [0.5, 0.86],
+            "title_hint": "Gemini",
+            "new_window": true,
             "default_profile": "Student",
             "aliases": ["google gemini"]
         },
@@ -553,23 +615,41 @@ ARCHIVO: config\web_sites.json
             "url": "https://chatgpt.com/",
             "search_url": "https://chatgpt.com/?q={query}",
             "copy_prompt": true,
+            "auto_paste": false,
+            "auto_submit": true,
+            "submit_delay_ms": 3000,
+            "focus_input_click": [0.5, 0.85],
+            "title_hint": "ChatGPT",
+            "new_window": true,
             "default_profile": ""
         },
         "claude": {
             "url": "https://claude.ai/new",
             "copy_prompt": true,
+            "auto_paste": true,
+            "auto_submit": true,
+            "submit_delay_ms": 2600,
+            "focus_input_click": [0.5, 0.56],
+            "title_hint": "Claude",
+            "new_window": true,
             "default_profile": ""
         },
         "perplexity": {
             "url": "https://www.perplexity.ai/",
             "search_url": "https://www.perplexity.ai/search?q={query}",
             "copy_prompt": true,
+            "auto_paste": false,
+            "auto_submit": false,
+            "title_hint": "Perplexity",
+            "new_window": true,
             "default_profile": ""
         },
         "github": {
             "url": "https://github.com/",
             "search_url": "https://github.com/search?q={query}",
-            "default_profile": ""
+            "default_profile": "",
+            "title_hint": "GitHub",
+            "new_window": true
         }
     }
 }
@@ -816,7 +896,7 @@ from core.execution_engine import ExecutionEngine
 from core.memory_manager import MemoryManager
 from core.resource_resolver import ResourceResolver
 from voice.voice_listener import CLOSE_VERBS, OPEN_VERBS, SEARCH_VERBS, interpret_instruction, normalize_text
-from tools.browser import BrowserTool
+from core.skill_commands import SkillCommandHandler
 from tools.web_tools import WebTools
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -824,22 +904,6 @@ CONFIG_DIR = BASE_DIR / "config"
 
 SPLIT_CONNECTOR_RE = re.compile(
     r"\s*(?:,|(?:\s+y\s+(?:despu[eé]s|luego)\s+)|(?:\s+(?:despu[eé]s|luego)\s+)|(?:\s+y\s+))\s*",
-    flags=re.IGNORECASE,
-)
-TEACH_SKILL_RE = re.compile(
-    r"^(?:aprende(?:\s+que)?|ense[nñ]a(?:\s+que)?|recuerda(?:\s+que)?)\s+(.+?)\s+(?:es|significa|haz)\s+(.+)$",
-    flags=re.IGNORECASE,
-)
-TEACH_WHEN_RE = re.compile(
-    r"^(?:aprende|ense[nñ]a|recuerda)?[:\s]*cuando\s+(?:diga|te\s+diga)\s+(.+?)\s+(?:haz|ejecuta|abre)\s+(.+)$",
-    flags=re.IGNORECASE,
-)
-SAVE_LAST_RE = re.compile(
-    r"^(?:guarda|recuerda)\s+(?:eso|lo\s+[uú]ltimo|esto)\s+como\s+(.+)$",
-    flags=re.IGNORECASE,
-)
-FORGET_SKILL_RE = re.compile(
-    r"^(?:olvida|borra|elimina)\s+(?:la\s+habilidad\s+|el\s+comando\s+|la\s+rutina\s+)?(.+)$",
     flags=re.IGNORECASE,
 )
 
@@ -860,6 +924,7 @@ class CommandRouter:
         self.resolver = ResourceResolver()
         self.confirm_handler = confirm_handler or self._default_confirm
         self.output_handler = output_handler or (lambda msg: print(msg, flush=True))
+        self.skill_handler = SkillCommandHandler(self)
 
 
     def _resolve_steps_for_skill(self, actions_text: str, settings: dict, catalog: dict) -> list[dict] | None:
@@ -1176,21 +1241,28 @@ class CommandRouter:
         return last_ok
 
     def run_phrase(self, phrase: str) -> bool:
-        
         phrase = phrase.strip()
         if len(phrase) >= 2 and phrase[0] == phrase[-1] and phrase[0] in {'"', "'"}:
             phrase = phrase[1:-1].strip()
-        
-        
+
+        settings, catalog, engine = self._build_runtime()
+        parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
+        is_web_query = bool(
+            parsed_preview
+            and (
+                (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") == "open_web")
+                or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
+            )
+        )
+
         lower_norm = f" {normalize_text(phrase)} "
-        if any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
+        if not is_web_query and any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
             msg = "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
             self.memory.record_execution(phrase, "security_block", "", False, msg)
             self._emit(msg)
             return False
 
-        settings, catalog, engine = self._build_runtime()
-        skill_cmd = self._handle_skill_commands(phrase, settings, catalog)
+        skill_cmd = self.skill_handler.handle(phrase, settings, catalog)
         if skill_cmd is not None:
             return skill_cmd
 
@@ -1567,15 +1639,17 @@ class Planner:
         context: dict,
         observations: list[dict] | None = None,
     ) -> dict:
+        from tools.web_tools import WebTools
         catalog_view = {
-            "workspaces": list(settings.get("workspaces", {}).keys()),
-            "apps": list(settings.get("applications", {}).keys()),
-            "folders": list(settings.get("resources", {}).keys()),
-            "projects": list(settings.get("projects", {}).keys()),
-            "files": list(settings.get("files", {}).keys()),
-            "scripts": list(settings.get("scripts", {}).keys()),
-            "processes": list(settings.get("processes", {}).keys()),
-        }
+          "workspaces": list(settings.get("workspaces", {}).keys()),
+          "apps": list(settings.get("applications", {}).keys()),
+          "folders": list(settings.get("resources", {}).keys()),
+          "projects": list(settings.get("projects", {}).keys()),
+          "files": list(settings.get("files", {}).keys()),
+          "scripts": list(settings.get("scripts", {}).keys()),
+          "processes": list(settings.get("processes", {}).keys()),
+          "web_sites": list(WebTools(settings).load_sites().keys()),
+      }
         compact_catalog = {k: v for k, v in catalog_view.items() if v}
         compact_context = {
             k: context[k]
@@ -1829,6 +1903,132 @@ class ResourceResolver:
         return [step]
 
 ========================================
+ARCHIVO: core\skill_commands.py
+========================================
+import re
+from voice.voice_listener import interpret_instruction, normalize_text
+
+TEACH_SKILL_RE = re.compile(
+    r"^(?:aprende(?:\s+que)?|ense[nñ]a(?:\s+que)?|recuerda(?:\s+que)?)\s+(.+?)\s+(?:es|significa|haz)\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+TEACH_WHEN_RE = re.compile(
+    r"^(?:aprende|ense[nñ]a|recuerda)?[:\s]*cuando\s+(?:diga|te\s+diga)\s+(.+?)\s+(?:haz|ejecuta|abre)\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+SAVE_LAST_RE = re.compile(
+    r"^(?:guarda|recuerda)\s+(?:eso|lo\s+[uú]ltimo|esto)\s+como\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+FORGET_SKILL_RE = re.compile(
+    r"^(?:olvida|borra|elimina)\s+(?:la\s+habilidad\s+|el\s+comando\s+|la\s+rutina\s+)?(.+)$",
+    flags=re.IGNORECASE,
+)
+
+
+class SkillCommandHandler:
+    def __init__(self, router):
+        self.router = router
+
+    def resolve_steps(self, actions_text: str, settings: dict, catalog: dict) -> list[dict] | None:
+        det_steps = self.router._try_deterministic_plan(actions_text, settings, catalog)
+        if det_steps:
+            return det_steps
+
+        parsed = interpret_instruction(actions_text, settings=settings, catalog=catalog)
+        if parsed:
+            resolved = self.router.context.resolve(parsed, settings=settings)
+            if resolved:
+                intent = resolved["intent"]
+                if intent == "command":
+                    return self.router._expand_command_to_steps(resolved["command_id"], catalog)
+                if intent == "step":
+                    return [resolved["step"]]
+                if intent == "search" and resolved.get("open_best"):
+                    if resolved["item_type"] == "folder":
+                        from tools.folders import FolderTool
+                        m = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
+                        if m:
+                            return [{"action": "open_folder", "path": m[0]["path"]}]
+                    else:
+                        from tools.files import FileTool
+                        m = FileTool(settings).find_files(query=resolved["query"], extension=resolved.get("extension"), limit=1)
+                        if m:
+                            return [{"action": "open_file", "path": m[0]["path"]}]
+                if intent == "open_any":
+                    from tools.files import FileTool
+                    from tools.folders import FolderTool
+                    fm = FileTool(settings).find_files(query=resolved["query"], limit=1)
+                    if fm:
+                        return [{"action": "open_file", "path": fm[0]["path"]}]
+                    dm = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
+                    if dm:
+                        return [{"action": "open_folder", "path": dm[0]["path"]}]
+
+        plan_result = self.router.ai_engine.plan_request(actions_text, settings=settings)
+        if plan_result["ok"] and plan_result["steps"]:
+            return plan_result["steps"]
+        return None
+
+    def handle(self, phrase: str, settings: dict, catalog: dict) -> bool | None:
+        norm = normalize_text(phrase)
+        mem = self.router.memory
+
+        if norm in {"mis habilidades", "habilidades aprendidas", "que sabes hacer", "que has aprendido", "lista habilidades"}:
+            skills = mem.list_skills()
+            if not skills:
+                self.router._emit("Todavía no me has enseñado habilidades nuevas.")
+                return True
+            lines = ["Habilidades aprendidas:"]
+            for s in skills:
+                lines.append(f"  - '{s['trigger']}' ({len(s['steps'])} paso(s), usada {s.get('uses', 0)} vez/veces)")
+            self.router._emit("\n".join(lines))
+            return True
+
+        m_forget = FORGET_SKILL_RE.match(phrase.strip())
+        if m_forget and any(norm.startswith(p) for p in ("olvida ", "borra la habilidad ", "elimina la habilidad ")):
+            target = m_forget.group(1).strip()
+            if mem.delete_skill(target):
+                self.router._emit(f"Habilidad olvidada: '{target}'.")
+                return True
+            return None
+
+        m_save_last = SAVE_LAST_RE.match(phrase.strip())
+        if m_save_last:
+            trigger = m_save_last.group(1).strip().strip("\"'")
+            last_steps = mem.recall("last_steps") or []
+            if not last_steps:
+                self.router._emit("No tengo pasos exitosos recientes para guardar.")
+                return False
+            for s in last_steps:
+                ok, reason = self.router.access.authorize_step(s, settings)
+                if not ok:
+                    self.router._emit(f"No puedo guardar esa rutina por seguridad: {reason}")
+                    return False
+            entry = mem.save_skill(trigger, last_steps, source="saved_last")
+            self.router._emit(f"✅ Habilidad guardada: '{entry['trigger']}' ({len(last_steps)} paso(s)).")
+            return True
+
+        m_teach = TEACH_WHEN_RE.match(phrase.strip()) or TEACH_SKILL_RE.match(phrase.strip())
+        if m_teach:
+            trigger = m_teach.group(1).strip().strip("\"'")
+            actions_text = m_teach.group(2).strip()
+            steps = self.resolve_steps(actions_text, settings, catalog)
+            if not steps:
+                self.router._emit(f"No pude entender o autorizar los pasos para '{trigger}'.")
+                return False
+            for s in steps:
+                ok, reason = self.router.access.authorize_step(s, settings)
+                if not ok:
+                    self.router._emit(f"Habilidad rechazada por seguridad: {reason}")
+                    return False
+            entry = mem.save_skill(trigger, steps, source="user_taught")
+            self.router._emit(f"✅ Aprendido '{entry['trigger']}' ({len(steps)} paso(s)). Ya puedes usarlo directo.")
+            return True
+
+        return None
+
+========================================
 ARCHIVO: core\tool_spec.py
 ========================================
 from dataclasses import dataclass
@@ -1866,14 +2066,13 @@ ARCHIVO: data\memory\context.json
     "last_application": "chrome",
     "last_resource": "documents",
     "last_file": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
-    "last_action": "open_web",
-    "last_target": "",
-    "last_command": "preguntale a chatgpt que es un agente ia",
+    "last_action": "open_resource",
+    "last_target": "documents",
+    "last_command": "abre documentos",
     "last_steps": [
         {
-            "action": "open_web",
-            "site": "chatgpt",
-            "prompt": "es un agente ia"
+            "action": "open_resource",
+            "target": "documents"
         }
     ],
     "last_profile": "Profile 27",
@@ -1885,54 +2084,6 @@ ARCHIVO: data\memory\history.json
 ========================================
 {
     "events": [
-        {
-            "timestamp": "2026-11-30T10:55:24",
-            "input": "El truco para el volto de la pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf, abre el pdf,",
-            "intent": "open_file",
-            "target": "truco para volto abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf",
-            "success": false,
-            "message": "No se encontró el archivo: truco para volto abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf abre pdf"
-        },
-        {
-            "timestamp": "2026-11-30T10:55:46",
-            "input": "Se convierte en pasores, los pasó muy rullos, yo me quiebra, que sofué en el 2015.",
-            "intent": "open_file",
-            "target": "se convierte pasores paso muy rullos yo me quiebra que sofue 2015",
-            "success": false,
-            "message": "No se encontró el archivo: se convierte pasores paso muy rullos yo me quiebra que sofue 2015"
-        },
-        {
-            "timestamp": "2026-11-30T10:56:26",
-            "input": "Que uno tiene que guiar un encar, jala una muy bonita y con romántico todos los años,",
-            "intent": "open_file",
-            "target": "que uno tiene que guiar encar jala muy bonita y con romantico todos anos",
-            "success": false,
-            "message": "No se encontró el archivo: que uno tiene que guiar encar jala muy bonita y con romantico todos anos"
-        },
-        {
-            "timestamp": "2026-11-30T10:56:37",
-            "input": "Entonces, cuando tu te compras con un...",
-            "intent": "open_file",
-            "target": "cuando tu te compras con",
-            "success": false,
-            "message": "No se encontró el archivo: cuando tu te compras con"
-        },
-        {
-            "timestamp": "2026-11-30T10:57:37",
-            "input": "Muy buenísimo pero creo que si alguien...",
-            "intent": "open_file",
-            "target": "muy buenisimo pero creo que si alguien",
-            "success": false,
-            "message": "No se encontró el archivo: muy buenisimo pero creo que si alguien"
-        },
-        {
-            "timestamp": "2026-11-30T10:59:30",
-            "input": "Y ahora vamos a que le uso mensaje, que este hemos quedado para la masa.",
-            "intent": "open_file",
-            "target": "y ahora vamos que le uso mensaje que este hemos quedado para masa",
-            "success": false,
-            "message": "No se encontró el archivo: y ahora vamos que le uso mensaje que este hemos quedado para masa"
-        },
         {
             "timestamp": "2026-11-30T10:59:58",
             "input": "Es una persona, relación, no es religión, es abración, es abración, es abración.",
@@ -3484,6 +3635,54 @@ ARCHIVO: data\memory\history.json
             "target": "",
             "success": true,
             "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://chatgpt.com/?q=es+un+agente+ia"
+        },
+        {
+            "timestamp": "2026-12-02T23:05:18",
+            "input": "busca en gemini que es docker",
+            "intent": "open_web",
+            "target": "que es docker",
+            "success": false,
+            "message": "'BrowserTool' object has no attribute 'open_chrome_tracked'"
+        },
+        {
+            "timestamp": "2026-12-02T23:09:53",
+            "input": "busca en gemini que es docker",
+            "intent": "open_web",
+            "target": "que es docker",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://gemini.google.com/app | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-02T23:12:04",
+            "input": "preguntale a chatgpt responde solo ok",
+            "intent": "open_web",
+            "target": "",
+            "success": true,
+            "message": "Chrome abierto (perfil: Student (Profile 27)) -> https://chatgpt.com/?q=responde+solo+ok | Prompt enviado automáticamente"
+        },
+        {
+            "timestamp": "2026-12-03T12:14:23",
+            "input": "abre documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-03T12:17:05",
+            "input": "abre el navegador en el perfild e juagdores y busca en gogoogle juegos y8 de 2",
+            "intent": "open_browser",
+            "target": "",
+            "success": false,
+            "message": "Perfil de Chrome 'chrome' no encontrado. Disponibles: Personal, Distraction 2, jugadores, VIEJO, VISITANTE, Semipersonal, Camilo, Professional, Student, correo.unicordoba.edu.co, ENTREN AQUI, mari, Levis"
+        },
+        {
+            "timestamp": "2026-12-03T12:17:20",
+            "input": "abre el navegador en el perfild e juagdores y busca en gogoogle juegos y8 de 2",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: URL no permitida: google"
         }
     ]
 }
@@ -164692,6 +164891,799 @@ ARCHIVO: security\__init__.py
 
 
 ========================================
+ARCHIVO: shared\decorators.py
+========================================
+"""
+Common decorators for PERSONAL_OS: caching, timing, retry, async/sync bridging.
+"""
+import functools
+import time
+import asyncio
+from typing import Callable, Any, TypeVar, ParamSpec
+from threading import Lock
+from collections import OrderedDict
+
+P = ParamSpec("P")
+R = TypeVar("R")
+
+
+def timed(func: Callable[P, R]) -> Callable[P, R]:
+    """Decorator to measure and print execution time."""
+    @functools.wraps(func)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        start = time.perf_counter()
+        try:
+            return func(*args, **kwargs)
+        finally:
+            elapsed = time.perf_counter() - start
+            print(f"[TIMING] {func.__name__} took {elapsed:.3f}s")
+    return wrapper
+
+
+def cached(ttl_seconds: float = 300, maxsize: int = 128):
+    """
+    Time-based LRU cache decorator.
+    
+    Args:
+        ttl_seconds: Time-to-live in seconds
+        maxsize: Maximum number of cached entries
+    """
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
+        cache: "OrderedDict[tuple, tuple[float, R]]" = OrderedDict()
+        lock = Lock()
+        
+        @functools.wraps(func)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            # Create cache key from args and kwargs
+            key = (args, tuple(sorted(kwargs.items())))
+            now = time.monotonic()
+            
+            with lock:
+                # Check cache
+                if key in cache:
+                    timestamp, value = cache[key]
+                    if now - timestamp < ttl_seconds:
+                        # Move to end (LRU)
+                        cache.move_to_end(key)
+                        return value
+                    else:
+                        # Expired
+                        del cache[key]
+                
+                # Call function
+                result = func(*args, **kwargs)
+                
+                # Store in cache
+                cache[key] = (now, result)
+                
+                # Evict oldest if over maxsize
+                while len(cache) > maxsize:
+                    cache.popitem(last=False)
+                
+                return result
+        
+        def clear_cache():
+            with lock:
+                cache.clear()
+        
+        wrapper.clear_cache = clear_cache  # type: ignore
+        return wrapper
+    
+    return decorator
+
+
+def retry(
+    max_attempts: int = 3,
+    delay: float = 1.0,
+    backoff: float = 2.0,
+    exceptions: tuple = (Exception,)
+):
+    """
+    Retry decorator with exponential backoff.
+    
+    Args:
+        max_attempts: Maximum number of attempts
+        delay: Initial delay in seconds
+        backoff: Multiplier for delay after each attempt
+        exceptions: Exception types to catch and retry
+    """
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
+        @functools.wraps(func)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            current_delay = delay
+            last_exception = None
+            
+            for attempt in range(max_attempts):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    last_exception = e
+                    if attempt < max_attempts - 1:
+                        time.sleep(current_delay)
+                        current_delay *= backoff
+            
+            raise last_exception
+        
+        return wrapper
+    return decorator
+
+
+def async_sync(func: Callable[P, R]) -> Callable[P, R]:
+    """
+    Decorator to run async function synchronously.
+    Useful for calling async code from sync context (e.g., Qt slots).
+    """
+    @functools.wraps(func)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        
+        if loop and loop.is_running():
+            # Already in async context, create task
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(asyncio.run, func(*args, **kwargs))
+                return future.result()
+        else:
+            # No running loop, run directly
+            return asyncio.run(func(*args, **kwargs))
+    
+    return wrapper
+
+
+def singleton(cls: type) -> type:
+    """Singleton decorator for classes."""
+    instances = {}
+    
+    @functools.wraps(cls)
+    def wrapper(*args, **kwargs):
+        if cls not in instances:
+            instances[cls] = cls(*args, **kwargs)
+        return instances[cls]
+    
+    return wrapper  # type: ignore
+
+
+def deprecated(reason: str = ""):
+    """Decorator to mark functions as deprecated."""
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
+        @functools.wraps(func)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            import warnings
+            msg = f"{func.__name__} is deprecated"
+            if reason:
+                msg += f": {reason}"
+            warnings.warn(msg, DeprecationWarning, stacklevel=2)
+            return func(*args, **kwargs)
+        return wrapper
+    return decorator
+
+========================================
+ARCHIVO: shared\json_utils.py
+========================================
+"""
+Unified JSON loading/saving utilities for PERSONAL_OS.
+Eliminates duplicate load_json/save_json implementations across modules.
+"""
+import json
+import os
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+
+def load_json(path: Path | str, default: Any = None) -> Any:
+    """
+    Load JSON from file with error handling. Accepts Path or str.
+    """
+    try:
+        p = Path(path)
+        if not p.is_file():
+            return default if default is not None else {}
+        
+        with open(p, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return default if default is not None else {}
+
+
+def save_json(path: Path, data: Any, indent: int = 4, ensure_ascii: bool = False) -> bool:
+    """
+    Save data to JSON file with error handling.
+    
+    Args:
+        path: Path to JSON file
+        data: Data to serialize
+        indent: Indentation level
+        ensure_ascii: Whether to escape non-ASCII characters
+    
+    Returns:
+        True if successful, False otherwise
+    """
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=indent, ensure_ascii=ensure_ascii)
+        return True
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def atomic_write_json(path: Path, data: Any, indent: int = 4, ensure_ascii: bool = False) -> bool:
+    """
+    Atomically write JSON to file using temp file + rename.
+    Prevents corruption if process crashes during write.
+    
+    Args:
+        path: Path to JSON file
+        data: Data to serialize
+        indent: Indentation level
+        ensure_ascii: Whether to escape non-ASCII characters
+    
+    Returns:
+        True if successful, False otherwise
+    """
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        
+        # Write to temp file in same directory (for atomic rename)
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            delete=False,
+            suffix=".tmp"
+        ) as tmp:
+            json.dump(data, tmp, indent=indent, ensure_ascii=ensure_ascii)
+            tmp_path = Path(tmp.name)
+        
+        # Atomic rename (on POSIX and Windows with replace)
+        os.replace(tmp_path, path)
+        return True
+    except (OSError, TypeError, ValueError):
+        # Cleanup temp file on failure
+        try:
+            if 'tmp_path' in locals() and tmp_path.exists():
+                tmp_path.unlink()
+        except OSError:
+            pass
+        return False
+
+
+def load_json_with_schema(path: Path, schema: Dict[str, Any], default: Any = None) -> Any:
+    """
+    Load JSON and validate against a simple schema.
+    Schema format: {"required_keys": [...], "types": {"key": type}}
+    """
+    data = load_json(path, default)
+    if data is default:
+        return default
+    
+    if not isinstance(data, dict):
+        return default
+    
+    # Check required keys
+    for key in schema.get("required_keys", []):
+        if key not in data:
+            return default
+    
+    # Check types
+    for key, expected_type in schema.get("types", {}).items():
+        if key in data and not isinstance(data[key], expected_type):
+            return default
+    
+    return data
+
+
+def merge_json_files(paths: list[Path], default: Any = None) -> Any:
+    """
+    Load and merge multiple JSON files (later files override earlier).
+    Useful for config layering (defaults + user config).
+    """
+    result = default if default is not None else {}
+    
+    for path in paths:
+        data = load_json(path)
+        if isinstance(data, dict) and isinstance(result, dict):
+            result = {**result, **data}
+        elif data is not None:
+            result = data
+    
+    return result
+
+========================================
+ARCHIVO: shared\matching.py
+========================================
+"""
+Unified fuzzy matching and key finding utilities for PERSONAL_OS.
+Eliminates duplicate SequenceMatcher and key matching logic across modules.
+"""
+import re
+from difflib import SequenceMatcher
+from typing import Dict, Tuple, Optional, Iterable, Set
+
+
+def sequence_score(a: str, b: str) -> float:
+    """
+    Calculate similarity ratio between two strings using SequenceMatcher.
+    Returns value between 0.0 and 1.0.
+    """
+    if not a or not b:
+        return 0.0
+    return SequenceMatcher(None, a, b).ratio()
+
+
+def fuzzy_match(
+    query: str,
+    candidates: Iterable[str],
+    min_score: float = 0.7,
+    limit: int = 5
+) -> list[tuple[str, float]]:
+    """
+    Find best fuzzy matches for query among candidates.
+    Returns list of (candidate, score) sorted by score descending.
+    """
+    scored = []
+    for candidate in candidates:
+        score = sequence_score(query, candidate)
+        if score >= min_score:
+            scored.append((candidate, round(score, 3)))
+    
+    scored.sort(key=lambda x: x[1], reverse=True)
+    return scored[:limit]
+
+
+def find_best_key(
+    target: str,
+    section: Dict[str, any],
+    normalizer: callable = None,
+    strip_suffixes: Tuple[str, ...] = (),
+    min_score: float = 0.8
+) -> Optional[str]:
+    """
+    Find the best matching key in a dictionary section.
+    
+    Args:
+        target: The target string to match
+        section: Dictionary to search in
+        normalizer: Function to normalize both target and keys (default: normalize_text)
+        strip_suffixes: Suffixes to strip from keys before matching
+        min_score: Minimum similarity score to consider a match
+    
+    Returns:
+        Best matching key or None if no match above threshold
+    """
+    from .normalization import normalize_text
+    
+    if not target or not section:
+        return None
+    
+    norm_fn = normalizer or normalize_text
+    target_norm = norm_fn(target)
+    
+    if not target_norm:
+        return None
+    
+    # Exact match first
+    for key in section:
+        key_norm = norm_fn(key)
+        base_norm = key_norm
+        for suf in strip_suffixes:
+            if base_norm.endswith(" " + suf):
+                base_norm = base_norm[:-(len(suf) + 1)].strip()
+        if target_norm == key_norm or target_norm == base_norm:
+            return key
+    
+    # Fuzzy match
+    best_key = None
+    best_score = 0.0
+    
+    for key in section:
+        key_norm = norm_fn(key)
+        base_norm = key_norm
+        for suf in strip_suffixes:
+            if base_norm.endswith(" " + suf):
+                base_norm = base_norm[:-(len(suf) + 1)].strip()
+        
+        # Try both original and stripped
+        for candidate in (key_norm, base_norm):
+            score = sequence_score(target_norm, candidate)
+            if score > best_score:
+                best_score = score
+                best_key = key
+    
+    return best_key if best_score >= min_score else None
+
+
+def find_best_key_multi(
+    target: str,
+    sections: Dict[str, Dict[str, any]],
+    normalizer: callable = None,
+    strip_suffixes: Tuple[str, ...] = (),
+    min_score: float = 0.8
+) -> Optional[Tuple[str, str]]:
+    """
+    Find best matching key across multiple sections.
+    Returns (section_name, key) or None.
+    """
+    from .normalization import normalize_text
+    
+    if not target:
+        return None
+    
+    norm_fn = normalizer or normalize_text
+    target_norm = norm_fn(target)
+    
+    if not target_norm:
+        return None
+    
+    best_match = None
+    best_score = 0.0
+    best_section = None
+    
+    for section_name, section in sections.items():
+        if not section:
+            continue
+        key = find_best_key(target, section, norm_fn, strip_suffixes, min_score)
+        if key:
+            # Calculate actual score for comparison
+            key_norm = norm_fn(key)
+            score = sequence_score(target_norm, key_norm)
+            if score > best_score:
+                best_score = score
+                best_match = key
+                best_section = section_name
+    
+    return (best_section, best_match) if best_match else None
+
+
+def token_overlap_score(query: str, target: str) -> float:
+    """
+    Calculate token-based overlap score (Jaccard-like).
+    Useful for multi-word queries where word order matters less.
+    """
+    query_tokens = set(query.split())
+    target_tokens = set(target.split())
+    
+    if not query_tokens or not target_tokens:
+        return 0.0
+    
+    intersection = query_tokens & target_tokens
+    union = query_tokens | target_tokens
+    
+    return len(intersection) / len(union)
+
+
+def multi_token_fuzzy_match(
+    query: str,
+    candidates: Iterable[str],
+    min_score: float = 0.7,
+    limit: int = 5,
+    token_weight: float = 0.5
+) -> list[tuple[str, float]]:
+    """
+    Combine sequence matching with token overlap for better multi-word matching.
+    
+    Args:
+        token_weight: Weight for token overlap (0.0 = only sequence, 1.0 = only tokens)
+    """
+    scored = []
+    for candidate in candidates:
+        seq_score = sequence_score(query, candidate)
+        tok_score = token_overlap_score(query, candidate)
+        combined = (1 - token_weight) * seq_score + token_weight * tok_score
+        
+        if combined >= min_score:
+            scored.append((candidate, round(combined, 3)))
+    
+    scored.sort(key=lambda x: x[1], reverse=True)
+    return scored[:limit]
+
+========================================
+ARCHIVO: shared\normalization.py
+========================================
+"""
+Unified text normalization utilities for PERSONAL_OS.
+Eliminates duplicate implementations across voice_listener.py, file_finder.py, 
+resource_resolver.py, processes.py, and learned_skills.py.
+"""
+import re
+import unicodedata
+from typing import Optional
+
+
+def _strip_accents(text: str) -> str:
+    """Remove diacritical marks (accents, tildes, etc.) from text."""
+    text = unicodedata.normalize("NFD", text)
+    return "".join(c for c in text if unicodedata.category(c) != "Mn")
+
+
+def _remove_special_chars(text: str, keep_underscore: bool = False) -> str:
+    """Remove special characters, keeping only alphanumeric, spaces, and optionally underscores."""
+    if keep_underscore:
+        return re.sub(r"[^\w\s]", " ", text)
+    return re.sub(r"[^\w\s]", " ", text).replace("_", " ")
+
+
+def _collapse_whitespace(text: str) -> str:
+    """Collapse multiple whitespace characters into single spaces."""
+    return " ".join(text.split())
+
+
+def normalize_text(text: str) -> str:
+    """
+    Normalize text for general comparison: lowercase, strip accents, 
+    remove special chars, collapse whitespace.
+    
+    Used by: voice_listener.py, command_router.py, web_intent_parser.py
+    """
+    if not text:
+        return ""
+    text = text.lower().strip()
+    text = _strip_accents(text)
+    text = _remove_special_chars(text, keep_underscore=False)
+    return _collapse_whitespace(text)
+
+
+def normalize_search_text(text: str) -> str:
+    """
+    Normalize text for search/indexing: lowercase, strip accents, 
+    remove special chars (keep underscore), collapse whitespace.
+    
+    Used by: file_finder.py, browser.py, web_tools.py
+    """
+    if not text:
+        return ""
+    text = text.lower().strip()
+    text = _strip_accents(text)
+    text = _remove_special_chars(text, keep_underscore=True)
+    return _collapse_whitespace(text)
+
+
+def normalize_skill(text: str) -> str:
+    """
+    Normalize skill trigger phrases: lowercase, strip accents, 
+    remove special chars, collapse whitespace.
+    
+    Used by: learned_skills.py (was _norm_skill)
+    """
+    if not text:
+        return ""
+    text = text.lower().strip()
+    text = _strip_accents(text)
+    text = re.sub(r"[^\w\s]", " ", text).replace("_", " ")
+    return _collapse_whitespace(text)
+
+
+def normalize_path_for_comparison(path: str) -> str:
+    """
+    Normalize a file path for comparison: resolve, lowercase, forward slashes.
+    
+    Used by: path_validator.py, resource_resolver.py
+    """
+    from pathlib import Path
+    try:
+        resolved = Path(path).expanduser().resolve()
+        return str(resolved).replace("\\", "/").lower()
+    except (OSError, ValueError):
+        return path.replace("\\", "/").lower()
+
+
+# Backward compatibility aliases
+_norm_text = normalize_text
+_norm_search = normalize_search_text
+_norm_skill = normalize_skill
+
+========================================
+ARCHIVO: shared\path_utils.py
+========================================
+"""
+Unified path resolution and validation utilities for PERSONAL_OS.
+Eliminates duplicate path handling across resource_resolver.py, file_finder.py, 
+path_validator.py, and tools modules.
+"""
+import os
+from pathlib import Path
+from typing import List, Optional, Tuple
+from shared.normalization import normalize_path_for_comparison
+
+
+def expand_and_resolve(path: str) -> Path:
+    """
+    Expand user (~) and resolve relative path to absolute.
+    Handles Windows paths correctly.
+    """
+    return Path(path).expanduser().resolve()
+
+
+def resolve_path(raw_path: str, base: Optional[Path] = None) -> Path:
+    """
+    Resolve a path that may be relative, contain ~, or be absolute.
+    If relative and base provided, resolve relative to base.
+    """
+    path = Path(raw_path).expanduser()
+    if not path.is_absolute() and base:
+        path = base / path
+    return path.resolve()
+
+
+def is_under_allowed_roots(
+    path: str, 
+    allowed_roots: List[Path], 
+    blocked_roots: List[Path] = None
+) -> Tuple[bool, str]:
+    """
+    Check if a path is under any allowed root and not under any blocked root.
+    
+    Returns:
+        (allowed: bool, reason: str)
+    """
+    if not path:
+        return False, "Ruta vacía."
+    
+    try:
+        resolved = expand_and_resolve(path)
+    except OSError as e:
+        return False, f"Ruta inválida: {e}"
+    
+    # Check blocked roots first (security)
+    if blocked_roots:
+        for blocked in blocked_roots:
+            try:
+                if resolved == blocked or resolved.is_relative_to(blocked):
+                    return False, f"Ruta bloqueada por seguridad del sistema: {resolved}"
+            except (OSError, ValueError):
+                continue
+    
+    # Check allowed roots
+    for allowed in allowed_roots:
+        try:
+            if resolved == allowed or resolved.is_relative_to(allowed):
+                return True, "OK"
+        except (OSError, ValueError):
+            continue
+    
+    return False, f"Ruta fuera de carpetas autorizadas: {resolved}"
+
+
+def get_allowed_roots_from_permissions(permissions_file: Path) -> List[Path]:
+    """Extract allowed_root_paths from permissions.json."""
+    from shared.json_utils import load_json
+    
+    rules = load_json(permissions_file, {})
+    roots = []
+    for raw in rules.get("allowed_root_paths", []):
+        try:
+            p = Path(raw).expanduser().resolve()
+            if p.is_dir():
+                roots.append(p)
+        except OSError:
+            continue
+    return roots
+
+
+def get_blocked_roots_from_permissions(permissions_file: Path) -> List[Path]:
+    """Extract blocked_system_paths from permissions.json."""
+    from shared.json_utils import load_json
+    
+    rules = load_json(permissions_file, {})
+    roots = []
+    for raw in rules.get("blocked_system_paths", []):
+        try:
+            p = Path(raw).expanduser().resolve()
+            if p.is_dir():
+                roots.append(p)
+        except OSError:
+            continue
+    return roots
+
+
+def get_portable_exe_roots(permissions_file: Path) -> List[Path]:
+    """Extract portable_exe_roots from permissions.json."""
+    from shared.json_utils import load_json
+    
+    rules = load_json(permissions_file, {})
+    roots = []
+    for raw in rules.get("portable_exe_roots", []):
+        try:
+            p = Path(raw).expanduser().resolve()
+            if p.is_dir():
+                roots.append(p)
+        except OSError:
+            continue
+    return roots
+
+
+def get_allowed_shortcut_roots() -> List[Path]:
+    """Get standard Windows shortcut locations (Start Menu, Desktop)."""
+    candidates = [
+        Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs",
+        Path(os.environ.get("PROGRAMDATA", "C:/ProgramData")) / "Microsoft" / "Windows" / "Start Menu" / "Programs",
+        Path.home() / "Desktop",
+        Path(os.environ.get("PUBLIC", "C:/Users/Public")) / "Desktop",
+    ]
+    
+    roots = []
+    for p in candidates:
+        try:
+            if p.is_dir():
+                roots.append(p.resolve())
+        except OSError:
+            continue
+    return roots
+
+
+def is_path_allowed(
+    raw_path: str,
+    permissions_file: Path
+) -> Tuple[bool, str]:
+    """
+    Convenience function that loads permissions and checks path in one call.
+    """
+    allowed = get_allowed_roots_from_permissions(permissions_file)
+    blocked = get_blocked_roots_from_permissions(permissions_file)
+    return is_under_allowed_roots(raw_path, allowed, blocked)
+
+
+def safe_path_join(*parts: str) -> Path:
+    """Safely join path parts, handling empty strings and None."""
+    clean_parts = [p for p in parts if p]
+    if not clean_parts:
+        return Path(".")
+    return Path(*clean_parts).resolve()
+
+
+def get_relative_path(path: Path, base: Path) -> Optional[Path]:
+    """Get relative path from base, or None if not under base."""
+    try:
+        return path.relative_to(base)
+    except ValueError:
+        return None
+
+
+def ensure_directory(path: Path) -> bool:
+    """Ensure directory exists, create if needed. Returns success."""
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        return True
+    except OSError:
+        return False
+
+========================================
+ARCHIVO: shared\__init__.py
+========================================
+"""
+Shared utilities for PERSONAL_OS - Common functions used across modules.
+"""
+from .normalization import normalize_text, normalize_search_text, normalize_skill
+from .matching import fuzzy_match, find_best_key, sequence_score
+from .json_utils import load_json, save_json, atomic_write_json
+from .path_utils import resolve_path, is_under_allowed_roots, expand_and_resolve
+from .decorators import cached, timed, retry, async_sync
+
+__all__ = [
+    "normalize_text",
+    "normalize_search_text", 
+    "normalize_skill",
+    "fuzzy_match",
+    "find_best_key",
+    "sequence_score",
+    "load_json",
+    "save_json",
+    "atomic_write_json",
+    "resolve_path",
+    "is_under_allowed_roots",
+    "expand_and_resolve",
+    "cached",
+    "timed",
+    "retry",
+    "async_sync",
+]
+
+========================================
 ARCHIVO: tests\acceptance_6_4.py
 ========================================
 import sys
@@ -165188,9 +166180,7 @@ import subprocess
 from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import urlparse
-
 from tools.file_finder import normalize_search_text
-
 
 class BrowserTool:
     def __init__(self, settings: dict):
@@ -165259,7 +166249,15 @@ class BrowserTool:
 
         return best if best and best_score >= 0.72 else None
 
-    def open_chrome(self, profile: str = "", url: str = "") -> str:
+    def open_chrome_tracked(
+        self,
+        profile: str = "",
+        url: str = "",
+        new_window: bool = False,
+        title_hint: str = "",
+    ) -> tuple[str, int | None]:
+        from tools.win32_helper import find_new_or_matching_window, list_visible_hwnds
+
         exe = self._chrome_exe()
         cmd = [exe]
         chosen_label = "predeterminado"
@@ -165272,14 +166270,24 @@ class BrowserTool:
             cmd.append(f"--profile-directory={matched['directory']}")
             chosen_label = f"{matched['name']} ({matched['directory']})"
 
+        if new_window:
+            cmd.append("--new-window")
+
         if url:
             parsed = urlparse(url)
             if parsed.scheme not in {"http", "https"} or not parsed.netloc:
                 raise PermissionError(f"URL no permitida: {url}")
             cmd.append(url)
 
+        before = list_visible_hwnds()
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return f"Chrome abierto (perfil: {chosen_label})" + (f" -> {url}" if url else "")
+        hwnd = find_new_or_matching_window(title_hint=title_hint, previous_hwnds=before, timeout=6.0)
+        msg = f"Chrome abierto (perfil: {chosen_label})" + (f" -> {url}" if url else "")
+        return msg, hwnd
+
+    def open_chrome(self, profile: str = "", url: str = "", new_window: bool = False) -> str:
+        msg, _ = self.open_chrome_tracked(profile=profile, url=url, new_window=new_window)
+        return msg
 
 ========================================
 ARCHIVO: tools\content_search.py
@@ -165491,20 +166499,11 @@ class FileTool:
 ARCHIVO: tools\file_finder.py
 ========================================
 import json
-import re
 import threading
-import unicodedata
-from difflib import SequenceMatcher
 from pathlib import Path
-
-
-def normalize_search_text(text: str) -> str:
-    text = text.lower().strip()
-    text = unicodedata.normalize("NFD", text)
-    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    text = re.sub(r"[^\w\s]", " ", text)
-    text = text.replace("_", " ")
-    return " ".join(text.split())
+from shared.normalization import normalize_search_text
+from shared.matching import sequence_score
+from shared.json_utils import load_json
 
 
 class FileFinder:
@@ -165517,18 +166516,13 @@ class FileFinder:
         self.settings_file = self.base_dir / "config" / "settings.json"
 
     def _load_catalog_items(self) -> list[dict]:
-        if self.paths_file.is_file():
-            with open(self.paths_file, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                return data.get("items", [])
-        return []
+        data = load_json(self.paths_file)
+        return data.get("items", []) if data else []
 
     def _load_resource_roots(self) -> list[dict]:
-        if not self.settings_file.is_file():
+        settings = load_json(self.settings_file)
+        if not settings:
             return []
-
-        with open(self.settings_file, "r", encoding="utf-8") as file:
-            settings = json.load(file)
 
         roots = []
         for raw_path in settings.get("resources", {}).values():
@@ -165619,7 +166613,7 @@ class FileFinder:
             elif name_norm:
                 n_len = len(name_norm)
                 if (2 * min(q_len, n_len) / (q_len + n_len)) >= 0.85:
-                    ratio = SequenceMatcher(None, normalized_query, name_norm).ratio()
+                    ratio = sequence_score(normalized_query, name_norm)
                     if ratio >= 0.82:
                         score = ratio * 0.92
 
@@ -166018,11 +167012,20 @@ ARCHIVO: tools\web_tools.py
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 from urllib.parse import quote_plus
 
 from tools.browser import BrowserTool
 from tools.file_finder import normalize_search_text
+from tools.win32_helper import (
+    click_relative,
+    copy_to_clipboard_fast,
+    find_new_or_matching_window,
+    focus_window,
+    send_ctrl_v,
+    send_enter,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_SITES_FILE = BASE_DIR / "config" / "web_sites.json"
@@ -166032,6 +167035,8 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 def _copy_to_clipboard(text: str) -> bool:
     if not text:
         return False
+    if copy_to_clipboard_fast(text):
+        return True
     try:
         env = os.environ.copy()
         env["POS_CLIP"] = text
@@ -166084,7 +167089,7 @@ class WebTools:
         target_url = url.strip()
         chosen_profile = profile.strip()
         site_label = site.strip()
-        copy_prompt = False
+        cfg: dict = {}
 
         if site_label:
             found = self.find_site(site_label)
@@ -166093,9 +167098,10 @@ class WebTools:
                 raise ValueError(f"Sitio '{site_label}' no encontrado en web_sites.json. Disponibles: {available}")
             site_key, cfg = found
             site_label = site_key
-            copy_prompt = bool(cfg.get("copy_prompt", False))
             if not chosen_profile:
-                chosen_profile = str(cfg.get("default_profile", "")).strip()
+                def_prof = str(cfg.get("default_profile", "")).strip()
+                if def_prof and self.browser.find_profile(def_prof):
+                    chosen_profile = def_prof
             if clean_text and cfg.get("search_url"):
                 target_url = cfg["search_url"].format(query=quote_plus(clean_text))
             elif not target_url:
@@ -166104,11 +167110,266 @@ class WebTools:
         if not target_url:
             raise ValueError("open_web requiere 'site' o 'url'.")
 
+        copy_prompt = bool(cfg.get("copy_prompt", False))
         copied = _copy_to_clipboard(clean_text) if (copy_prompt and clean_text) else False
-        res = self.browser.open_chrome(profile=chosen_profile, url=target_url)
-        if copied and "{query}" not in (self.find_site(site_label)[1].get("search_url", "") if site_label and self.find_site(site_label) else ""):
+
+        title_hint = str(cfg.get("title_hint", site_label or ""))
+        new_win = bool(cfg.get("new_window", True))
+        res, hwnd = self.browser.open_chrome_tracked(
+            profile=chosen_profile,
+            url=target_url,
+            new_window=new_win,
+            title_hint=title_hint,
+        )
+
+        # Automatización de pegado / envío cuando hay texto para preguntar o buscar
+        used_search_url = bool(clean_text and cfg.get("search_url"))
+        should_paste = bool(clean_text and copied and (cfg.get("auto_paste", False) or not used_search_url))
+        should_submit = bool(clean_text and cfg.get("auto_submit", False))
+
+        if (should_paste or should_submit) and hwnd:
+            delay_s = max(0.8, float(cfg.get("submit_delay_ms", 2500)) / 1000.0)
+            # Esperar si el título todavía no cambió al sitio objetivo
+            matched_hwnd = find_new_or_matching_window(title_hint=title_hint, timeout=3.0) if title_hint else hwnd
+            target_hwnd = matched_hwnd or hwnd
+            time.sleep(delay_s)
+
+            if focus_window(target_hwnd):
+                time.sleep(0.2)
+                click_pos = cfg.get("focus_input_click")
+                if isinstance(click_pos, list) and len(click_pos) == 2:
+                    click_relative(target_hwnd, float(click_pos[0]), float(click_pos[1]))
+                    time.sleep(0.15)
+                if should_paste:
+                    send_ctrl_v()
+                    time.sleep(0.25)
+                if should_submit:
+                    send_enter()
+                    return f"{res} | Prompt enviado automáticamente"
+
+        if copied and not used_search_url:
             return f"{res} | Prompt copiado al portapapeles (Ctrl+V)"
         return res
+
+========================================
+ARCHIVO: tools\win32_helper.py
+========================================
+import ctypes
+import time
+from ctypes import wintypes
+
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+SW_RESTORE = 9
+WM_CLOSE = 0x0010
+CF_UNICODETEXT = 13
+GMEM_MOVEABLE = 0x0002
+
+INPUT_MOUSE = 0
+INPUT_KEYBOARD = 1
+KEYEVENTF_KEYUP = 0x0002
+MOUSEEVENTF_LEFTDOWN = 0x0002
+MOUSEEVENTF_LEFTUP = 0x0004
+
+VK_RETURN = 0x0D
+VK_CONTROL = 0x11
+VK_MENU = 0x12
+VK_V = 0x56
+
+ULONG_PTR = ctypes.c_uint64 if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.c_uint32
+
+
+class MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", wintypes.LONG),
+        ("dy", wintypes.LONG),
+        ("mouseData", wintypes.DWORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ULONG_PTR),
+    ]
+
+
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", wintypes.WORD),
+        ("wScan", wintypes.WORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ULONG_PTR),
+    ]
+
+
+class HARDWAREINPUT(ctypes.Structure):
+    _fields_ = [
+        ("uMsg", wintypes.DWORD),
+        ("wParamL", wintypes.WORD),
+        ("wParamH", wintypes.WORD),
+    ]
+
+
+class _INPUT_UNION(ctypes.Union):
+    _fields_ = [("mi", MOUSEINPUT), ("ki", KEYBDINPUT), ("hi", HARDWAREINPUT)]
+
+
+class INPUT(ctypes.Structure):
+    _fields_ = [("type", wintypes.DWORD), ("union", _INPUT_UNION)]
+
+
+kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+kernel32.GlobalAlloc.restype = ctypes.c_void_p
+kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+kernel32.GlobalLock.restype = ctypes.c_void_p
+kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
+user32.OpenClipboard.argtypes = [wintypes.HWND]
+user32.SetClipboardData.argtypes = [wintypes.UINT, ctypes.c_void_p]
+user32.SetClipboardData.restype = ctypes.c_void_p
+user32.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int]
+user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+
+
+def copy_to_clipboard_fast(text: str) -> bool:
+    if not text:
+        return False
+    data = (text + "\0").encode("utf-16-le")
+    if not user32.OpenClipboard(None):
+        return False
+    h_mem = None
+    try:
+        user32.EmptyClipboard()
+        h_mem = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(data))
+        if not h_mem:
+            return False
+        ptr = kernel32.GlobalLock(h_mem)
+        if not ptr:
+            kernel32.GlobalFree(h_mem)
+            return False
+        ctypes.memmove(ptr, data, len(data))
+        kernel32.GlobalUnlock(h_mem)
+        if not user32.SetClipboardData(CF_UNICODETEXT, h_mem):
+            kernel32.GlobalFree(h_mem)
+            return False
+        h_mem = None  # Propiedad transferida al sistema
+        return True
+    finally:
+        user32.CloseClipboard()
+
+
+def _get_window_title(hwnd: int) -> str:
+    length = user32.GetWindowTextLengthW(hwnd)
+    if length <= 0:
+        return ""
+    buf = ctypes.create_unicode_buffer(length + 1)
+    user32.GetWindowTextW(hwnd, buf, length + 1)
+    return buf.value
+
+
+def list_visible_windows() -> list[tuple[int, str]]:
+    found: list[tuple[int, str]] = []
+    WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def _cb(hwnd, _lparam):
+        if user32.IsWindowVisible(hwnd):
+            title = _get_window_title(hwnd)
+            if title:
+                found.append((int(hwnd), title))
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(_cb), 0)
+    return found
+
+
+def list_visible_hwnds() -> set[int]:
+    return {hwnd for hwnd, _ in list_visible_windows()}
+
+
+def find_new_or_matching_window(
+    title_hint: str = "",
+    previous_hwnds: set[int] | None = None,
+    timeout: float = 8.0,
+) -> int | None:
+    hint = title_hint.lower().strip()
+    prev = previous_hwnds or set()
+    deadline = time.monotonic() + timeout
+
+    while time.monotonic() < deadline:
+        windows = list_visible_windows()
+        # 1. Priorizar ventana nueva que coincida con el título del sitio/app
+        if hint:
+            for hwnd, title in windows:
+                if hwnd not in prev and hint in title.lower():
+                    return hwnd
+        # 2. Si abrió ventana nueva de Chrome aunque aún diga "Nueva pestaña"
+        for hwnd, title in windows:
+            if hwnd not in prev and ("chrome" in title.lower() or "nueva pestaña" in title.lower() or "new tab" in title.lower()):
+                return hwnd
+        # 3. Cualquier ventana visible cuyo título ya tenga el hint
+        if hint:
+            for hwnd, title in windows:
+                if hint in title.lower():
+                    return hwnd
+        time.sleep(0.2)
+    return None
+
+
+def focus_window(hwnd: int) -> bool:
+    if not hwnd or not user32.IsWindow(hwnd):
+        return False
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, SW_RESTORE)
+    # Desbloqueo estándar de Windows para SetForegroundWindow
+    _send_key_combo([VK_MENU])
+    return bool(user32.SetForegroundWindow(hwnd))
+
+
+def _send_key_combo(vks: list[int]) -> None:
+    inputs = []
+    for vk in vks:
+        inp = INPUT(type=INPUT_KEYBOARD)
+        inp.union.ki = KEYBDINPUT(wVk=vk, dwFlags=0)
+        inputs.append(inp)
+    for vk in reversed(vks):
+        inp = INPUT(type=INPUT_KEYBOARD)
+        inp.union.ki = KEYBDINPUT(wVk=vk, dwFlags=KEYEVENTF_KEYUP)
+        inputs.append(inp)
+    arr = (INPUT * len(inputs))(*inputs)
+    user32.SendInput(len(inputs), arr, ctypes.sizeof(INPUT))
+
+
+def send_ctrl_v() -> None:
+    _send_key_combo([VK_CONTROL, VK_V])
+
+
+def send_enter() -> None:
+    _send_key_combo([VK_RETURN])
+
+
+def click_relative(hwnd: int, rx: float, ry: float) -> None:
+    rect = wintypes.RECT()
+    if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        return
+    x = int(rect.left + (rect.right - rect.left) * rx)
+    y = int(rect.top + (rect.bottom - rect.top) * ry)
+    user32.SetCursorPos(x, y)
+    time.sleep(0.08)
+    down = INPUT(type=INPUT_MOUSE)
+    down.union.mi = MOUSEINPUT(dwFlags=MOUSEEVENTF_LEFTDOWN)
+    up = INPUT(type=INPUT_MOUSE)
+    up.union.mi = MOUSEINPUT(dwFlags=MOUSEEVENTF_LEFTUP)
+    arr = (INPUT * 2)(down, up)
+    user32.SendInput(2, arr, ctypes.sizeof(INPUT))
+
+
+def is_window_alive(hwnd: int) -> bool:
+    return bool(hwnd and user32.IsWindow(hwnd))
+
+
+def close_window_gracefully(hwnd: int) -> bool:
+    if not is_window_alive(hwnd):
+        return False
+    return bool(user32.PostMessageW(hwnd, WM_CLOSE, 0, 0))
 
 ========================================
 ARCHIVO: ui\main_window.py
@@ -166784,11 +168045,12 @@ ARCHIVO: voice\voice_listener.py
 ========================================
 import json
 import re
-import unicodedata
-from difflib import SequenceMatcher
 from pathlib import Path
 from tools.browser import BrowserTool
-from tools.web_tools import WebTools
+from voice.web_intent_parser import parse_web_intent
+from shared.normalization import normalize_text
+from shared.matching import find_best_key, sequence_score
+from shared.json_utils import load_json
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
@@ -166909,22 +168171,6 @@ REPEAT_PHRASES = {
 }
 
 
-def normalize_text(text: str) -> str:
-    text = text.lower().strip()
-    text = unicodedata.normalize("NFD", text)
-    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    text = re.sub(r"[^\w\s]", " ", text)
-    text = text.replace("_", " ")
-    return " ".join(text.split())
-
-
-def _load_json(path: Path) -> dict:
-    if not path.is_file():
-        return {}
-    with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
-
-
 def _strip_lead_ins(norm_text: str) -> str:
     changed = True
     while changed:
@@ -166944,43 +168190,19 @@ def _apply_synonym(phrase: str) -> str:
     best_r = 0.0
     for k in CONCEPT_SYNONYMS:
         if abs(len(norm) - len(k)) <= 2 and len(norm) >= 5:
-            r = SequenceMatcher(None, norm, k).ratio()
+            r = sequence_score(norm, k)
             if r > best_r:
                 best_r = r
                 best_k = k
     return CONCEPT_SYNONYMS[best_k] if best_k and best_r >= 0.88 else norm
 
 def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
-    if not target_phrase or not section:
-        return None
-
-    candidates = [target_phrase, _apply_synonym(target_phrase)]
-
-    for cand in candidates:
-        for key in section:
-            key_norm = normalize_text(key)
-            base_norm = key_norm
-            for suf in strip_suffixes:
-                if base_norm.endswith(" " + suf):
-                    base_norm = base_norm[: -(len(suf) + 1)].strip()
-            if cand == key_norm or cand == base_norm:
-                return key
-
-    best_key = None
-    best_score = 0.0
-    for cand in candidates:
-        for key in section:
-            key_norm = normalize_text(key)
-            score = SequenceMatcher(None, cand, key_norm).ratio()
-            if score > best_score:
-                best_score = score
-                best_key = key
-
-    return best_key if best_score >= 0.80 else None
+    """Wrapper using shared.find_best_key for consistency."""
+    return find_best_key(target_phrase, section, normalize_text, strip_suffixes, 0.80)
 
 
 def recognize_command(text: str, catalog: dict | None = None) -> str | None:
-    catalog = catalog or _load_json(COMMANDS_FILE)
+    catalog = catalog or load_json(COMMANDS_FILE)
     normalized_text = _strip_lead_ins(normalize_text(text))
     commands = catalog.get("commands", {})
 
@@ -167007,7 +168229,7 @@ def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
     if first not in (CLOSE_VERBS | SEARCH_VERBS | OPEN_VERBS):
         # Tolerar pequeñas transcripciones erróneas de Whisper (ej: "bucala" ~ "buscala")
         for verb_set, fallback in ((SEARCH_VERBS, "busca"), (OPEN_VERBS, "abre"), (CLOSE_VERBS, "cierra")):
-            if any(SequenceMatcher(None, first, v).ratio() >= 0.82 for v in verb_set):
+            if any(sequence_score(first, v) >= 0.82 for v in verb_set):
                 first = fallback
                 break
 
@@ -167037,8 +168259,8 @@ def interpret_instruction(
     settings: dict | None = None,
     catalog: dict | None = None,
 ) -> dict | None:
-    settings = settings or _load_json(SETTINGS_FILE)
-    catalog = catalog or _load_json(COMMANDS_FILE)
+    settings = settings or load_json(SETTINGS_FILE)
+    catalog = catalog or load_json(COMMANDS_FILE)
 
     normalized = normalize_text(text)
     if not normalized:
@@ -167050,86 +168272,20 @@ def interpret_instruction(
     # para que continúen hacia AIEngine y su capa de seguridad.
     if set(stripped.split()) & UNSAFE_OR_SYSTEM_TERMS:
         return None
-    path_match = RAW_PATH_RE.search(text)
+    
     path_match = RAW_PATH_RE.search(text)
     if path_match:
-        return {
-            "intent": "step",
-            "step": {"action": "open_folder", "path": path_match.group(1)},
-        }
+        raw_p = path_match.group(1)
+        p_obj = Path(raw_p)
+        if p_obj.is_file() or (p_obj.suffix and not p_obj.is_dir()):
+            return {"intent": "step", "step": {"action": "open_file", "path": raw_p}}
+        return {"intent": "step", "step": {"action": "open_folder", "path": raw_p}}
 
-    # Si es petición compuesta (ej: "Abre Chrome y después abre mi proyecto..."), delegar a IA
     padded = f" {stripped} "
 
-    def _extract_profile(text_seg: str) -> tuple[str, str]:
-        m = re.search(
-            r"\s+(?:con\s+el\s+perfil\s+(?:de\s+)?|en\s+el\s+perfil\s+(?:de\s+)?|en\s+perfil\s+)([a-z0-9._ -]+)$",
-            text_seg,
-        )
-        if not m:
-            return text_seg.strip(), ""
-        prof_candidate = m.group(1).strip()
-        matched = BrowserTool(settings).find_profile(prof_candidate)
-        if matched:
-            return text_seg[:m.start()].strip(), matched["directory"]
-        return text_seg.strip(), ""
-
-    # Seguimiento conversacional: "preguntale que es docker" (usa last_site y last_profile)
-    m_followup = re.match(r"^(?:pregunta|preguntale|dile|busca\s+ahi)(?:\s+que)?\s+(.+)$", stripped)
-    if m_followup and not re.match(r"^(?:pregunta|preguntale)\s+a\s+", stripped):
-        return {"intent": "context", "target_type": "ask_last_site", "prompt": m_followup.group(1).strip()}
-
-    web_sites = WebTools(settings).load_sites()
-    site_names = []
-    for s_key, s_cfg in web_sites.items():
-        site_names.append(normalize_text(s_key))
-        site_names.extend(normalize_text(a) for a in s_cfg.get("aliases", []))
-    site_names = sorted({n for n in site_names if n}, key=len, reverse=True)
-
-    if site_names:
-        sites_pat = "|".join(re.escape(n) for n in site_names)
-        # 1. "busca <X> en <sitio>..." o "busca en <sitio> <X>..."
-        m_ws = re.match(rf"^(?:busca|buscame|pon|ponme|ver)\s+(.+?)\s+en\s+({sites_pat})(?:\s+(.+))?$", stripped) or re.match(
-            rf"^(?:busca|buscame)\s+en\s+({sites_pat})\s+(.+)$", stripped
-        )
-        if m_ws:
-            g1, g2 = m_ws.group(1).strip(), m_ws.group(2).strip()
-            if g1 in site_names:
-                site_q, raw_q = g1, g2
-            else:
-                site_q, raw_q = g2, f"{g1} {m_ws.group(3) or ''}".strip()
-            q_clean, prof = _extract_profile(raw_q)
-            return {
-                "intent": "step",
-                "step": {"action": "open_web", "site": site_q, "query": q_clean, **({"profile": prof} if prof else {})},
-            }
-
-        # 2. "preguntale a <sitio> <texto>"
-        m_ask = re.match(rf"^(?:pregunta|preguntale)\s+a\s+({sites_pat})(?:\s+(?:sobre|que))?\s+(.+)$", stripped)
-        if m_ask:
-            prompt_clean, prof = _extract_profile(m_ask.group(2).strip())
-            return {
-                "intent": "step",
-                "step": {"action": "open_web", "site": m_ask.group(1), "prompt": prompt_clean, **({"profile": prof} if prof else {})},
-            }
-
-        # 3. "abre <sitio> [con el perfil X] [y preguntale Y]"
-        m_open_site = re.match(rf"^(?:abre|inicia|entra\s+a)\s+({sites_pat})(.*)$", stripped)
-        if m_open_site:
-            site_q = m_open_site.group(1)
-            rest_s = m_open_site.group(2).strip()
-            prompt_txt = ""
-            m_tail = re.search(r"\s+(?:y\s+)?(?:pregunta|preguntale)(?:\s+que)?\s+(.+)$", rest_s)
-            if m_tail:
-                prompt_txt = m_tail.group(1).strip()
-                rest_s = rest_s[:m_tail.start()].strip()
-            _, prof = _extract_profile(f" {rest_s}" if rest_s else "")
-            step = {"action": "open_web", "site": site_q}
-            if prompt_txt:
-                step["prompt"] = prompt_txt
-            if prof:
-                step["profile"] = prof
-            return {"intent": "step", "step": step}
+    web_intent = parse_web_intent(stripped, settings, normalize_text)
+    if web_intent:
+        return web_intent
 
     
     
@@ -167342,3 +168498,95 @@ def interpret_instruction(
         "extension": extension,
         "open_best": open_best,
     }
+
+========================================
+ARCHIVO: voice\web_intent_parser.py
+========================================
+import re
+from tools.browser import BrowserTool
+from tools.web_tools import WebTools
+
+
+def _extract_profile_anywhere(text_seg: str, settings: dict) -> tuple[str, str]:
+    m = re.search(
+        r"\s*(?:con\s+el\s+perfil\s+(?:de\s+)?|en\s+el\s+perfil\s+(?:de\s+)?|en\s+perfil\s+)([a-z0-9._-]+)",
+        text_seg,
+    )
+    if not m:
+        return text_seg.strip(), ""
+    matched = BrowserTool(settings).find_profile(m.group(1).strip())
+    if matched:
+        cleaned = (text_seg[:m.start()] + " " + text_seg[m.end():]).strip()
+        return cleaned, matched["directory"]
+    return text_seg.strip(), ""
+
+
+def parse_web_intent(stripped: str, settings: dict, normalize_fn) -> dict | None:
+    # 1. Seguimiento: "preguntale que es docker" (no captura "dile a <sitio>")
+    m_followup = re.match(r"^(?:pregunta|preguntale|dile|busca\s+ahi)(?:\s+que)?\s+(.+)$", stripped)
+    if m_followup and not re.match(r"^(?:pregunta|preguntale|dile)\s+a\s+", stripped):
+        return {"intent": "context", "target_type": "ask_last_site", "prompt": m_followup.group(1).strip()}
+
+    web_sites = WebTools(settings).load_sites()
+    site_names = []
+    for s_key, s_cfg in web_sites.items():
+        site_names.append(normalize_fn(s_key))
+        site_names.extend(normalize_fn(a) for a in s_cfg.get("aliases", []))
+    site_names = sorted({n for n in site_names if n}, key=len, reverse=True)
+
+    if not site_names:
+        return None
+
+    sites_pat = "|".join(re.escape(n) for n in site_names)
+
+    # 2. "busca <X> en <sitio>" o "busca en <sitio> <X>"
+    m_ws = re.match(
+        rf"^(?:busca|buscame|consulta|investiga|pon|ponme|ver)\s+(.+?)\s+en\s+({sites_pat})(?:\s+(.+))?$",
+        stripped,
+    ) or re.match(
+        rf"^(?:busca|buscame|consulta|investiga)\s+en\s+({sites_pat})\s+(.+)$",
+        stripped,
+    )
+    if m_ws:
+        g1, g2 = m_ws.group(1).strip(), m_ws.group(2).strip()
+        if g1 in site_names:
+            site_q, raw_q = g1, g2
+        else:
+            site_q, raw_q = g2, f"{g1} {m_ws.group(3) or ''}".strip()
+        q_clean, prof = _extract_profile_anywhere(raw_q, settings)
+        return {
+            "intent": "step",
+            "step": {"action": "open_web", "site": site_q, "query": q_clean, **({"profile": prof} if prof else {})},
+        }
+
+    # 3. "preguntale/dile a <sitio> <texto>"
+    m_ask = re.match(rf"^(?:pregunta|preguntale|dile)\s+a\s+({sites_pat})(?:\s+(?:sobre|que))?\s+(.+)$", stripped)
+    if m_ask:
+        prompt_clean, prof = _extract_profile_anywhere(m_ask.group(2).strip(), settings)
+        return {
+            "intent": "step",
+            "step": {"action": "open_web", "site": m_ask.group(1), "prompt": prompt_clean, **({"profile": prof} if prof else {})},
+        }
+
+    # 4. "abre <sitio> [con el perfil X] [y preguntale/busca/dile Y]"
+    m_open_site = re.match(rf"^(?:abre|inicia|entra\s+a)\s+({sites_pat})(.*)$", stripped)
+    if m_open_site:
+        site_q = m_open_site.group(1)
+        rest_s = m_open_site.group(2).strip()
+        prompt_txt = ""
+        m_tail = re.search(
+            r"\s+(?:y\s+)?(?:pregunta|preguntale|busca|buscame|dile|escribe)(?:\s+que)?\s+(.+)$",
+            rest_s,
+        )
+        if m_tail:
+            prompt_txt = m_tail.group(1).strip()
+            rest_s = rest_s[:m_tail.start()].strip()
+        _, prof = _extract_profile_anywhere(rest_s, settings)
+        step = {"action": "open_web", "site": site_q}
+        if prompt_txt:
+            step["prompt"] = prompt_txt
+        if prof:
+            step["profile"] = prof
+        return {"intent": "step", "step": step}
+
+    return None

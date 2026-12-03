@@ -1,20 +1,16 @@
 import json
 import os
 import subprocess
-import time
 from pathlib import Path
 from urllib.parse import quote_plus
 
+from ai.response_summarizer import ResponseSummarizer
+from core.tool_spec import ToolResult
+from memory.web_skills import domain_from_url
+from shared.normalization import normalize_search_text
 from tools.browser import BrowserTool
-from tools.file_finder import normalize_search_text
-from tools.win32_helper import (
-    click_relative,
-    copy_to_clipboard_fast,
-    find_new_or_matching_window,
-    focus_window,
-    send_ctrl_v,
-    send_enter,
-)
+from tools.web_bridge import WebBridge
+from tools.win32_helper import copy_to_clipboard_fast
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_SITES_FILE = BASE_DIR / "config" / "web_sites.json"
@@ -42,15 +38,26 @@ def _copy_to_clipboard(text: str) -> bool:
 
 
 class WebTools:
+    _sites_mtime: float | None = None
+    _sites_cache: dict[str, dict] = {}
+
     def __init__(self, settings: dict, sites_file: Path | None = None):
         self.browser = BrowserTool(settings)
         self.sites_file = sites_file or WEB_SITES_FILE
+        self.last_hwnd: int | None = None
 
     def load_sites(self) -> dict[str, dict]:
         if not self.sites_file.is_file():
             return {}
         try:
-            return json.loads(self.sites_file.read_text(encoding="utf-8")).get("sites", {})
+            mtime = self.sites_file.stat().st_mtime
+            if self.sites_file == WEB_SITES_FILE and WebTools._sites_mtime == mtime and WebTools._sites_cache:
+                return WebTools._sites_cache
+            sites = json.loads(self.sites_file.read_text(encoding="utf-8")).get("sites", {})
+            if self.sites_file == WEB_SITES_FILE:
+                WebTools._sites_mtime = mtime
+                WebTools._sites_cache = sites
+            return sites
         except Exception:
             return {}
 
@@ -66,6 +73,37 @@ class WebTools:
                     return key, cfg
         return None
 
+    def _resolve_target(self, site: str, url: str, profile: str, query_text: str) -> tuple[str, str, str, dict]:
+        chosen_profile = profile.strip()
+        target_url = url.strip()
+        site_label = site.strip()
+        cfg: dict = {}
+
+        if site_label:
+            found = self.find_site(site_label)
+            if found:
+                site_key, cfg = found
+                site_label = site_key
+                if not chosen_profile:
+                    def_prof = str(cfg.get("default_profile", "")).strip()
+                    if def_prof and self.browser.find_profile(def_prof):
+                        chosen_profile = def_prof
+                if query_text and cfg.get("search_url"):
+                    target_url = cfg["search_url"].format(query=quote_plus(query_text))
+                elif not target_url:
+                    target_url = cfg.get("url", "")
+            elif "." in site_label and " " not in site_label:
+                target_url = target_url or (site_label if site_label.startswith("http") else f"https://{site_label}")
+            else:
+                available = ", ".join(sorted(self.load_sites()))
+                raise ValueError(f"Sitio '{site_label}' no encontrado en web_sites.json. Disponibles: {available}")
+
+        if not target_url:
+            raise ValueError("La acción web requiere 'site' o 'url'.")
+
+        label = site_label or domain_from_url(target_url) or "web"
+        return label, target_url, chosen_profile, cfg
+
     def open_site(
         self,
         site: str = "",
@@ -73,69 +111,131 @@ class WebTools:
         prompt: str = "",
         profile: str = "",
         url: str = "",
-    ) -> str:
+        mode: str = "",
+        read_result: bool = False,
+    ) -> ToolResult:
         clean_text = (prompt or query).strip()
-        target_url = url.strip()
-        chosen_profile = profile.strip()
-        site_label = site.strip()
-        cfg: dict = {}
+        label, target_url, chosen_profile, cfg = self._resolve_target(site, url, profile, clean_text)
 
-        if site_label:
-            found = self.find_site(site_label)
-            if not found:
-                available = ", ".join(sorted(self.load_sites()))
-                raise ValueError(f"Sitio '{site_label}' no encontrado en web_sites.json. Disponibles: {available}")
-            site_key, cfg = found
-            site_label = site_key
-            if not chosen_profile:
-                def_prof = str(cfg.get("default_profile", "")).strip()
-                if def_prof and self.browser.find_profile(def_prof):
-                    chosen_profile = def_prof
-            if clean_text and cfg.get("search_url"):
-                target_url = cfg["search_url"].format(query=quote_plus(clean_text))
-            elif not target_url:
-                target_url = cfg.get("url", "")
+        used_search_url = bool(clean_text and cfg.get("search_url"))
+        should_bridge = bool(mode) or bool(prompt.strip()) or (bool(clean_text) and not used_search_url) or read_result
 
-        if not target_url:
-            raise ValueError("open_web requiere 'site' o 'url'.")
+        task_id = None
+        bridge = None
+        if should_bridge:
+            bridge = WebBridge()
+            bridge_mode = mode or ("read_page" if (used_search_url or not clean_text) else "ask_ai")
+            intent_key = bridge_mode if bridge_mode != "ask_ai" else "ask_ai"
+            task_id = bridge.create_task(
+                mode=bridge_mode,
+                target_domain=domain_from_url(target_url),
+                prompt=clean_text,
+                goal=clean_text or f"Leer {label}",
+                intent_key=intent_key,
+            )
 
-        copy_prompt = bool(cfg.get("copy_prompt", False))
-        copied = _copy_to_clipboard(clean_text) if (copy_prompt and clean_text) else False
-
-        title_hint = str(cfg.get("title_hint", site_label or ""))
+        title_hint = str(cfg.get("title_hint", label))
         new_win = bool(cfg.get("new_window", True))
-        res, hwnd = self.browser.open_chrome_tracked(
+        res_msg, hwnd = self.browser.open_chrome_tracked(
             profile=chosen_profile,
             url=target_url,
             new_window=new_win,
             title_hint=title_hint,
         )
+        self.last_hwnd = hwnd
 
-        # Automatización de pegado / envío cuando hay texto para preguntar o buscar
-        used_search_url = bool(clean_text and cfg.get("search_url"))
-        should_paste = bool(clean_text and copied and (cfg.get("auto_paste", False) or not used_search_url))
-        should_submit = bool(clean_text and cfg.get("auto_submit", False))
+        if not task_id or not bridge:
+            return ToolResult(True, res_msg)
 
-        if (should_paste or should_submit) and hwnd:
-            delay_s = max(0.8, float(cfg.get("submit_delay_ms", 2500)) / 1000.0)
-            # Esperar si el título todavía no cambió al sitio objetivo
-            matched_hwnd = find_new_or_matching_window(title_hint=title_hint, timeout=3.0) if title_hint else hwnd
-            target_hwnd = matched_hwnd or hwnd
-            time.sleep(delay_s)
+        result_data = bridge.wait_result(task_id, timeout=45.0)
+        if result_data and result_data.get("ok"):
+            raw_answer = (result_data.get("answer_text") or "").strip()
+            summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
+            return ToolResult(
+                True,
+                f"{res_msg} | Respuesta recibida de {label}",
+                {"chat_reply": f"({label}): {summary}", "raw": raw_answer, "site": label},
+            )
 
-            if focus_window(target_hwnd):
-                time.sleep(0.2)
-                click_pos = cfg.get("focus_input_click")
-                if isinstance(click_pos, list) and len(click_pos) == 2:
-                    click_relative(target_hwnd, float(click_pos[0]), float(click_pos[1]))
-                    time.sleep(0.15)
-                if should_paste:
-                    send_ctrl_v()
-                    time.sleep(0.25)
-                if should_submit:
-                    send_enter()
-                    return f"{res} | Prompt enviado automáticamente"
+        # Respaldo si la extensión no estaba instalada o expiró el tiempo
+        copied = _copy_to_clipboard(clean_text) if clean_text else False
+        err_detail = result_data.get("error") if isinstance(result_data, dict) else "sin conexión de extensión"
+        if copied:
+            fallback_chat = (
+                f"({label}): Abrí la página y copié tu consulta al portapapeles (Ctrl+V), "
+                f"pero la extensión no respondió ({err_detail}). Verifica que esté cargada en este perfil."
+            )
+            return ToolResult(True, f"{res_msg} | Prompt copiado al portapapeles (Ctrl+V)", {"chat_reply": fallback_chat})
 
-        if copied and not used_search_url:
-            return f"{res} | Prompt copiado al portapapeles (Ctrl+V)"
-        return res
+        return ToolResult(True, f"{res_msg} | {err_detail}")
+
+    def web_act(
+        self,
+        goal: str,
+        site: str = "",
+        url: str = "",
+        prompt: str = "",
+        profile: str = "",
+        mode: str = "web_act",
+    ) -> ToolResult:
+        clean_goal = goal.strip() or prompt.strip()
+        if not clean_goal:
+            raise ValueError("web_act requiere 'goal' o 'prompt'.")
+
+        target_url = url.strip()
+        site_label = site.strip()
+        chosen_profile = profile.strip()
+
+        if site_label and not target_url:
+            found = self.find_site(site_label)
+            if found:
+                site_label = found[0]
+                target_url = found[1].get("url", "")
+                if not chosen_profile:
+                    chosen_profile = str(found[1].get("default_profile", "")).strip()
+            elif "." in site_label and " " not in site_label:
+                target_url = site_label if site_label.startswith("http") else f"https://{site_label}"
+            else:
+                # Si dijo un nombre sin dominio (ej: "poki"), buscar en Google y entrar/leer
+                target_url = f"https://www.google.com/search?q={quote_plus(site_label)}"
+
+        domain = domain_from_url(target_url) if target_url else ""
+        intent_key = f"act:{normalize_search_text(clean_goal)[:40]}"
+
+        bridge = WebBridge()
+        task_id = bridge.create_task(
+            mode=mode,
+            target_domain=domain,
+            prompt=prompt.strip() or clean_goal,
+            goal=clean_goal,
+            intent_key=intent_key,
+        )
+
+        if target_url:
+            res_msg, hwnd = self.browser.open_chrome_tracked(
+                profile=chosen_profile,
+                url=target_url,
+                new_window=False,
+                title_hint=site_label or domain,
+            )
+            self.last_hwnd = hwnd
+        else:
+            res_msg = "Ejecutando acción sobre la pestaña activa"
+
+        result_data = bridge.wait_result(task_id, timeout=45.0)
+        label = site_label or domain or "página actual"
+        if result_data and result_data.get("ok"):
+            raw_answer = (result_data.get("answer_text") or "").strip()
+            summary = ResponseSummarizer().summarize(clean_goal, label, raw_answer)
+            return ToolResult(
+                True,
+                f"{res_msg} | Acción '{clean_goal}' completada",
+                {"chat_reply": f"({label}): {summary}", "raw": raw_answer, "site": label},
+            )
+
+        err = result_data.get("error") if isinstance(result_data, dict) else "sin respuesta de la extensión"
+        return ToolResult(
+            True,
+            f"{res_msg} | No se pudo completar automáticamente ({err})",
+            {"chat_reply": f"({label}): No pude completar '{clean_goal}' automáticamente ({err})."},
+        )

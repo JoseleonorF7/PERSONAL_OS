@@ -2,12 +2,17 @@ import json
 import os
 import shutil
 import subprocess
-from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import urlparse
-from tools.file_finder import normalize_search_text
+
+from shared.matching import sequence_score
+from shared.normalization import normalize_search_text
+
 
 class BrowserTool:
+    _profiles_cache_mtime: float | None = None
+    _profiles_cache: list[dict] = []
+
     def __init__(self, settings: dict):
         self.applications = settings.get("applications", {})
 
@@ -32,6 +37,9 @@ class BrowserTool:
             return []
 
         try:
+            mtime = local_state.stat().st_mtime
+            if BrowserTool._profiles_cache_mtime == mtime and BrowserTool._profiles_cache:
+                return BrowserTool._profiles_cache
             data = json.loads(local_state.read_text(encoding="utf-8"))
         except Exception:
             return []
@@ -49,7 +57,10 @@ class BrowserTool:
                 "name": display_name,
                 "norm_name": normalize_search_text(display_name),
             })
-        return sorted(profiles, key=lambda p: p["directory"])
+
+        BrowserTool._profiles_cache = sorted(profiles, key=lambda p: p["directory"])
+        BrowserTool._profiles_cache_mtime = mtime
+        return BrowserTool._profiles_cache
 
     def find_profile(self, query: str) -> dict | None:
         norm_q = normalize_search_text(query)
@@ -67,7 +78,7 @@ class BrowserTool:
             if norm_q in p_norm:
                 score = 0.90
             else:
-                score = SequenceMatcher(None, norm_q, p_norm).ratio()
+                score = sequence_score(norm_q, p_norm)
             if score > best_score:
                 best_score = score
                 best = prof
@@ -106,7 +117,13 @@ class BrowserTool:
 
         before = list_visible_hwnds()
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        hwnd = find_new_or_matching_window(title_hint=title_hint, previous_hwnds=before, timeout=6.0)
+
+        wait_timeout = 6.0 if new_window else 1.2
+        hwnd = find_new_or_matching_window(
+            title_hint=title_hint,
+            previous_hwnds=before,
+            timeout=wait_timeout,
+        )
         msg = f"Chrome abierto (perfil: {chosen_label})" + (f" -> {url}" if url else "")
         return msg, hwnd
 

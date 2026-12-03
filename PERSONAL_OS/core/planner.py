@@ -20,6 +20,7 @@ class Planner:
         context: dict,
         observations: list[dict] | None = None,
     ) -> dict:
+        from tools.browser import BrowserTool
         from tools.web_tools import WebTools
         catalog_view = {
           "workspaces": list(settings.get("workspaces", {}).keys()),
@@ -30,6 +31,7 @@ class Planner:
           "scripts": list(settings.get("scripts", {}).keys()),
           "processes": list(settings.get("processes", {}).keys()),
           "web_sites": list(WebTools(settings).load_sites().keys()),
+          "chrome_profiles": [p["name"] for p in BrowserTool(settings).discover_chrome_profiles()],
       }
         compact_catalog = {k: v for k, v in catalog_view.items() if v}
         compact_context = {

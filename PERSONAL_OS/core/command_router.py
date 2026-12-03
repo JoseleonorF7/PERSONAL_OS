@@ -29,7 +29,7 @@ def load_json(path: Path) -> dict:
 
 
 class CommandRouter:
-    def __init__(self, confirm_handler=None, output_handler=None):
+    def __init__(self, confirm_handler=None, output_handler=None, chat_handler=None):
         self.memory = MemoryManager()
         self.context = ContextManager(self.memory)
         self.ai_engine = AIEngine(self.memory)
@@ -37,109 +37,33 @@ class CommandRouter:
         self.resolver = ResourceResolver()
         self.confirm_handler = confirm_handler or self._default_confirm
         self.output_handler = output_handler or (lambda msg: print(msg, flush=True))
+        self.chat_handler = chat_handler
         self.skill_handler = SkillCommandHandler(self)
 
+    def _emit_chat(self, role: str, msg: str) -> None:
+        if self.chat_handler and msg:
+            self.chat_handler(role, str(msg))
 
-    def _resolve_steps_for_skill(self, actions_text: str, settings: dict, catalog: dict) -> list[dict] | None:
-        det_steps = self._try_deterministic_plan(actions_text, settings, catalog)
-        if det_steps:
-            return det_steps
 
-        parsed = interpret_instruction(actions_text, settings=settings, catalog=catalog)
-        if parsed:
-            resolved = self.context.resolve(parsed, settings=settings)
-            if resolved:
-                intent = resolved["intent"]
-                if intent == "command":
-                    return self._expand_command_to_steps(resolved["command_id"], catalog)
-                if intent == "step":
-                    return [resolved["step"]]
-                if intent == "search" and resolved.get("open_best"):
-                    if resolved["item_type"] == "folder":
-                        from tools.folders import FolderTool
-                        m = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
-                        if m:
-                            return [{"action": "open_folder", "path": m[0]["path"]}]
-                    else:
-                        from tools.files import FileTool
-                        m = FileTool(settings).find_files(query=resolved["query"], extension=resolved.get("extension"), limit=1)
-                        if m:
-                            return [{"action": "open_file", "path": m[0]["path"]}]
-                if intent == "open_any":
-                    from tools.files import FileTool
-                    from tools.folders import FolderTool
-                    fm = FileTool(settings).find_files(query=resolved["query"], limit=1)
-                    if fm:
-                        return [{"action": "open_file", "path": fm[0]["path"]}]
-                    dm = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
-                    if dm:
-                        return [{"action": "open_folder", "path": dm[0]["path"]}]
-
-        plan_result = self.ai_engine.plan_request(actions_text, settings=settings)
-        if plan_result["ok"] and plan_result["steps"]:
-            return plan_result["steps"]
-        return None
-
-    def _handle_skill_commands(self, phrase: str, settings: dict, catalog: dict) -> bool | None:
-        norm = normalize_text(phrase)
-
-        if norm in {"mis habilidades", "habilidades aprendidas", "que sabes hacer", "que has aprendido", "lista habilidades"}:
-            skills = self.memory.list_skills()
-            if not skills:
-                self._emit("Todavía no me has enseñado habilidades nuevas.")
-                return True
-            lines = ["Habilidades aprendidas:"]
-            for s in skills:
-                lines.append(f"  - '{s['trigger']}' ({len(s['steps'])} paso(s), usada {s.get('uses', 0)} vez/veces)")
-            self._emit("\n".join(lines))
-            return True
-
-        m_forget = FORGET_SKILL_RE.match(phrase.strip())
-        if m_forget and any(norm.startswith(p) for p in ("olvida ", "borra la habilidad ", "elimina la habilidad ")):
-            target = m_forget.group(1).strip()
-            if self.memory.delete_skill(target):
-                self._emit(f"Habilidad olvidada: '{target}'.")
-                return True
-            return None
-
-        m_save_last = SAVE_LAST_RE.match(phrase.strip())
-        if m_save_last:
-            trigger = m_save_last.group(1).strip().strip("\"'")
-            last_steps = self.memory.recall("last_steps") or []
-            if not last_steps:
-                self._emit("No tengo pasos exitosos recientes para guardar.")
-                return False
-            for s in last_steps:
-                ok, reason = self.access.authorize_step(s, settings)
-                if not ok:
-                    self._emit(f"No puedo guardar esa rutina por seguridad: {reason}")
-                    return False
-            entry = self.memory.save_skill(trigger, last_steps, source="saved_last")
-            self._emit(f"✅ Habilidad guardada: '{entry['trigger']}' ({len(last_steps)} paso(s)).")
-            return True
-
-        m_teach = TEACH_WHEN_RE.match(phrase.strip()) or TEACH_SKILL_RE.match(phrase.strip())
-        if m_teach:
-            trigger = m_teach.group(1).strip().strip("\"'")
-            actions_text = m_teach.group(2).strip()
-            steps = self._resolve_steps_for_skill(actions_text, settings, catalog)
-            if not steps:
-                self._emit(f"No pude entender o autorizar los pasos para '{trigger}'.")
-                return False
-            for s in steps:
-                ok, reason = self.access.authorize_step(s, settings)
-                if not ok:
-                    self._emit(f"Habilidad rechazada por seguridad: {reason}")
-                    return False
-            entry = self.memory.save_skill(trigger, steps, source="user_taught")
-            self._emit(f"✅ Aprendido '{entry['trigger']}' ({len(steps)} paso(s)). Ya puedes usarlo directo.")
-            return True
-
-        return None
+    
     
     def _emit(self, msg: str) -> None:
         if msg is not None:
             self.output_handler(str(msg))
+
+
+    def _record_unknown_phrase(self, phrase: str) -> None:
+        unknown_file = CONFIG_DIR / "unknown_phrases.json"
+        try:
+            phrases_data = load_json(unknown_file) if unknown_file.is_file() else {"unknown_phrases": []}
+            if not any(p.get("phrase") == phrase for p in phrases_data["unknown_phrases"]):
+                phrases_data["unknown_phrases"].append({
+                    "phrase": phrase,
+                    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
+                })
+                unknown_file.write_text(json.dumps(phrases_data, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
 
     def _default_confirm(self, steps: list[dict]) -> bool:
         desc = ", ".join(
@@ -190,12 +114,24 @@ class CommandRouter:
         inherited_verb = first_words[0] if first_words and first_words[0] in (OPEN_VERBS | CLOSE_VERBS | SEARCH_VERBS) else ""
 
         steps: list[dict] = []
+        steps: list[dict] = []
         for idx, part in enumerate(parts):
             parsed = interpret_instruction(part, settings=settings, catalog=catalog)
             if (not parsed or parsed.get("intent") in {"open_any", "search"}) and idx > 0 and inherited_verb:
                 part_first = part.split()[0]
                 if part_first not in (OPEN_VERBS | CLOSE_VERBS | SEARCH_VERBS):
                     parsed = interpret_instruction(f"{inherited_verb} {part}", settings=settings, catalog=catalog)
+
+            if (
+                parsed
+                and parsed.get("intent") == "search"
+                and steps
+                and steps[-1].get("action") == "open_browser"
+                and not parsed.get("item_type")
+                and not parsed.get("extension")
+            ):
+                steps.append({"action": "open_web", "site": "google", "query": parsed["query"]})
+                continue
 
             if not parsed or parsed.get("intent") not in {"command", "step", "preference"}:
                 return None
@@ -210,7 +146,26 @@ class CommandRouter:
             else:
                 return None
 
-        return steps
+        merged_steps: list[dict] = []
+        i = 0
+        while i < len(steps):
+            curr = steps[i]
+            nxt = steps[i + 1] if i + 1 < len(steps) else None
+            if (
+                curr.get("action") == "open_browser"
+                and curr.get("profile")
+                and not curr.get("url")
+                and nxt
+                and nxt.get("action") == "open_web"
+                and not nxt.get("profile")
+            ):
+                merged_steps.append({**nxt, "profile": curr["profile"]})
+                i += 2
+                continue
+            merged_steps.append(curr)
+            i += 1
+
+        return merged_steps
 
     def _validate_and_execute_plan(
         self,
@@ -245,24 +200,32 @@ class CommandRouter:
 
         for step in steps:
             action = step.get("action", "unknown")
-            target = str(step.get("target") or step.get("query") or step.get("path") or "")
+            target = str(step.get("target") or step.get("site") or step.get("query") or step.get("prompt") or step.get("path") or step.get("url") or "")
             try:
                 if action == "open_web" and not step.get("profile"):
                     found_site = WebTools(settings).find_site(step.get("site", ""))
                     site_def_prof = found_site[1].get("default_profile") if found_site else ""
                     if not site_def_prof and self.memory.recall("last_profile"):
                         step = {**step, "profile": self.memory.recall("last_profile")}
-                result = engine.execute_step(step)
+
+                step_res = engine.execute_step_structured(step)
+                result = step_res.message
                 self.memory.record_execution(raw_phrase, action, target, True, result)
-                
+
+                if isinstance(step_res.data, dict) and step_res.data.get("chat_reply"):
+                    self._emit_chat("Asistente", step_res.data["chat_reply"])
+
                 done.append(result)
                 if action == "open_browser" and step.get("profile"):
-                 self.memory.remember("last_profile", step["profile"])
+                    self.memory.remember("last_profile", step["profile"])
                 elif action == "open_web":
-                 if step.get("site"):
-                     self.memory.remember("last_site", step["site"])
-                 if step.get("profile"):
-                     self.memory.remember("last_profile", step["profile"])
+                    if step.get("site"):
+                        self.memory.remember("last_site", step["site"])
+                    if step.get("profile"):
+                        self.memory.remember("last_profile", step["profile"])
+                elif action == "web_act" and step.get("profile"):
+                    self.memory.remember("last_profile", step["profile"])
+
                 if trace_out is not None:
                     trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:550]})
                 self._emit(result)
@@ -324,8 +287,8 @@ class CommandRouter:
 
             steps = [
                 s for s in plan_result["steps"]
-                if f"{s.get('action')}({s.get('target') or s.get('query') or s.get('path') or ''})" not in executed_ok_keys
-            ]
+                if f"{s.get('action')}({s.get('target') or s.get('site') or s.get('query') or s.get('prompt') or s.get('path') or ''})" not in executed_ok_keys
+]
             if not steps:
                 self._emit(plan_result["message"])
                 return True
@@ -359,7 +322,22 @@ class CommandRouter:
             phrase = phrase[1:-1].strip()
 
         settings, catalog, engine = self._build_runtime()
+        from core.resource_tracker import ResourceTracker
+        ResourceTracker().close_expired()
         parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
+        # Si ya es una intención web clara (con dominio, IA o acción en página), no la dividas por " y "
+        if parsed_preview and (
+            (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") in {"open_web", "web_act"})
+            or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
+        ):
+            resolved = self.context.resolve(parsed_preview, settings=settings)
+            if resolved and resolved.get("intent") == "step":
+                return self._validate_and_execute_plan([resolved["step"]], phrase, settings, engine)
+
+        det_steps = self._try_deterministic_plan(phrase, settings, catalog)
+        if det_steps:
+            return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
+        
         is_web_query = bool(
             parsed_preview
             and (
@@ -393,10 +371,12 @@ class CommandRouter:
 
         parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
         if not parsed:
+            self._record_unknown_phrase(phrase)
             return self._run_with_ai(phrase, settings=settings, engine=engine)
 
         resolved = self.context.resolve(parsed, settings=settings)
         if not resolved:
+            self._record_unknown_phrase(phrase)
             return self._run_with_ai(phrase, settings=settings, engine=engine)
 
         intent = resolved["intent"]
@@ -458,8 +438,10 @@ class CommandRouter:
                     settings,
                     engine,
                 )
+            self._record_unknown_phrase(phrase)
             return self._run_with_ai(phrase, settings=settings, engine=engine)
 
+        self._record_unknown_phrase(phrase)
         return self._run_with_ai(phrase, settings=settings, engine=engine)
     
     def run_step(self, step: dict, raw_input: str = "") -> bool:

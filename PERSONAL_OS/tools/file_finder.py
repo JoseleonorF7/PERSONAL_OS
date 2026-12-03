@@ -1,18 +1,9 @@
 import json
-import re
 import threading
-import unicodedata
-from difflib import SequenceMatcher
 from pathlib import Path
-
-
-def normalize_search_text(text: str) -> str:
-    text = text.lower().strip()
-    text = unicodedata.normalize("NFD", text)
-    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    text = re.sub(r"[^\w\s]", " ", text)
-    text = text.replace("_", " ")
-    return " ".join(text.split())
+from shared.normalization import normalize_search_text
+from shared.matching import sequence_score
+from shared.json_utils import load_json
 
 
 class FileFinder:
@@ -25,18 +16,13 @@ class FileFinder:
         self.settings_file = self.base_dir / "config" / "settings.json"
 
     def _load_catalog_items(self) -> list[dict]:
-        if self.paths_file.is_file():
-            with open(self.paths_file, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                return data.get("items", [])
-        return []
+        data = load_json(self.paths_file)
+        return data.get("items", []) if data else []
 
     def _load_resource_roots(self) -> list[dict]:
-        if not self.settings_file.is_file():
+        settings = load_json(self.settings_file)
+        if not settings:
             return []
-
-        with open(self.settings_file, "r", encoding="utf-8") as file:
-            settings = json.load(file)
 
         roots = []
         for raw_path in settings.get("resources", {}).values():
@@ -127,7 +113,7 @@ class FileFinder:
             elif name_norm:
                 n_len = len(name_norm)
                 if (2 * min(q_len, n_len) / (q_len + n_len)) >= 0.85:
-                    ratio = SequenceMatcher(None, normalized_query, name_norm).ratio()
+                    ratio = sequence_score(normalized_query, name_norm)
                     if ratio >= 0.82:
                         score = ratio * 0.92
 

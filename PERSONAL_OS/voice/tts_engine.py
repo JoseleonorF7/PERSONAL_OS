@@ -37,7 +37,8 @@ def _clean_for_speech(text: str) -> str:
 
 
 def split_sentences(text: str, max_chunk: int = 340) -> list[str]:
-    clean = re.sub(r"\s+", " ", (text or "")).strip()
+    """Limpia el texto y lo divide en frases para TTS."""
+    clean = _clean_for_speech(text)
     if not clean:
         return []
     parts = re.split(r"(?<=[.!?])\s+", clean)
@@ -61,43 +62,6 @@ class TTSEngine:
         self._stop_requested = False
         self._proc: subprocess.Popen | None = None
         self.piper_model = self._find_piper_model()
-        
-    def _clean_for_speech(text: str) -> str:
-        t = re.sub(r"```[\s\S]*?```", " ", text or "")
-        kept_lines = []
-        for line in t.splitlines():
-            s = line.strip()
-            if not s:
-                continue
-            if s.lower() in {"python", "javascript", "typescript", "bash", "json", "html", "sql"}:
-                continue
-            if CODE_LINE_RE.match(s) or s.endswith((";", "{", "}")):
-                continue
-            kept_lines.append(s)
-        t = " ".join(kept_lines)
-        t = re.sub(r"`([^`]+)`", r"\1", t)
-        t = re.sub(r"[#*_~>|]+", " ", t)
-        t = re.sub(r"^\s*\([^)]+\):\s*", "", t)
-        return re.sub(r"\s+", " ", t).strip()
-
-
-    def split_sentences(text: str, max_chunk: int = 340) -> list[str]:
-        clean = _clean_for_speech(text)
-        if not clean:
-            return []
-        parts = re.split(r"(?<=[.!?])\s+", clean)
-        chunks: list[str] = []
-        buf = ""
-        for p in parts:
-            if len(buf) + len(p) + 1 <= max_chunk:
-                buf = f"{buf} {p}".strip()
-            else:
-                if buf:
-                    chunks.append(buf)
-                buf = p[:max_chunk]
-        if buf:
-            chunks.append(buf)
-        return chunks
 
     def _find_piper_model(self) -> Path | None:
         if not PIPER_EXE.is_file() or not PIPER_DIR.is_dir():

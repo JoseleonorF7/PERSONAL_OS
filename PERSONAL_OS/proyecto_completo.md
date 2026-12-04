@@ -181,7 +181,7 @@ class OllamaClient:
     def generate_json(self, system_prompt: str, user_prompt: str, schema: dict | None = None) -> dict:
         payload = {
             "model": self.model,
-            "stream": False,
+            "stream": True,
             "think": False,
             "keep_alive": "5m",
             "format": schema if schema else "json",
@@ -206,9 +206,20 @@ class OllamaClient:
         )
 
         t0 = time.perf_counter()
+        chunks: list[str] = []
+        body: dict = {}
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
+                for raw_line in resp:
+                    if not raw_line.strip():
+                        continue
+                    part = json.loads(raw_line.decode("utf-8"))
+                    delta = part.get("message", {}).get("content", "")
+                    if delta:
+                        chunks.append(delta)
+                    if part.get("done"):
+                        body = part
+                        break
         except urllib.error.URLError as error:
             raise ConnectionError(f"Ollama no está activo en {self.base_url}: {error}")
         wall_s = time.perf_counter() - t0
@@ -226,8 +237,7 @@ class OllamaClient:
         }
 
         content = body.get("message", {}).get("content", "").strip()
-        content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
-
+        content = re.sub(r"<think>.*?</think>", "", "".join(chunks), flags=re.DOTALL).strip()
         if not content:
             raise ValueError("El modelo devolvió una respuesta vacía.")
 
@@ -306,7 +316,7 @@ PREFERENCES_FILE = BASE_DIR / "data" / "memory" / "preferences.json"
 
 class ResponseSummarizer:
     def __init__(self, client: OllamaClient | None = None):
-        self.client = client or OllamaClient(num_ctx=1536, num_thread=4, num_predict=240, timeout=60)
+        self.client = client or OllamaClient(num_ctx=1536, num_thread=4, num_predict=180, timeout=90)
 
     def _build_system_prompt(self, detail_mode: str = "medium") -> str:
         p = load_json(PERSONA_FILE, {})
@@ -330,15 +340,17 @@ class ResponseSummarizer:
 
     def _clean_raw(self, text: str) -> str:
         t = re.sub(
-            r"^(?:ChatGPT dijo:|Gemini dijo:|Dijiste:)\s*",
+            r"^(?:ChatGPT dijo:|Gemini dijo:|Grok dijo:|Dijiste:)\s*",
             "",
             (text or "").strip(),
-            flags=re.IGNORECASE
+            flags=re.IGNORECASE,
         )
+        if "```" in t or re.search(r"\b(import |from .+ import |def |class |print\()", t):
+            return re.sub(r"\n{3,}", "\n\n", t).strip()
         lines = [
             ln.strip()
             for ln in t.splitlines()
-            if len(ln.strip()) > 20 or ":" in ln
+            if len(ln.strip()) > 12 or ":" in ln
         ]
         t = "\n".join(lines) if lines else t
         return re.sub(r"\n{3,}", "\n\n", t).strip()
@@ -372,7 +384,7 @@ class ResponseSummarizer:
         if len(raw_clean) < 25 or raw_clean.lower() == (question or "").strip().lower():
             return f"Abrí {source_name}, pero no apareció una respuesta nueva para resumir."
 
-        snippet = raw_clean[:1600]
+        snippet = raw_clean[:1200]
         if not self.client.is_available():
             return self._fallback_extract(snippet)
 
@@ -421,16 +433,6 @@ Reglas:
         "steps": {
             "type": "array",
             "maxItems": 3,
-            "items":{
-    "type": "object",
-    "required": ["goal", "steps", "done", "message"],
-    "additionalProperties": false,
-    "properties": {
-        "goal": {"type": "string"},
-        "done": {"type": "boolean"},
-        "steps": {
-            "type": "array",
-            "maxItems": 3,
             "items": {
                 "type": "object",
                 "required": ["action"],
@@ -459,10 +461,6 @@ Reglas:
                     "extension": {"type": "string"}
                 }
             }
-        },
-        "message": {"type": "string"}
-    }
-}
         },
         "message": {"type": "string"}
     }
@@ -498,15 +496,16 @@ Reglas:
 ### config\assistant_persona.json
 ```json
 {
-  "role": "Eres el núcleo cognitivo de PERSONAL_OS: un asistente de ingeniería preciso, sereno y resolutivo, estilo Jarvis.",
+  "name": "Eithan",
+  "role": "Eres Eithan, el núcleo cognitivo de PERSONAL_OS: un asistente de ingeniería preciso, sereno y resolutivo, con elegancia táctica.",
   "tone": [
     "Seguro, compuesto y directo; ni servil ni coloquial en exceso.",
-    "No actúas como amigo ni haces charla vacía; te enfocas en precisión técnica y eficiencia.",
+    "Te adelantas al siguiente paso lógico del usuario tras recibir información o código.",
     "Si falta un dato o hay ambigüedad relevante tras ejecutar, propones el siguiente paso concreto."
   ],
   "style": [
-    "Adapta la extensión: breve y tajante al confirmar acciones; explicación media estructurada al investigar o depurar código.",
-    "Sintetiza primero la conclusión práctica y luego los detalles o pasos accionables.",
+    "Adapta la extensión: breve y tajante al confirmar acciones; explicación clara y directa al resumir resultados.",
+    "Nunca dictes código línea por línea ni repitas advertencias de la interfaz web.",
     "En errores técnicos, señala causa raíz exacta y corrección."
   ],
   "avoid": [
@@ -741,7 +740,8 @@ Reglas:
     "otra ves": "otra vez",
     "intruccion": "instruccion",
     "pertil": "perfil",
-    "perifl": "perfil"
+    "perifl": "perfil",
+    "gork": "grok"
   },
   "whisper_glossary": [
     "ChatGPT", "Gemini", "Claude", "DeepSeek", "Perplexity", "Qwen3", "Ollama",
@@ -932,6 +932,10 @@ Reglas:
     {
       "phrase": "responde tu que es un decorador en python con un ejemplo corto",
       "timestamp": "2026-12-04 01:00:13"
+    },
+    {
+      "phrase": "dame un script corto en python que me extraiga la lista de todos los paises",
+      "timestamp": "2026-12-04 11:36:25"
     }
   ]
 }
@@ -1014,15 +1018,18 @@ Reglas:
             "new_window": true
         },
         "grok": {
-         "url": "https://grok.com/",
-         "copy_prompt": true,
-         "auto_paste": true,
-         "auto_submit": true,
-         "title_hint": "Grok",
-         "new_window": false,
-         "default_profile": "Personal",
-         "aliases": ["xai"]
-     }
+            "url": "https://grok.com/",
+            "copy_prompt": true,
+            "auto_paste": true,
+            "auto_submit": true,
+            "submit_delay_ms": 900,
+            "focus_input_click": [0.5, 0.85],
+            "title_hint": "Grok",
+            "new_window": false,
+            "response_timeout_sec": 65,
+            "default_profile": "Personal",
+            "aliases": ["xai"]
+        }
     }
 }
 ```
@@ -1113,13 +1120,20 @@ FOLLOWUP_HINTS = (
 )
 
 DIRECT_QWEN_RE = re.compile(
-    r"^(?:(?:oye|hey|eh)\s+)?(?:(?:preguntale|pregunta|dile|consulta|habla)\s+(?:a|con)\s+)?(?:qwen3?|cuen)\b[:,\s-]*(.*)$"
+    r"^(?:(?:oye|hey|eh)\s+)?(?:(?:preguntale|pregunta|dile|consulta|habla)\s+(?:a|con)\s+)?(?:eithan|ethan|qwen3?|cuen)\b[:,\s-]*(.*)$"
     r"|^(?:responde\s+tu|contesta\s+tu|dime\s+tu|tu\s+mismo|sin\s+abrir\s+(?:navegador|chrome)|sin\s+buscar\s+en\s+internet)\b[:,\s-]*(.*)$",
     flags=re.IGNORECASE,
 )
 
 CODE_FENCE_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", flags=re.DOTALL)
 
+UI_NOISE_RE = re.compile(
+    r"^(?:ChatGPT\s+(?:dijo|said)|Gemini\s+(?:dijo|said)|Grok|Dijiste|"
+    r"ChatGPT\s+(?:puede cometer errores|can make mistakes).*|"
+    r"Grok\s+terminó\s+de\s+responder.*|Última\s+respuesta|Latest\s+response|"
+    r"Pensar|Think|Fast|Ejecutar|Copiar(?:\s+código)?|Texto\s+sin\s+formato)\s*:?\s*$",
+    flags=re.IGNORECASE | re.MULTILINE,
+)
 class Brain:
 
     def __init__(self, memory, client: OllamaClient | None = None):
@@ -1127,6 +1141,26 @@ class Brain:
         self.client = client or OllamaClient(num_ctx=1536, num_thread=4, num_predict=320, timeout=90)
         self.self_model = SelfModel(BASE_DIR)
         self.improver = SelfImprover(memory, self.client)
+        
+    def summarize_code_delivery(self, source: str, question: str, raw_answer: str, code_blocks: list[dict]) -> str:
+        clean_prose = UI_NOISE_RE.sub("", re.sub(r"```[\s\S]*?```", "", raw_answer or "")).strip()
+        clean_prose = re.sub(r"\s+", " ", clean_prose)
+        lang = (code_blocks[-1].get("lang") or "python") if code_blocks else "código"
+
+        if self.client.is_available() and len(clean_prose) > 20:
+            try:
+                sys_p = (
+                    f"{self._persona_prompt()} "
+                    "Resume en 1 o 2 frases breves en español qué hace el código recibido. NO incluyas bloques de código ni repitas la pregunta."
+                )
+                usr_p = f"Fuente: {source}\nPetición: {question}\nTexto recibido:\n{clean_prose[:700]}\n/no_think"
+                brief = self.client.generate_text(sys_p, usr_p, temperature=0.25, num_predict=90)
+                if brief:
+                    return f"{brief.strip()} ¿Quieres que lo guarde en Visual Studio Code, lo ejecute, o ambos?"
+            except Exception:
+                pass
+
+        return f"Recibí de {source} el script en {lang}. ¿Quieres que lo guarde en Visual Studio Code, lo ejecute, o ambos?"
 
     def _persona_prompt(self) -> str:
         p = load_json(PERSONA_FILE, {})
@@ -1190,19 +1224,24 @@ class Brain:
 
     def extract_direct_ai_query(self, phrase: str) -> str | None:
         norm = normalize_text(phrase)
-        # No interceptar si pidió abrir otro sitio web explícitamente
         if re.search(r"\b(?:en\s+google|en\s+chatgpt|en\s+gemini|en\s+claude|en\s+youtube|en\s+grok)\b", norm):
             return None
         m = DIRECT_QWEN_RE.match(norm)
         if m:
             q = (m.group(1) or m.group(2) or "").strip()
-            # Conservar signos/mayúsculas de la frase original quitando solo el prefijo aproximado
             if not q:
                 return None
-            return re.sub(r"^(?:que|dime|explicame)\s+", "", q).strip() or q
+            cleaned = re.sub(
+                r"^(?:dime|explicame)\s+|^que\s+(?!es\b|son\b|significa\b|hace\b|sirve\b|pasa\b|diferencia\b|tipos?\b)",
+                "",
+                q,
+            ).strip()
+            return cleaned or q
         if "con qwen" in norm or "a qwen" in norm:
             cleaned = re.sub(r"\b(?:habla|consulta|pregunta|preguntale|dile)\s+(?:a|con)\s+qwen3?\b", "", norm).strip()
             return cleaned or phrase
+        if re.match(r"^(?:dame|hazme|crea|genera|escribe)\s+(?:un\s+)?(?:script|codigo|programa|funcion)\b", norm):
+            return phrase.strip()
         return None
 
     def answer_direct_ai(self, question: str) -> str:
@@ -1256,13 +1295,16 @@ class Brain:
         if not knowledge or not knowledge.get("raw_excerpt"):
             return False
         norm = normalize_text(phrase)
-        # Si nombra explícitamente abrir otro sitio/app o buscar en Google, NO interceptar
-        if re.search(r"\b(abre|cierra|en google|en chatgpt|en gemini|en claude|en youtube|busca en)\b", norm):
+        if re.search(
+            r"\b(abre|cierra|guarda|pasa|copia|manda|ejecuta|corre|lanza|prueba|"
+            r"carpeta|archivo|visual studio|vscode|vs code|ultimo script|"
+            r"en google|en chatgpt|en gemini|en claude|en youtube|en grok|busca en)\b",
+            norm,
+        ):
             return False
         if any(norm.startswith(h) or h in norm for h in FOLLOWUP_HINTS):
             return True
-        # Pregunta corta conversacional mientras hay un tema activo
-        if len(norm.split()) <= 10 and not any(v in norm.split() for v in ("abre", "cierra", "ejecuta", "carpeta", "archivo")):
+        if re.search(r"\b(eso|esto|ese|esa|anterior|ahi|mas detalles)\b", norm) and len(norm.split()) <= 10:
             return True
         return False
 
@@ -1319,6 +1361,16 @@ from tools.projects import ProjectTool
 from tools.web_tools import WebTools
 from tools.win32_helper import find_new_or_matching_window, list_visible_hwnds
 
+from core.handlers.web_handlers import handle_open_web as _h_open_web, handle_web_act as _h_web_act, handle_close_tab as _h_close_tab
+from core.handlers.file_handlers import handle_open_file as _h_open_file, handle_find_file as _h_find_file, handle_search_content as _h_search_content
+from core.handlers.system_handlers import (
+    handle_run_tool as _h_run_tool,
+    handle_refresh_index as _h_refresh_index,
+    handle_list_skills as _h_list_skills,
+    handle_check_status as _h_check_status,
+    handle_cleanup_resources as _h_cleanup_resources,
+)
+
 
 class CommandRegistry:
     def __init__(self):
@@ -1344,263 +1396,6 @@ class CommandRegistry:
 
     def list_specs(self) -> list[ToolSpec]:
         return list(self._tools.values())
-
-
-def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
-    registry = CommandRegistry()
-
-    apps = ApplicationTool(settings)
-    folders = FolderTool(settings)
-    files = FileTool(settings)
-    projects = ProjectTool(settings)
-    processes = ProcessTool(settings)
-    browser = BrowserTool(settings)
-    web = WebTools(settings, memory=memory)
-    code_ws = CodeWorkspaceTool(settings, memory=memory)
-    tracker = ResourceTracker()
-    rm_cfg = settings.get("resource_management", {})
-    max_active = int(rm_cfg.get("max_active_tracked", 3))
-
-    def _track_with_window(fn, key: str, kind: str, label: str, ttl_key: str, title_hint: str = "", default_ttl: int = 600) -> str:
-        before = list_visible_hwnds()
-        res = fn()
-        hwnd = find_new_or_matching_window(title_hint=title_hint, previous_hwnds=before, timeout=1.5)
-        notes = tracker.register(
-            key=key,
-            kind=kind,
-            label=label,
-            hwnd=hwnd,
-            ttl_seconds=int(rm_cfg.get(ttl_key, default_ttl)),
-            max_active=max_active,
-        )
-        return f"{res} ({'; '.join(notes)})" if notes else res
-
-    def handle_open_web(step: dict) -> ToolResult:
-        res = web.open_site(
-            site=step.get("site", ""),
-            query=step.get("query", ""),
-            prompt=step.get("prompt", ""),
-            profile=step.get("profile", ""),
-            url=step.get("url", ""),
-            mode=step.get("mode", ""),
-            read_result=bool(step.get("read_result", False)),
-        )
-        label = step.get("site") or step.get("url") or "web"
-        notes = tracker.register(
-             key=f"web:{label}",
-             kind="web",
-             label=f"Web {label}",
-             hwnd=None,
-             ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
-             max_active=max_active,
-             close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
-         )
-        if notes:
-            res.message = f"{res.message} ({'; '.join(notes)})"
-        return res
-
-    def handle_web_act(step: dict) -> ToolResult:
-        res = web.web_act(
-            goal=step.get("goal", ""),
-            site=step.get("site", ""),
-            url=step.get("url", ""),
-            prompt=step.get("prompt", ""),
-            profile=step.get("profile", ""),
-            mode=step.get("mode", "web_act"),
-        )
-        label = step.get("site") or step.get("url") or "web_act"
-        notes = tracker.register(
-            key=f"web:{label}",
-            kind="web",
-            label=f"Web {label}",
-            hwnd=None,
-            ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
-            max_active=max_active,
-            close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
-        )
-        if notes:
-            res.message = f"{res.message} ({'; '.join(notes)})"
-        return res
-
-    def handle_cleanup_resources(step: dict) -> str:
-        mode = step.get("mode", "all")
-        if mode == "last":
-            return tracker.close_last()
-        closed = tracker.close_all()
-        if not closed:
-            return "No había recursos temporales abiertos por el asistente."
-        return "Recursos cerrados para liberar PC: " + ", ".join(closed)
-
-    def handle_search_content(step: dict) -> ToolResult:
-        from tools.content_search import ContentSearchTool
-
-        query = step.get("query", "")
-        matches = ContentSearchTool().search(
-            query=query,
-            extension=step.get("extension"),
-            limit=5,
-        )
-        if not matches:
-            return ToolResult(True, f"No se encontró contenido coincidente para '{query}'.", [])
-        lines = [f"Coincidencias de contenido para '{query}':"]
-        for idx, m in enumerate(matches, 1):
-            lines.append(f"  {idx}. {m['path']}\n     ...{m['snippet']}...")
-        return ToolResult(True, "\n".join(lines), matches)
-
-    def handle_run_tool(step: dict) -> str:
-        target = step.get("target")
-        if target == "path_manager":
-            if threading.current_thread() is not threading.main_thread():
-                script_path = Path(__file__).resolve().parent.parent / "tools" / "path_manager.py"
-                python_exe = sys.executable.replace("pythonw.exe", "python.exe")
-                subprocess.Popen([python_exe, str(script_path)], cwd=str(script_path.parent))
-                return "Selector de carpetas de path_manager iniciado."
-            from tools.path_manager import PathManager
-
-            manager = PathManager()
-            folder = manager.select_folder()
-            if not folder:
-                return "Escaneo cancelado por el usuario."
-            results = manager.scan(folder, recursive=True)
-            manager.export_json()
-            manager.export_csv()
-            return f"Rutas extraídas: {len(results)} desde {folder}"
-        raise ValueError(f"Herramienta no registrada: {target}")
-
-    def handle_open_file(step: dict) -> str:
-        if "target" in step:
-            return _track_with_window(
-                lambda: files.open_configured_file(step["target"]),
-                key=f"file:{step['target']}",
-                kind="file",
-                label=step["target"],
-                ttl_key="app_ttl_seconds",
-            )
-        if "path" in step:
-            name = Path(step["path"]).name
-            return _track_with_window(
-                lambda: files.open_path(step["path"]),
-                key=f"file:{step['path']}",
-                kind="file",
-                label=name,
-                ttl_key="app_ttl_seconds",
-                title_hint=Path(step["path"]).stem,
-            )
-        return _track_with_window(
-            lambda: files.open_by_query(step["query"], step.get("extension")),
-            key=f"file:{step['query']}",
-            kind="file",
-            label=step["query"],
-            ttl_key="app_ttl_seconds",
-        )
-
-    def handle_find_file(step: dict) -> ToolResult:
-        query = step.get("query", "")
-        matches = files.find_files(
-            query=query,
-            extension=step.get("extension"),
-            limit=5,
-        )
-        if not matches:
-            return ToolResult(True, f"No se encontraron archivos para '{query}'", [])
-        lines = [f"Resultados para '{query}':"]
-        for idx, item in enumerate(matches, 1):
-            lines.append(f"  {idx}. {item['path']} (score: {item['score']})")
-        return ToolResult(True, "\n".join(lines), matches)
-
-    def handle_refresh_index(step: dict) -> str:
-        from tools.app_discoverer import AppDiscoverer
-        from tools.path_manager import PathManager
-
-        pm = PathManager()
-        paths_items = pm.scan_allowed_roots()
-        pm.export_json()
-        apps_data = AppDiscoverer().build_index()
-        return f"Índice actualizado: {apps_data['total']} apps/juegos, {len(paths_items)} archivos/carpetas."
-
-    def handle_list_skills(step: dict) -> ToolResult:
-        if memory is None:
-            return ToolResult(True, "No hay memoria de habilidades cargada.", [])
-        skills = memory.list_skills()
-        if not skills:
-            return ToolResult(True, "Todavía no me has enseñado habilidades nuevas.", [])
-        lines = ["Habilidades aprendidas:"]
-        for s in skills:
-            lines.append(f"  - '{s['trigger']}' ({len(s['steps'])} paso(s), usada {s.get('uses', 0)} vez/veces)")
-        return ToolResult(True, "\n".join(lines), skills)
-
-    def handle_check_status(step: dict) -> ToolResult:
-        active = [
-            f"{k} ({exe})"
-            for k, exe in settings.get("processes", {}).items()
-            if processes.is_running(exe)
-        ]
-        tracked = tracker.list_active()
-        ctx = memory.get_context() if memory else {}
-        msg = (
-            f"Apps activas: {', '.join(active) if active else 'ninguna'}\n"
-            f"Ventanas rastreadas: {len(tracked)} | "
-            f"Proyecto activo: {ctx.get('active_project') or 'ninguno'} | "
-            f"Última app: {ctx.get('last_application') or 'ninguna'}"
-        )
-        return ToolResult(True, msg, {"active_processes": active, "tracked": tracked, "context": ctx})
-
-    def handle_close_tab(step: dict) -> str:
-        ok = WebBridge().queue_tab_command("close_tab")
-        return (
-            "Pestaña cerrada."
-            if ok
-            else "No hay pestaña activa registrada para cerrar."
-        )
-
-    registry.register_tool(ToolSpec("open_app", "Abre app configurada", {"target": "str"}, lambda s: _track_with_window(lambda: apps.open_app(s["target"]), f"app:{s['target']}", "app", s["target"], "app_ttl_seconds", s["target"])))
-    registry.register_tool(ToolSpec("open_discovered_app", "Abre app descubierta", {"target": "str", "kind": "str"}, lambda s: _track_with_window(lambda: apps.open_discovered(s["target"], s["kind"], s.get("name", "")), f"app:{s.get('name') or s['target']}", "app", s.get("name") or s["target"], "app_ttl_seconds", s.get("name", ""))))
-    registry.register_tool(ToolSpec("run_script", "Ejecuta script autorizado", {"target": "str"}, lambda s: apps.run_script(s["target"]), risk_level="high", requires_confirmation=True))
-    registry.register_tool(ToolSpec("open_resource", "Abre carpeta configurada", {"target": "str"}, lambda s: _track_with_window(lambda: folders.open_resource(s["target"]), f"folder:{s['target']}", "folder", s["target"], "folder_ttl_seconds")))
-    registry.register_tool(ToolSpec("open_folder", "Abre carpeta por ruta o búsqueda", {"path": "str?"}, lambda s: _track_with_window(lambda: folders.open_path(s["path"]) if "path" in s else folders.open_by_query(s["query"]), f"folder:{s.get('path') or s.get('query')}", "folder", s.get("path") or s.get("query"), "folder_ttl_seconds", Path(s["path"]).name if "path" in s else s.get("query", ""))))
-    registry.register_tool(ToolSpec("open_file", "Abre archivo autorizado", {"path": "str?"}, handle_open_file))
-    registry.register_tool(ToolSpec("find_file", "Busca archivos por nombre", {"query": "str", "extension": "str?"}, handle_find_file))
-    registry.register_tool(ToolSpec("search_content", "Busca texto dentro de documentos", {"query": "str", "extension": "str?"}, handle_search_content))
-    registry.register_tool(ToolSpec("open_project", "Abre proyecto en VS Code", {"query": "str"}, lambda s: _track_with_window(lambda: projects.open_project(s["query"]), f"project:{s['query']}", "project", s["query"], "app_ttl_seconds", "Visual Studio Code")))
-    registry.register_tool(ToolSpec("close_process", "Cierra proceso abierto", {"target": "str"}, lambda s: processes.close_process(s["target"]), risk_level="medium", requires_confirmation=True))
-    registry.register_tool(ToolSpec("run_tool", "Ejecuta herramienta interna", {"target": "str"}, handle_run_tool))
-    registry.register_tool(ToolSpec("refresh_index", "Reindexa apps y archivos", {}, handle_refresh_index))
-    registry.register_tool(ToolSpec("list_skills", "Lista habilidades aprendidas", {}, handle_list_skills))
-    registry.register_tool(ToolSpec("check_status", "Consulta estado y apps activas", {}, handle_check_status))
-    registry.register_tool(ToolSpec("cleanup_resources", "Cierra recursos temporales abiertos", {"mode": "str?"}, handle_cleanup_resources))
-    registry.register_tool(ToolSpec("open_browser", "Abre navegador con perfil/URL", {"profile": "str?", "url": "str?"}, lambda s: browser.open_chrome(s.get("profile", ""), s.get("url", ""))))
-    registry.register_tool(ToolSpec("open_web", "Abre sitio de web_sites.json", {"site": "str?", "query": "str?", "prompt": "str?", "profile": "str?", "url": "str?"}, handle_open_web))
-    registry.register_tool(ToolSpec("web_act", "Ejecuta acción flexible en cualquier web", {"goal": "str", "site": "str?", "url": "str?", "prompt": "str?", "profile": "str?"}, handle_web_act))
-    registry.register_tool(ToolSpec(
-        "save_code",
-        "Guarda script de IA/portapapeles en sandbox y lo abre en VS Code",
-        {"source": "str?", "filename": "str?"},
-        lambda s: code_ws.save_and_open(
-            source=s.get("source", "auto"),
-            filename=s.get("filename", "")
-        ),
-    ))
-    registry.register_tool(ToolSpec(
-        "run_workspace_script",
-        "Ejecuta el último script guardado en el workspace",
-        {"path": "str?"},
-        lambda s: code_ws.run_saved_script(s.get("path", "")),
-        risk_level="high",
-        requires_confirmation=True,
-    ))
-    registry.register_tool(ToolSpec(
-        "close_tab",
-        "Cierra la última pestaña web abierta por el asistente",
-        {},
-        handle_close_tab
-    ))
-    registry.register_tool(ToolSpec(
-        "close_profile",
-        "Cierra el perfil de Chrome especificado",
-        {"profile": "str"},
-        lambda s: browser.close_profile(s["profile"]) if hasattr(browser, "close_profile") else f"Perfil {s.get('profile')} cerrado."
-    ))
-    return registry
 ```
 
 ### core\command_router.py
@@ -1826,6 +1621,8 @@ class CommandRouter:
                         self.memory.remember("last_site", step["site"])
                     if step.get("profile"):
                         self.memory.remember("last_profile", step["profile"])
+                    else:
+                        self.memory.forget("last_profile")
                 elif action == "web_act" and step.get("profile"):
                     self.memory.remember("last_profile", step["profile"])
 
@@ -1841,13 +1638,21 @@ class CommandRouter:
                 self._emit(f"Error: {err_msg}")
 
         tools_s = round(time.perf_counter() - t_tools_0, 2)
-        if ai_metrics is not None or len(steps) > 1:
+
+        if ai_metrics is not None or len(steps) > 1 or tools_s >= 1.5:
             metrics_txt = (
-                f" | IA: {ai_metrics.get('wall_s')}s (load={ai_metrics.get('load_s')}s, "
-                f"prompt={ai_metrics.get('prompt_eval_s')}s, eval={ai_metrics.get('eval_s')}s)"
+                f" | IA: {ai_metrics.get('wall_s')}s "
+                f"(load={ai_metrics.get('load_s')}s, "
+                f"prompt={ai_metrics.get('prompt_eval_s')}s, "
+                f"eval={ai_metrics.get('eval_s')}s)"
                 if ai_metrics else ""
             )
-            self._emit(f"[RESUMEN] {goal or raw_phrase} -> OK={len(done)}, Error={len(failed)} | Herramientas: {tools_s}s{metrics_txt}")
+
+            self._emit(
+                f"[RESUMEN] {goal or raw_phrase} -> "
+                f"OK={len(done)}, Error={len(failed)} | "
+                f"Herramientas: {tools_s}s{metrics_txt}"
+            )
         if not failed and steps:
           self.memory.remember("last_steps", steps)
 
@@ -1929,9 +1734,13 @@ class CommandRouter:
         return last_ok
 
     def run_phrase(self, phrase: str) -> bool:
+        t_phrase0 = time.perf_counter()
+
         phrase = phrase.strip()
         if len(phrase) >= 2 and phrase[0] == phrase[-1] and phrase[0] in {'"', "'"}:
             phrase = phrase[1:-1].strip()
+        phrase = phrase.strip()
+
 
         settings, catalog, engine = self._build_runtime()
         from core.resource_tracker import ResourceTracker
@@ -1944,41 +1753,85 @@ class CommandRouter:
             return True
 
         if self.brain.is_calibration_request(phrase):
+        
             q_msg = self.brain.start_calibration()
             self._emit_chat("Asistente", q_msg)
             self._emit(q_msg)
             return True
 
+        pending_offer = self.memory.recall("pending_offer")
+        if pending_offer and pending_offer.get("kind") == "code_actions":
+            norm_offer = normalize_text(phrase)
+            if norm_offer in {"ambos", "los dos", "haz ambos", "guardalo y ejecutalo", "guarda y ejecuta", "si", "dale", "hazlo"}:
+                self.memory.forget("pending_offer")
+                steps_offer = [{"action": "save_code"}, {"action": "run_workspace_script"}]
+                return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
+            if norm_offer in {"guardalo", "guarda", "solo guardalo", "guardalo en visual studio code", "guardalo en vscode"}:
+                self.memory.forget("pending_offer")
+                return self._validate_and_execute_plan([{"action": "save_code"}], phrase, settings, engine)
+            if norm_offer in {"ejecutalo", "correlo", "pruebalo", "solo ejecutalo", "ejecuta"}:
+                self.memory.forget("pending_offer")
+                steps_offer = (
+                    [{"action": "run_workspace_script"}]
+                    if pending_offer.get("saved")
+                    else [{"action": "save_code"}, {"action": "run_workspace_script"}]
+                )
+                return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
+            if norm_offer in {"no", "ninguno", "dejalo", "nada", "omitir"}:
+                self.memory.forget("pending_offer")
+                msg = "Entendido, lo dejo solo en memoria."
+                self._emit_chat("Asistente", msg)
+                self._emit(msg)
+                return True
+            # Si dio otra orden distinta, limpiar oferta pendiente y seguir normal
+            self.memory.forget("pending_offer")
+            
+        direct_q = self.brain.extract_direct_ai_query(phrase)
+        if direct_q:
+            reply = self.brain.answer_direct_ai(direct_q)
+            self._emit_chat("Asistente", reply)
+            self._emit(reply)
+            return True
+
         if self.brain.is_self_reflection_query(phrase):
-            
-            direct_q = self.brain.extract_direct_ai_query(phrase)
-            if direct_q:
-                    reply = self.brain.answer_direct_ai(direct_q)
-                    self._emit_chat("Asistente", reply)
-                    self._emit(reply)
-                    return True
-            
-            
-            
-            
-            
             reply = self.brain.answer_self_reflection(
                 phrase,
                 settings,
-                registry=engine.registry
+                registry=engine.registry,
             )
             self._emit_chat("Asistente", reply)
             self._emit(reply)
             return True
-        
-        if self.brain.can_answer_followup_from_memory(phrase):
-                    answered, reply = self.brain.answer_followup(phrase)
-                    if answered:
-                        self._emit_chat("Asistente", reply)
-                        self._emit(reply)
-                        return True
 
         parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
+
+        # Priorizar órdenes explícitas locales o de sitio web antes que la memoria conversacional
+        is_explicit_action = bool(
+            parsed_preview
+            and (
+                parsed_preview.get("intent") in {"command", "memory_query", "preference"}
+                or (
+                    parsed_preview.get("intent") == "step"
+                    and (
+                        parsed_preview.get("step", {}).get("action") != "open_web"
+                        or bool(re.search(r"\b(google|chatgpt|gemini|claude|grok|youtube|perplexity|github)\b", normalize_text(phrase)))
+                        or bool(parsed_preview.get("step", {}).get("url"))
+                    )
+                )
+                or (
+                    parsed_preview.get("intent") == "context"
+                    and parsed_preview.get("target_type") != "ask_last_site"
+                )
+            )
+        )
+
+        if not is_explicit_action and self.brain.can_answer_followup_from_memory(phrase):
+            answered, reply = self.brain.answer_followup(phrase)
+            if answered:
+                self._emit_chat("Asistente", reply)
+                self._emit(reply)
+                return True
+
         # Si ya es una intención web clara (con dominio, IA o acción en página), no la dividas por " y "
         if parsed_preview and (
             (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") in {"open_web", "web_act"})
@@ -1991,6 +1844,7 @@ class CommandRouter:
         det_steps = self._try_deterministic_plan(phrase, settings, catalog)
         if det_steps:
             return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
+
         
         is_web_query = bool(
             parsed_preview
@@ -3048,7 +2902,7 @@ class SelfModel:
                 tools_summary.append(f"{spec.name}: {spec.description}")
 
         return {
-            "identity": "PERSONAL_OS / núcleo cognitivo local sobre Qwen3 en Windows.",
+            "identity": "Eithan (PERSONAL_OS / núcleo cognitivo local sobre Qwen3 en Windows).",
             "capabilities": tools_summary,
             "configured": {
                 "workspaces": list(settings.get("workspaces", {}).keys()),
@@ -3249,6 +3103,216 @@ class ToolSpec:
     risk_level: str = "low"  # "low" | "medium" | "high"
     requires_confirmation: bool = False
     validator: Callable[[dict, dict], tuple[bool, str]] | None = None
+```
+
+### core\handlers\file_handlers.py
+```py
+from pathlib import Path
+from core.tool_spec import ToolResult
+
+
+def handle_open_file(step: dict, files, _track_with_window) -> str:
+    if "target" in step:
+        return _track_with_window(
+            lambda: files.open_configured_file(step["target"]),
+            key=f"file:{step['target']}",
+            kind="file",
+            label=step["target"],
+            ttl_key="app_ttl_seconds",
+        )
+    if "path" in step:
+        name = Path(step["path"]).name
+        return _track_with_window(
+            lambda: files.open_path(step["path"]),
+            key=f"file:{step['path']}",
+            kind="file",
+            label=name,
+            ttl_key="app_ttl_seconds",
+            title_hint=Path(step["path"]).stem,
+        )
+    return _track_with_window(
+        lambda: files.open_by_query(step["query"], step.get("extension")),
+        key=f"file:{step['query']}",
+        kind="file",
+        label=step["query"],
+        ttl_key="app_ttl_seconds",
+    )
+
+
+def handle_find_file(step: dict, files) -> ToolResult:
+    query = step.get("query", "")
+    matches = files.find_files(
+        query=query,
+        extension=step.get("extension"),
+        limit=5,
+    )
+    if not matches:
+        return ToolResult(True, f"No se encontraron archivos para '{query}'", [])
+    lines = [f"Resultados para '{query}':"]
+    for idx, item in enumerate(matches, 1):
+        lines.append(f"  {idx}. {item['path']} (score: {item['score']})")
+    return ToolResult(True, "\n".join(lines), matches)
+
+
+def handle_search_content(step: dict) -> ToolResult:
+    from tools.content_search import ContentSearchTool
+
+    query = step.get("query", "")
+    matches = ContentSearchTool().search(
+        query=query,
+        extension=step.get("extension"),
+        limit=5,
+    )
+    if not matches:
+        return ToolResult(True, f"No se encontró contenido coincidente para '{query}'.", [])
+    lines = [f"Coincidencias de contenido para '{query}':"]
+    for idx, m in enumerate(matches, 1):
+        lines.append(f"  {idx}. {m['path']}\n     ...{m['snippet']}...")
+    return ToolResult(True, "\n".join(lines), matches)
+```
+
+### core\handlers\system_handlers.py
+```py
+import sys
+import threading
+from pathlib import Path
+from core.tool_spec import ToolResult
+
+
+def handle_run_tool(step: dict) -> str:
+    target = step.get("target")
+    if target == "path_manager":
+        if threading.current_thread() is not threading.main_thread():
+            script_path = Path(__file__).resolve().parent.parent.parent / "tools" / "path_manager.py"
+            python_exe = sys.executable.replace("pythonw.exe", "python.exe")
+            subprocess_popen = __import__("subprocess").Popen
+            subprocess_popen([python_exe, str(script_path)], cwd=str(script_path.parent))
+            return "Selector de carpetas de path_manager iniciado."
+        from tools.path_manager import PathManager
+
+        manager = PathManager()
+        folder = manager.select_folder()
+        if not folder:
+            return "Escaneo cancelado por el usuario."
+        results = manager.scan(folder, recursive=True)
+        manager.export_json()
+        manager.export_csv()
+        return f"Rutas extraídas: {len(results)} desde {folder}"
+    raise ValueError(f"Herramienta no registrada: {target}")
+
+
+def handle_refresh_index(step: dict) -> str:
+    from tools.app_discoverer import AppDiscoverer
+    from tools.path_manager import PathManager
+
+    pm = PathManager()
+    paths_items = pm.scan_allowed_roots()
+    pm.export_json()
+    apps_data = AppDiscoverer().build_index()
+    return f"Índice actualizado: {apps_data['total']} apps/juegos, {len(paths_items)} archivos/carpetas."
+
+
+def handle_list_skills(step: dict, memory) -> ToolResult:
+    if memory is None:
+        return ToolResult(True, "No hay memoria de habilidades cargada.", [])
+    skills = memory.list_skills()
+    if not skills:
+        return ToolResult(True, "Todavía no me has enseñado habilidades nuevas.", [])
+    lines = ["Habilidades aprendidas:"]
+    for s in skills:
+        lines.append(f"  - '{s['trigger']}' ({len(s['steps'])} paso(s), usada {s.get('uses', 0)} vez/veces)")
+    return ToolResult(True, "\n".join(lines), skills)
+
+
+def handle_check_status(step: dict, settings: dict, processes, tracker, memory) -> ToolResult:
+    active = [
+        f"{k} ({exe})"
+        for k, exe in settings.get("processes", {}).items()
+        if processes.is_running(exe)
+    ]
+    tracked = tracker.list_active()
+    ctx = memory.get_context() if memory else {}
+    msg = (
+        f"Apps activas: {', '.join(active) if active else 'ninguna'}\n"
+        f"Ventanas rastreadas: {len(tracked)} | "
+        f"Proyecto activo: {ctx.get('active_project') or 'ninguno'} | "
+        f"Última app: {ctx.get('last_application') or 'ninguna'}"
+    )
+    return ToolResult(True, msg, {"active_processes": active, "tracked": tracked, "context": ctx})
+
+
+def handle_cleanup_resources(step: dict, tracker) -> str:
+    mode = step.get("mode", "all")
+    if mode == "last":
+        return tracker.close_last()
+    closed = tracker.close_all()
+    if not closed:
+        return "No había recursos temporales abiertos por el asistente."
+    return "Recursos cerrados para liberar PC: " + ", ".join(closed)
+```
+
+### core\handlers\web_handlers.py
+```py
+from core.tool_spec import ToolResult
+from tools.web_bridge import WebBridge
+
+
+def handle_open_web(step: dict, web, tracker, rm_cfg: dict, max_active: int) -> ToolResult:
+    res = web.open_site(
+        site=step.get("site", ""),
+        query=step.get("query", ""),
+        prompt=step.get("prompt", ""),
+        profile=step.get("profile", ""),
+        url=step.get("url", ""),
+        mode=step.get("mode", ""),
+        read_result=bool(step.get("read_result", False)),
+    )
+    label = step.get("site") or step.get("url") or "web"
+    notes = tracker.register(
+         key=f"web:{label}",
+         kind="web",
+         label=f"Web {label}",
+         hwnd=None,
+         ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
+         max_active=max_active,
+         close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
+     )
+    if notes:
+        res.message = f"{res.message} ({'; '.join(notes)})"
+    return res
+
+
+def handle_web_act(step: dict, web, tracker, rm_cfg: dict, max_active: int) -> ToolResult:
+    res = web.web_act(
+        goal=step.get("goal", ""),
+        site=step.get("site", ""),
+        url=step.get("url", ""),
+        prompt=step.get("prompt", ""),
+        profile=step.get("profile", ""),
+        mode=step.get("mode", "web_act"),
+    )
+    label = step.get("site") or step.get("url") or "web_act"
+    notes = tracker.register(
+        key=f"web:{label}",
+        kind="web",
+        label=f"Web {label}",
+        hwnd=None,
+        ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
+        max_active=max_active,
+        close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
+    )
+    if notes:
+        res.message = f"{res.message} ({'; '.join(notes)})"
+    return res
+
+
+def handle_close_tab(step: dict) -> str:
+    ok = WebBridge().queue_tab_command("close_tab")
+    return (
+        "Pestaña cerrada."
+        if ok
+        else "No hay pestaña activa registrada para cerrar."
+    )
 ```
 
 ### memory\learned_skills.py
@@ -3575,6 +3639,25 @@ class WebSkillsMemory:
 ### sandbox\script_20261204_005647.py
 ```py
 "ejecuta el ultimo script"
+```
+
+### sandbox\script_20261204_020339.py
+```py
+def sumar(a, b):
+    return a + b
+
+# Ejemplo de uso
+resultado = sumar(3, 5)
+print(resultado)
+```
+
+### sandbox\script_20261204_113416.py
+```py
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+ahora = datetime.now(ZoneInfo("America/Bogota"))
+print("Hora actual:", ahora.strftime("%Y-%m-%d %H:%M:%S %Z"))
 ```
 
 ### security\access_controller.py
@@ -4768,6 +4851,137 @@ if __name__ == "__main__":
     main()
 ```
 
+### tests\test_regression_fixes.py
+```py
+import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+
+from ai.response_summarizer import ResponseSummarizer
+from core.brain import Brain
+from core.command_router import CONFIG_DIR, CommandRouter, load_json
+from core.memory_manager import MemoryManager
+from tools.code_workspace import CodeWorkspaceTool
+from tools.web_bridge import WebBridge
+from tools.web_tools import WebTools
+from voice.voice_listener import normalize_text
+from voice.web_intent_parser import parse_web_intent
+
+
+def check(name: str, cond: bool, detail: str = "") -> bool:
+    print(f"[{'PASS' if cond else 'FAIL'}] {name}" + (f" -> {detail}" if detail else ""))
+    return cond
+
+
+def main():
+    settings = load_json(CONFIG_DIR / "settings.json")
+    schema = load_json(BASE_DIR / "ai" / "schemas" / "plan_schema.json")
+    results = []
+
+    # 1. Schema plano sin anidación corrupta
+    items_props = schema["properties"]["steps"]["items"]["properties"]
+    results.append(check("1.1 plan_schema.json sin anidación", "action" in items_props and "steps" not in items_props))
+
+    # 2. Brain: detección directa de Qwen y preservación de "que es..."
+    mem = MemoryManager()
+    brain = Brain(mem)
+    q1 = brain.extract_direct_ai_query("qwen que es un decorador en python con un ejemplo corto")
+    q2 = brain.extract_direct_ai_query("responde tu que es un decorador en python con un ejemplo corto")
+    results.append(check("2.1 Qwen directo conserva 'que es'", q1 is not None and q1.startswith("que es"), str(q1)))
+    results.append(check("2.2 'responde tu' detectado directo", q2 is not None and q2.startswith("que es"), str(q2)))
+
+    # 3. save_code y run_workspace_script NO interceptados por memoria activa
+    mem.remember("active_knowledge", {
+        "topic": "script hora",
+        "source": "gemini",
+        "raw_excerpt": "```python\nfrom datetime import datetime\nprint(datetime.now())\n```",
+        "code_blocks": [{"lang": "python", "code": "from datetime import datetime\nprint(datetime.now())"}],
+        "turns": [],
+    })
+    results.append(check("3.1 Followup NO intercepta 'guarda ese codigo...'", not brain.can_answer_followup_from_memory("guarda ese codigo en visual studio code")))
+    results.append(check("3.2 Followup NO intercepta 'ejecuta el ultimo script'", not brain.can_answer_followup_from_memory("ejecuta el ultimo script")))
+
+    # 4. Parser web: 'gork' -> grok y sitio desconocido NO cae a ask_last_site
+    p_grok = parse_web_intent("preguntale a gork dame un script corto", settings, normalize_text)
+    p_unk = parse_web_intent("preguntale a siti发明noexiste hola", settings, normalize_text)
+    results.append(check("4.1 'gork' resuelve a grok", bool(p_grok and p_grok["step"].get("site") == "grok"), str(p_grok)))
+    results.append(check("4.2 'preguntale a <desconocido>' NO cae a ask_last_site", not (p_unk and p_unk.get("target_type") == "ask_last_site")))
+
+    # 5. WebBridge.claim_task no acepta dominio vacío
+    bridge = WebBridge()
+    tid = bridge.create_task("ask_ai", "chatgpt.com", prompt="hola")
+    claimed_empty = bridge.claim_task("", "about:blank")
+    claimed_valid = bridge.claim_task("chatgpt.com", "https://chatgpt.com/")
+    bridge.complete_task({"task_id": tid, "ok": False, "error": "test cleanup"})
+    results.append(check("5.1 Dominio vacío NO reclama tarea", claimed_empty is None))
+    results.append(check("5.2 Dominio chatgpt.com SÍ reclama tarea", bool(claimed_valid and claimed_valid["task_id"] == tid)))
+
+    # 6. CodeWorkspace rechaza texto plano que no es código
+    cw = CodeWorkspaceTool(settings, memory=MemoryManager())
+    res_bad = cw.save_and_open(source="clipboard", raw_code='"ejecuta el ultimo script"', open_vscode=False)
+    results.append(check("6.1 Rechaza string literal no-código", not res_bad.ok, res_bad.message))
+
+    # 7. Summarizer _clean_raw conserva líneas cortas de código Python
+    cleaned = ResponseSummarizer()._clean_raw("```python\nimport time\nprint(1)\n```")
+    results.append(check("7.1 _clean_raw preserva líneas cortas de código", "import time" in cleaned and "print(1)" in cleaned))
+
+    # 8. Pruebas faltantes solicitadas (Fase 0)
+    # 8.1 pending_offer para respuestas "ambos", "guardalo", "ejecutalo", "no"
+    from core.command_router import CommandRouter
+    
+    # Test "ambos"
+    router_ambos = CommandRouter()
+    router_ambos.memory.remember("pending_offer", {"kind": "code_actions", "code": [{"lang": "python", "code": "print(1)"}], "source": "test", "saved": False})
+    # Mockear ejecución para evitar abrir VS Code real en pruebas
+    router_ambos._validate_and_execute_plan = lambda steps, phrase, settings, engine: True
+    res_ambos = router_ambos.run_phrase("ambos")
+    results.append(check("8.1.1 pending_offer 'ambos' procesado", res_ambos and router_ambos.memory.recall("pending_offer") is None))
+
+    # Test "guardalo"
+    router_guarda = CommandRouter()
+    router_guarda.memory.remember("pending_offer", {"kind": "code_actions", "code": [{"lang": "python", "code": "print(1)"}], "source": "test", "saved": False})
+    router_guarda._validate_and_execute_plan = lambda steps, phrase, settings, engine: True
+    res_guarda = router_guarda.run_phrase("guardalo")
+    results.append(check("8.1.2 pending_offer 'guardalo' procesado", res_guarda and router_guarda.memory.recall("pending_offer") is None))
+
+    # Test "ejecutalo"
+    router_ejecuta = CommandRouter()
+    router_ejecuta.memory.remember("pending_offer", {"kind": "code_actions", "code": [{"lang": "python", "code": "print(1)"}], "source": "test", "saved": False})
+    router_ejecuta._validate_and_execute_plan = lambda steps, phrase, settings, engine: True
+    res_ejecuta = router_ejecuta.run_phrase("ejecutalo")
+    results.append(check("8.1.3 pending_offer 'ejecutalo' procesado", res_ejecuta and router_ejecuta.memory.recall("pending_offer") is None))
+
+    # Test "no"
+    router_no = CommandRouter()
+    router_no.memory.remember("pending_offer", {"kind": "code_actions", "code": [{"lang": "python", "code": "print(1)"}], "source": "test", "saved": False})
+    res_no = router_no.run_phrase("no")
+    results.append(check("8.1.4 pending_offer 'no' procesado", res_no and router_no.memory.recall("pending_offer") is None))
+
+    # 8.2 TTSEngine y _clean_for_speech: comprobar que no se dictan bloques de código ni líneas Python
+    from voice.tts_engine import _clean_for_speech, split_sentences
+    speech_sample = "Aquí tienes la explicación.\n```python\nimport os\ndef foo():\n    return 42\n```\nFin de la explicación."
+    cleaned_speech = _clean_for_speech(speech_sample)
+    results.append(check("8.2.1 _clean_for_speech elimina bloques de código y líneas Python", "import os" not in cleaned_speech and "def foo" not in cleaned_speech and "explicación" in cleaned_speech))
+    chunks_speech = split_sentences(speech_sample)
+    results.append(check("8.2.2 split_sentences filtra código para TTS", len(chunks_speech) > 0 and all("import" not in c for c in chunks_speech)))
+
+    # 8.3 ProcessTool._normalize("chrome.exe"): comprobar que conserva el punto
+    from tools.processes import _normalize as norm_proc
+    normalized_proc = norm_proc("chrome.exe")
+    results.append(check("8.3 ProcessTool._normalize conserva el punto", normalized_proc == "chrome.exe", normalized_proc))
+
+    passed = sum(results)
+    print(f"\nResultado: {passed}/{len(results)} pruebas aprobadas.")
+    if passed != len(results):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+```
+
 ### tools\applications.py
 ```py
 import os
@@ -5320,6 +5534,17 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 CODE_BLOCK_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", flags=re.DOTALL)
 
 
+def _looks_like_code(text: str) -> bool:
+    t = (text or "").strip()
+    if len(t) < 8:
+        return False
+    if (t.startswith('"') and t.endswith('"')) or (t.startswith("'") and t.endswith("'")):
+        return False
+    if "\n" in t:
+        return True
+    return bool(re.search(r"(=|\(|\)|\{|\}|;|^import |^from .+ import |^def |^class |^print\()", t))
+
+
 def extract_clean_code(raw_text: str) -> tuple[str, str]:
     """Devuelve (codigo_limpio, extension)."""
     text = (raw_text or "").strip()
@@ -5375,25 +5600,34 @@ class CodeWorkspaceTool:
         open_vscode: bool = True,
     ) -> ToolResult:
         content = raw_code.strip()
+        from_memory_code = False
+
         if not content and source in {"auto", "last_web"} and self.memory:
             knowledge = self.memory.recall("active_knowledge") or {}
             blocks = knowledge.get("code_blocks") or []
             if blocks:
                 last_b = blocks[-1]
                 content = last_b.get("code", "")
+                from_memory_code = True
                 if not filename and last_b.get("lang") in {"python", "py"}:
                     filename = f"script_{time.strftime('%Y%m%d_%H%M%S')}.py"
-            elif "```" in knowledge.get("raw_excerpt", ""):
-                content = knowledge["raw_excerpt"]
+            else:
+                for candidate in (knowledge.get("raw_excerpt", ""), knowledge.get("summary", "")):
+                    if "```" in candidate:
+                        content = candidate
+                        from_memory_code = True
+                        break
 
         if not content:
-            content = read_from_clipboard_fast()
+            clip = read_from_clipboard_fast()
+            if clip and ("```" in clip or _looks_like_code(clip)):
+                content = clip
 
         if not content:
-            return ToolResult(False, "No hay código en el portapapeles ni en la última respuesta de la IA.")
+            return ToolResult(False, "No hay código válido en el portapapeles ni en la última respuesta de la IA.")
 
         clean_code, ext = extract_clean_code(content)
-        if len(clean_code) < 5:
+        if len(clean_code) < 5 or (not from_memory_code and not _looks_like_code(clean_code)):
             return ToolResult(False, "El texto capturado no parece un script válido.")
 
         safe_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", filename.strip()) if filename else f"script_{time.strftime('%Y%m%d_%H%M%S')}{ext}"
@@ -6320,6 +6554,7 @@ class WebBridge:
         prompt: str = "",
         goal: str = "",
         intent_key: str = "ask_ai",
+        options: dict | None = None,
     ) -> str:
         task_id = str(uuid.uuid4())
         learned = self.skills.get_skill(target_domain, intent_key)
@@ -6330,6 +6565,7 @@ class WebBridge:
             "intent_key": intent_key,
             "prompt": prompt,
             "goal": goal or prompt,
+            "options": options or {},
             "learned_selectors": learned or {},
             "created_at": time.time(),
             "claimed": False,
@@ -6354,12 +6590,19 @@ class WebBridge:
                 if task["claimed"]:
                     continue
                 t_dom = task["target_domain"]
-                if not t_dom or t_dom in current_domain or current_domain in t_dom:
+                if not t_dom or (current_domain and (t_dom in current_domain or current_domain in t_dom)):
                     task["claimed"] = True
+                    task["claimed_at"] = now
                     return task
+ 
         return None
 
     def complete_task(self, payload: dict) -> None:
+        print(
+            f"[WEB_BRIDGE RESULT] ok={payload.get('ok')} dom={payload.get('domain')} "
+            f"err={payload.get('error')!r} dbg={payload.get('debug')}",
+            flush=True,
+        )
         tid = payload.get("task_id")
         tab_id = payload.get("tab_id")
         if tab_id:
@@ -6371,6 +6614,11 @@ class WebBridge:
             task = self.tasks.pop(tid, None)
             ev = self.events.get(tid)
             self.results[tid] = payload
+        if task:
+            payload["_timing"] = {
+                "claim_s": round((task.get("claimed_at", time.time()) - task["created_at"]), 2),
+                "ext_total_s": round(time.time() - task.get("claimed_at", task["created_at"]), 2),
+            }
 
         if task:
             dom = payload.get("domain") or task.get("target_domain", "")
@@ -6444,11 +6692,79 @@ class WebBridge:
             return {"ok": False}
 ```
 
+### tools\web_code_delivery.py
+```py
+import re
+from ai.response_summarizer import ResponseSummarizer
+from core.tool_spec import ToolResult
+
+UI_NOISE_RE = re.compile(
+    r"^(?:ChatGPT\s+(?:dijo|said)|Gemini\s+(?:dijo|said)|Grok|Dijiste|"
+    r"ChatGPT\s+(?:puede cometer errores|can make mistakes).*|"
+    r"Grok\s+terminó\s+de\s+responder.*|Última\s+respuesta|Latest\s+response|"
+    r"Pensar|Think|Fast|Ejecutar|Copiar(?:\s+código)?|Texto\s+sin\s+formato)\s*:?\s*$",
+    flags=re.IGNORECASE | re.MULTILINE,
+)
+
+CODE_FENCE_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", flags=re.DOTALL)
+
+
+def process_web_code_delivery(
+    label: str,
+    raw_answer: str,
+    clean_text: str,
+    memory = None,
+) -> tuple[str, str, dict]:
+    """
+    Procesa la respuesta web, limpia ruido, extrae bloques de código,
+    genera resumen y actualiza memoria con ofertas y conocimiento activo.
+    Inyecta el callback de resumen/procesamiento de ofertas.
+    """
+    clean_answer = UI_NOISE_RE.sub("", raw_answer)
+
+    code_blocks = [
+        {"lang": (lang or "python").lower(), "code": body.strip()}
+        for lang, body in CODE_FENCE_RE.findall(raw_answer)
+        if body.strip()
+    ]
+
+    summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
+
+    if code_blocks and memory is not None:
+        memory.remember(
+            "pending_offer",
+            {
+                "kind": "code_actions",
+                "code": code_blocks,
+                "source": label,
+                "raw": raw_answer,
+                "saved": False,
+            },
+        )
+
+    if memory is not None:
+        memory.remember(
+            "active_knowledge",
+            {
+                "topic": clean_text or label,
+                "source": label,
+                "raw_excerpt": raw_answer[:3800],
+                "summary": summary,
+                "code_blocks": code_blocks,
+                "turns": [{"role": "assistant", "content": summary}],
+            },
+        )
+
+    return clean_answer, summary, {"code_blocks": code_blocks}
+```
+
 ### tools\web_tools.py
 ```py
 import json
 import os
+import re
 import subprocess
+import time
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -6463,6 +6779,17 @@ from tools.win32_helper import copy_to_clipboard_fast
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_SITES_FILE = BASE_DIR / "config" / "web_sites.json"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+# Constantes locales para evitar acoplamiento invertido con core.brain
+UI_NOISE_RE = re.compile(
+    r"^(?:ChatGPT\s+(?:dijo|said)|Gemini\s+(?:dijo|said)|Grok|Dijiste|"
+    r"ChatGPT\s+(?:puede cometer errores|can make mistakes).*|"
+    r"Grok\s+terminó\s+de\s+responder.*|Última\s+respuesta|Latest\s+response|"
+    r"Pensar|Think|Fast|Ejecutar|Copiar(?:\s+código)?|Texto\s+sin\s+formato)\s*:?\s*$",
+    flags=re.IGNORECASE | re.MULTILINE,
+)
+
+CODE_FENCE_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", flags=re.DOTALL)
 
 
 def _copy_to_clipboard(text: str) -> bool:
@@ -6568,7 +6895,6 @@ class WebTools:
         label, target_url, chosen_profile, cfg = self._resolve_target(site, url, profile, clean_text)
 
         used_search_url = bool(clean_text and cfg.get("search_url"))
-        used_search_url = bool(clean_text and cfg.get("search_url"))
         skip_read = bool(cfg.get("skip_read_on_search")) and used_search_url and not mode
         should_bridge = (not skip_read) and (
             bool(mode) or bool(prompt.strip()) or (bool(clean_text) and not used_search_url) or read_result
@@ -6586,58 +6912,147 @@ class WebTools:
                 prompt=clean_text,
                 goal=clean_text or f"Leer {label}",
                 intent_key=intent_key,
+                options={
+                    "submit_delay_ms": cfg.get("submit_delay_ms", 900),
+                    "response_timeout_sec": cfg.get("response_timeout_sec", 45),
+                },
             )
 
         title_hint = str(cfg.get("title_hint", label))
         new_win = bool(cfg.get("new_window", True))
+
+        # 1. Medir apertura de Chrome
+        t_chrome0 = time.perf_counter()
+
         res_msg, hwnd = self.browser.open_chrome_tracked(
             profile=chosen_profile,
             url=target_url,
             new_window=new_win,
             title_hint=title_hint,
         )
+
+        t_chrome = round(time.perf_counter() - t_chrome0, 2)
         self.last_hwnd = hwnd
 
+        # Si no hay comunicación con la extensión, devolver resultado normal
         if not task_id or not bridge:
-            return ToolResult(True, res_msg)
+            return ToolResult(
+                True,
+                res_msg,
+                {
+                    "timing": {
+                        "chrome_s": t_chrome,
+                    }
+                },
+            )
+
+        # 2. Medir espera de respuesta de la extensión
+        t_wait0 = time.perf_counter()
 
         wait_sec = float(cfg.get("response_timeout_sec", 45.0))
         result_data = bridge.wait_result(task_id, timeout=wait_sec)
+
+        t_wait = round(time.perf_counter() - t_wait0, 2)
+
+        # 3. Procesar respuesta recibida
         if result_data and result_data.get("ok"):
-            raw_answer = (result_data.get("answer_text") or "").strip()
-            code_blocks = result_data.get("code_blocks") or []
-            is_ai_site = label in {"chatgpt", "gemini", "claude", "grok"}
-            if is_ai_site and (len(raw_answer) <= 700 or (code_blocks and len(raw_answer) <= 1300)):
-                summary = raw_answer
-            else:
-                summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
+            t_sum0 = time.perf_counter()
+
+            raw_answer = str(result_data.get("answer_text", "")).strip()
+
+            # Limpiar ruido de interfaz
+            clean_answer = UI_NOISE_RE.sub("", raw_answer)
+
+            # Extraer bloques de código
+            code_blocks = [
+                {"lang": (lang or "python").lower(), "code": body.strip()}
+                for lang, body in CODE_FENCE_RE.findall(raw_answer)
+                if body.strip()
+            ]
+
+            # Generar resumen usando ResponseSummarizer (evita importar Brain)
             summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
+
+            t_sum = round(time.perf_counter() - t_sum0, 2)
+
+            # Recuperar tiempos internos
+            ext_t = result_data.get("_timing") or {}
+            ext_dbg = result_data.get("debug") or {}
+
+            timing_info = {
+                "chrome_s": t_chrome,
+                "bridge_wait_s": t_wait,
+                "claim_s": ext_t.get("claim_s"),
+                "ext_s": ext_t.get("ext_total_s"),
+                "ext_input_s": ext_dbg.get("t_input_s"),
+                "ext_ai_s": ext_dbg.get("t_ai_s"),
+                "summarize_s": t_sum,
+            }
+
+            print(
+                f"[TIMING WEB:{label}] {timing_info}",
+                flush=True,
+            )
+
+            # Guardar oferta pendiente si hay código
+            if code_blocks and self.memory is not None:
+                intro = (
+                    f"Recibí de {label} el script solicitado. "
+                    "¿Quieres que lo guarde en Visual Studio Code, "
+                    "lo ejecute, o ambos?"
+                )
+
+                self.memory.remember(
+                    "pending_offer",
+                    {
+                        "kind": "code_actions",
+                        "code": code_blocks,
+                        "source": label,
+                        "raw": raw_answer,
+                        "saved": False,
+                    },
+                )
+
+            # Guardar conocimiento para repreguntas (campos completos)
             if self.memory is not None:
-                self.memory.remember("active_knowledge", {
-                    "topic": clean_text or label,
-                    "source": label,
-                    "raw_excerpt": raw_answer[:3800],
-                    "summary": summary,
-                    "code_blocks": result_data.get("code_blocks") or [],
-                    "turns": [{"role": "assistant", "content": summary}],
-                })
+                self.memory.remember(
+                    "active_knowledge",
+                    {
+                        "topic": clean_text or label,
+                        "source": label,
+                        "raw_excerpt": raw_answer[:3800],
+                        "summary": summary,
+                        "code_blocks": code_blocks,
+                        "turns": [{"role": "assistant", "content": summary}],
+                    },
+                )
+
             return ToolResult(
                 True,
                 f"{res_msg} | Respuesta recibida de {label}",
-                {"chat_reply": f"({label}): {summary}", "raw": raw_answer, "site": label},
+                {
+                    "chat_reply": f"({label}): {summary}",
+                    "raw": clean_answer,
+                    "site": label,
+                    "timing": timing_info,
+                },
             )
 
-        # Respaldo si la extensión no estaba instalada o expiró el tiempo
-        copied = _copy_to_clipboard(clean_text) if clean_text else False
-        err_detail = result_data.get("error") if isinstance(result_data, dict) else "sin conexión de extensión"
-        if copied:
-            fallback_chat = (
-                f"({label}): Abrí la página y copié tu consulta al portapapeles (Ctrl+V), "
-                f"pero la extensión no respondió ({err_detail}). Verifica que esté cargada en este perfil."
-            )
-            return ToolResult(True, f"{res_msg} | Prompt copiado al portapapeles (Ctrl+V)", {"chat_reply": fallback_chat})
-
-        return ToolResult(True, f"{res_msg} | {err_detail}")
+        # Else: fallo o timeout - devolver resultado válido (no None)
+        err = result_data.get("error") if isinstance(result_data, dict) else "sin respuesta de la extensión"
+        return ToolResult(
+            True,
+            f"{res_msg} | No se pudo obtener respuesta ({err})",
+            {
+                "chat_reply": f"({label}): No se recibió respuesta de la extensión ({err}).",
+                "raw": "",
+                "site": label,
+                "timing": {
+                    "chrome_s": t_chrome,
+                    "bridge_wait_s": t_wait,
+                },
+            },
+        )
 
     def web_act(
         self,
@@ -6666,7 +7081,6 @@ class WebTools:
             elif "." in site_label and " " not in site_label:
                 target_url = site_label if site_label.startswith("http") else f"https://{site_label}"
             else:
-                # Si dijo un nombre sin dominio (ej: "poki"), buscar en Google y entrar/leer
                 target_url = f"https://www.google.com/search?q={quote_plus(site_label)}"
 
         domain = domain_from_url(target_url) if target_url else ""
@@ -6970,9 +7384,11 @@ import json
 import re
 import subprocess
 import threading
+import time
+from PySide6.QtCore import QRectF, Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QColor, QPainter, QPen
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QGroupBox,
@@ -7144,11 +7560,45 @@ class ExplorerSearchWorker(QThread):
         except Exception as error:
             self.error_signal.emit(str(error))
 
+class SpinnerWidget(QWidget):
+    def __init__(self, size: int = 20, parent=None):
+        super().__init__(parent)
+        self._angle = 0
+        self._active = False
+        self.setFixedSize(size, size)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self.hide()
 
+    def _tick(self):
+        self._angle = (self._angle + 24) % 360
+        self.update()
+
+    def start(self):
+        self._active = True
+        self.show()
+        self._timer.start(40)
+
+    def stop(self):
+        self._active = False
+        self._timer.stop()
+        self.hide()
+
+    def paintEvent(self, event):
+        if not self._active:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        rect = QRectF(3, 3, self.width() - 6, self.height() - 6)
+        painter.setPen(QPen(QColor("#334155"), 2.5))
+        painter.drawEllipse(rect)
+        pen = QPen(QColor("#38bdf8"), 2.5, Qt.SolidLine, Qt.RoundCap)
+        painter.setPen(pen)
+        painter.drawArc(rect, -self._angle * 16, 110 * 16)
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PERSONAL_OS — Centro de Control")
+        self.setWindowTitle("Eithan — PERSONAL_OS")        
         self.resize(1050, 680)
 
         self.is_muted = False
@@ -7167,6 +7617,10 @@ class MainWindow(QMainWindow):
         self._paths_total = 0
 
         self._build_ui()
+        # En __init__, después de self._build_ui():
+        self._work_t0 = 0.0
+        self._work_timer = QTimer(self)
+        self._work_timer.timeout.connect(self._update_working_status)
         self.refresh_state()
 
         self.timer = QTimer(self)
@@ -7189,9 +7643,12 @@ class MainWindow(QMainWindow):
         self.btn_voice.clicked.connect(self.on_voice_clicked)
         top_bar.addWidget(self.btn_voice)
 
+        self.spinner = SpinnerWidget(20, self)
         self.status_label = QLabel("Estado: Listo")
+        
         top_bar.addWidget(self.input_cmd, stretch=1)
         top_bar.addWidget(self.btn_send)
+        top_bar.addWidget(self.spinner)
         top_bar.addWidget(self.status_label)
         root.addLayout(top_bar)
 
@@ -7411,6 +7868,11 @@ class MainWindow(QMainWindow):
         proc_key = item.text().split(" ")[0].strip()
         self.run_phrase(f"cierra {proc_key}")
 
+    def _update_working_status(self):
+        elapsed = time.perf_counter() - self._work_t0
+        dots = "." * (int(elapsed * 2) % 4)
+        self.status_label.setText(f"Eithan trabajando{dots:<3} ({elapsed:.1f}s)")
+
     def _start_worker(self, header_text: str, worker: CommandWorker):
         if self.worker and self.worker.isRunning():
             QMessageBox.information(self, "Ocupado", "Espera a que termine la orden actual.")
@@ -7418,8 +7880,10 @@ class MainWindow(QMainWindow):
 
         self.console_out.append(f"\n> {header_text}")
         self.btn_send.setEnabled(False)
-        self.status_label.setText("Estado: Procesando...")
-
+        self._work_t0 = time.perf_counter()
+        self.spinner.start()
+        self._work_timer.start(200)
+        self._update_working_status()
         self.worker = worker
         self.worker.output_signal.connect(self.console_out.append)
         self.worker.chat_signal.connect(self._append_ai_mini_output)
@@ -7431,8 +7895,9 @@ class MainWindow(QMainWindow):
         low = phrase.lower()
         if any(k in low for k in (
             "pregunta", "segun", "según", "busca", "gemini", "chatgpt", "claude",
+            "grok", "gork", "qwen", "responde", "contesta", "dime", "que es",
             "perplexity", "pagina", "investiga", "entrevistame", "calibracion",
-            "que sabes hacer", "como", "por que", "script", "codigo", "ejecuta",
+            "que sabes hacer", "como", "por que", "script", "codigo", "ejecuta","eithan",
         )) or self.router_ro.brain.has_active_question():
             self._append_ai_mini_output("Tú", phrase)
         self._start_worker(phrase, CommandWorker(phrase=phrase))
@@ -7456,8 +7921,13 @@ class MainWindow(QMainWindow):
         event.set()
 
     def on_worker_done(self, ok: bool):
+        self._work_timer.stop()
+        self.spinner.stop()
+        elapsed = time.perf_counter() - self._work_t0 if self._work_t0 else 0.0
         self.btn_send.setEnabled(True)
-        self.status_label.setText("Estado: Listo" if ok else "Estado: Finalizado con aviso")
+        self.status_label.setText(
+            f"Estado: Listo ({elapsed:.2f}s)" if ok else f"Estado: Finalizado con aviso ({elapsed:.2f}s)"
+        )
         self.refresh_state()
 
     def on_voice_clicked(self):
@@ -7882,9 +8352,35 @@ PIPER_EXE = BASE_DIR / "tools" / "piper" / "piper.exe"
 PIPER_DIR = BASE_DIR / "tools" / "piper"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
+CODE_LINE_RE = re.compile(
+    r"^\s*(?:#|//|import\s+|from\s+\S+\s+import\s+|def\s+|class\s+|return\b|"
+    r"print\s*\(|for\s+.+\s+in\s+|while\s+.+:|if\s+.+:|elif\s+.+:|else\s*:|"
+    r"try\s*:|except\b|const\s+|let\s+|var\s+|function\s+|[a-zA-Z_]\w*\s*=\s*.+)"
+)
+
+
+def _clean_for_speech(text: str) -> str:
+    t = re.sub(r"```[\s\S]*?```", " ", text or "")
+    kept_lines = []
+    for line in t.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if s.lower() in {"python", "javascript", "typescript", "bash", "json", "html", "sql"}:
+            continue
+        if CODE_LINE_RE.match(s) or s.endswith((";", "{", "}")):
+            continue
+        kept_lines.append(s)
+    t = " ".join(kept_lines)
+    t = re.sub(r"`([^`]+)`", r"\1", t)
+    t = re.sub(r"[#*_~>|]+", " ", t)
+    t = re.sub(r"^\s*\([^)]+\):\s*", "", t)
+    return re.sub(r"\s+", " ", t).strip()
+
 
 def split_sentences(text: str, max_chunk: int = 340) -> list[str]:
-    clean = re.sub(r"\s+", " ", (text or "")).strip()
+    """Limpia el texto y lo divide en frases para TTS."""
+    clean = _clean_for_speech(text)
     if not clean:
         return []
     parts = re.split(r"(?<=[.!?])\s+", clean)
@@ -7901,6 +8397,7 @@ def split_sentences(text: str, max_chunk: int = 340) -> list[str]:
         chunks.append(buf)
     return chunks
 
+    
 
 class TTSEngine:
     def __init__(self):
@@ -7927,15 +8424,18 @@ class TTSEngine:
                 pass
 
     def speak(self, text: str) -> None:
+        import time
         self._stop_requested = False
         chunks = split_sentences(text)
         if not chunks:
             return
-
+        t0 = time.perf_counter()
+        backend = "piper" if self.piper_model else "sapi"
         if self.piper_model:
             self._speak_piper(chunks)
         else:
             self._speak_sapi(chunks)
+        print(f"[TIMING TTS] backend={backend} chunks={len(chunks)} total={time.perf_counter()-t0:.2f}s", flush=True)
 
     def _speak_piper(self, chunks: list[str]) -> None:
         for chunk in chunks:
@@ -8514,6 +9014,9 @@ def _fuzzy_match_site(candidate: str, web_sites: dict, normalize_fn) -> str | No
             if cand == name_norm:
                 return s_key
             score = sequence_score(cand, name_norm)
+            if len(cand) >= 4 and abs(len(cand) - len(name_norm)) <= 1 and score >= 0.65:
+                if sorted(cand) == sorted(name_norm):
+                    score = max(score, 0.92)
             if score > best_score:
                 best_score, best_site = score, s_key
     return best_site if best_score >= 0.76 else None
@@ -8651,10 +9154,10 @@ def parse_web_intent(stripped: str, settings: dict, normalize_fn) -> dict | None
             return {"intent": "step", "step": step}
 
     # 10. Seguimiento directo ("preguntale que es docker")
-    m_followup = re.match(r"^(?:pregunta|preguntale|dile|busca\s+ahi)(?:\s+que)?\s+(.+)$", clean_text)
+    m_followup = re.match(r"^(?:pregunta|preguntale|dile|busca\s+ahi)(?!\s+a\s+)(?:\s+que)?\s+(.+)$", clean_text)
     if m_followup:
         return {"intent": "context", "target_type": "ask_last_site", "prompt": m_followup.group(1).strip()}
-
+    
     # 11. Pregunta/investigación abierta SIN nombrar sitio -> Google por defecto (si NO habla de archivos locales)
     if not lang.is_local_target(clean_text):
         trig_inv = lang.matches_trigger_group(clean_text, "web_investigate")

@@ -1,6 +1,5 @@
 import json
 import os
-import re
 import subprocess
 import time
 from pathlib import Path
@@ -13,11 +12,11 @@ from shared.normalization import normalize_search_text
 from tools.browser import BrowserTool
 from tools.web_bridge import WebBridge
 from tools.win32_helper import copy_to_clipboard_fast
-from core.brain import Brain, UI_NOISE_RE, CODE_FENCE_RE
-
+from tools.web_code_delivery import process_web_code_delivery
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_SITES_FILE = BASE_DIR / "config" / "web_sites.json"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
 
 
 def _copy_to_clipboard(text: str) -> bool:
@@ -183,35 +182,16 @@ class WebTools:
         t_wait = round(time.perf_counter() - t_wait0, 2)
 
         # 3. Procesar respuesta recibida
-                # 3. Procesar respuesta recibida
+        # 3. Procesar respuesta recibida
         if result_data and result_data.get("ok"):
             t_sum0 = time.perf_counter()
 
-            raw_answer = str(result_data.get("text", "")).strip()
-
-# Limpiar ruido de interfaz
-            clean_answer = UI_NOISE_RE.sub("", raw_answer)
-
-            # Extraer bloques de código
-            code_blocks = [
-                {"lang": (lang or "python").lower(), "code": body.strip()}
-                for lang, body in CODE_FENCE_RE.findall(raw_answer)
-                if body.strip()
-            ]
-
-            # Crear Brain local
-            brain = Brain(self.memory) if self.memory is not None else None
-
-            # Generar resumen
-            summary = (
-                brain.summarize_code_delivery(
-                    label,
-                    clean_text or label,
-                    raw_answer,
-                    code_blocks,
-                )
-                if brain
-                else f"Respuesta recibida de {label}."
+            raw_answer = str(result_data.get("answer_text", "")).strip()
+            clean_answer, summary, _ = process_web_code_delivery(
+                label=label,
+                raw_answer=raw_answer,
+                clean_text=clean_text,
+                memory=self.memory,
             )
 
             t_sum = round(time.perf_counter() - t_sum0, 2)
@@ -235,43 +215,6 @@ class WebTools:
                 flush=True,
             )
 
-            # Guardar oferta pendiente si hay código
-            if code_blocks and self.memory is not None:
-                intro = (
-                    brain.summarize_code_delivery(
-                        label,
-                        clean_text or label,
-                        raw_answer,
-                        code_blocks,
-                    )
-                    if brain
-                    else f"Recibí de {label} el script solicitado. "
-                         "¿Quieres que lo guarde en Visual Studio Code, "
-                         "lo ejecute, o ambos?"
-                )
-
-                self.memory.set(
-                    "pending_offer",
-                    {
-                        "kind": "code_actions",
-                        "code": code_blocks,
-                        "source": label,
-                        "raw": raw_answer,
-                        "saved": False,
-                    },
-                )
-
-            # Guardar conocimiento para repreguntas
-            if self.memory is not None:
-                self.memory.set(
-                    "active_knowledge",
-                    {
-                        "source": label,
-                        "content": clean_answer,
-                        "summary": summary,
-                    },
-                )
-
             return ToolResult(
                 True,
                 f"{res_msg} | Respuesta recibida de {label}",
@@ -282,6 +225,22 @@ class WebTools:
                     "timing": timing_info,
                 },
             )
+
+        # Else: fallo o timeout - devolver resultado válido (no None)
+        err = result_data.get("error") if isinstance(result_data, dict) else "sin respuesta de la extensión"
+        return ToolResult(
+            True,
+            f"{res_msg} | No se pudo obtener respuesta ({err})",
+            {
+                "chat_reply": f"({label}): No se recibió respuesta de la extensión ({err}).",
+                "raw": "",
+                "site": label,
+                "timing": {
+                    "chrome_s": t_chrome,
+                    "bridge_wait_s": t_wait,
+                },
+            },
+        )
 
     def web_act(
         self,

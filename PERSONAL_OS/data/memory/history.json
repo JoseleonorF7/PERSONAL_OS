@@ -1,46 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-12-02T16:55:32",
-            "input": "abre la calculadorea",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado: Ruta fuera de carpetas autorizadas: C:\\Users\\YourUsername\\Calculadora.exe"
-        },
-        {
-            "timestamp": "2026-12-02T16:56:09",
-            "input": "abre obsidian",
-            "intent": "open_app",
-            "target": "obsidian",
-            "success": true,
-            "message": "Aplicación iniciada: obsidian"
-        },
-        {
-            "timestamp": "2026-12-02T16:56:19",
-            "input": "cierra obsidian",
-            "intent": "close_process",
-            "target": "obsidian",
-            "success": true,
-            "message": "Proceso cerrado: Obsidian.exe"
-        },
-        {
-            "timestamp": "2026-12-02T16:56:42",
-            "input": "calculadora",
-            "intent": "open_file",
-            "target": "C:/Users/Usuario/Desktop/DOCUMENTOS VIEJO/taller calculo semana 7.docx",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DOCUMENTOS VIEJO\\taller calculo semana 7.docx"
-        },
-        {
-            "timestamp": "2026-12-02T16:57:08",
-            "input": "calculadora",
-            "intent": "open_file",
-            "target": "C:\\Users\\Usuario\\Desktop\\DOCUMENTOS VIEJO\\taller calculo semana 7.docx",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\DOCUMENTOS VIEJO\\taller calculo semana 7.docx"
-        },
-        {
             "timestamp": "2026-12-02T16:58:15",
             "input": "python main.py speak \"aprende que modo prueba es abrir chrome y abrir documentos\"",
             "intent": "open_app",
@@ -1599,6 +1559,46 @@
             "target": "chatgpt",
             "success": true,
             "message": "None"
+        },
+        {
+            "timestamp": "2026-12-04T14:01:56",
+            "input": "PREGUNTALE A CHAtgpt que me de un script para ver la capacidad de mi pc frente e alos modleos de ollama y cual es el que deberia usar",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | No se pudo obtener respuesta (ChatGPT no envió el prompt automáticamente en este perfil.)"
+        },
+        {
+            "timestamp": "2026-12-04T14:02:39",
+            "input": "PREGUNTALE A CHAtgpt que me de un script para ver la capacidad de mi pc frente e alos modleos de ollama y cual es el que deberia usar",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | No se pudo obtener respuesta (ChatGPT no envió el prompt automáticamente en este perfil.)"
+        },
+        {
+            "timestamp": "2026-12-04T14:04:43",
+            "input": "PREGUNTALE A grok en el perfil de jugadores que me de un script para ver la capacidad de mi pc frente e alos modleos de ollama y cual es el que deberia usar",
+            "intent": "open_web",
+            "target": "grok",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://grok.com/ | No se pudo obtener respuesta (sin respuesta de la extensión)"
+        },
+        {
+            "timestamp": "2026-12-04T15:53:43",
+            "input": "estado del sistema",
+            "intent": "check_status",
+            "target": "",
+            "success": true,
+            "message": "Apps activas: chrome (chrome.exe), vscode (Code.exe)\nVentanas rastreadas: 0 | Proyecto activo: ninguno | Última app: ninguna"
+        },
+        {
+            "timestamp": "2026-12-04T15:53:53",
+            "input": "abre google",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.google.com/"
         }
     ]
 }

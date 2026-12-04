@@ -72,6 +72,51 @@ def main():
     cleaned = ResponseSummarizer()._clean_raw("```python\nimport time\nprint(1)\n```")
     results.append(check("7.1 _clean_raw preserva líneas cortas de código", "import time" in cleaned and "print(1)" in cleaned))
 
+    # 8. Pruebas faltantes solicitadas (Fase 0)
+    # 8.1 pending_offer para respuestas "ambos", "guardalo", "ejecutalo", "no"
+    from core.command_router import CommandRouter
+    
+    # Test "ambos"
+    router_ambos = CommandRouter()
+    router_ambos.memory.remember("pending_offer", {"kind": "code_actions", "code": [{"lang": "python", "code": "print(1)"}], "source": "test", "saved": False})
+    # Mockear ejecución para evitar abrir VS Code real en pruebas
+    router_ambos._validate_and_execute_plan = lambda steps, phrase, settings, engine: True
+    res_ambos = router_ambos.run_phrase("ambos")
+    results.append(check("8.1.1 pending_offer 'ambos' procesado", res_ambos and router_ambos.memory.recall("pending_offer") is None))
+
+    # Test "guardalo"
+    router_guarda = CommandRouter()
+    router_guarda.memory.remember("pending_offer", {"kind": "code_actions", "code": [{"lang": "python", "code": "print(1)"}], "source": "test", "saved": False})
+    router_guarda._validate_and_execute_plan = lambda steps, phrase, settings, engine: True
+    res_guarda = router_guarda.run_phrase("guardalo")
+    results.append(check("8.1.2 pending_offer 'guardalo' procesado", res_guarda and router_guarda.memory.recall("pending_offer") is None))
+
+    # Test "ejecutalo"
+    router_ejecuta = CommandRouter()
+    router_ejecuta.memory.remember("pending_offer", {"kind": "code_actions", "code": [{"lang": "python", "code": "print(1)"}], "source": "test", "saved": False})
+    router_ejecuta._validate_and_execute_plan = lambda steps, phrase, settings, engine: True
+    res_ejecuta = router_ejecuta.run_phrase("ejecutalo")
+    results.append(check("8.1.3 pending_offer 'ejecutalo' procesado", res_ejecuta and router_ejecuta.memory.recall("pending_offer") is None))
+
+    # Test "no"
+    router_no = CommandRouter()
+    router_no.memory.remember("pending_offer", {"kind": "code_actions", "code": [{"lang": "python", "code": "print(1)"}], "source": "test", "saved": False})
+    res_no = router_no.run_phrase("no")
+    results.append(check("8.1.4 pending_offer 'no' procesado", res_no and router_no.memory.recall("pending_offer") is None))
+
+    # 8.2 TTSEngine y _clean_for_speech: comprobar que no se dictan bloques de código ni líneas Python
+    from voice.tts_engine import _clean_for_speech, split_sentences
+    speech_sample = "Aquí tienes la explicación.\n```python\nimport os\ndef foo():\n    return 42\n```\nFin de la explicación."
+    cleaned_speech = _clean_for_speech(speech_sample)
+    results.append(check("8.2.1 _clean_for_speech elimina bloques de código y líneas Python", "import os" not in cleaned_speech and "def foo" not in cleaned_speech and "explicación" in cleaned_speech))
+    chunks_speech = split_sentences(speech_sample)
+    results.append(check("8.2.2 split_sentences filtra código para TTS", len(chunks_speech) > 0 and all("import" not in c for c in chunks_speech)))
+
+    # 8.3 ProcessTool._normalize("chrome.exe"): comprobar que conserva el punto
+    from tools.processes import _normalize as norm_proc
+    normalized_proc = norm_proc("chrome.exe")
+    results.append(check("8.3 ProcessTool._normalize conserva el punto", normalized_proc == "chrome.exe", normalized_proc))
+
     passed = sum(results)
     print(f"\nResultado: {passed}/{len(results)} pruebas aprobadas.")
     if passed != len(results):

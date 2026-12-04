@@ -1,40 +1,30 @@
 {
-    "active_project": "personal os",
-    "last_project": "personal os",
-    "last_application": "vscode",
-    "last_resource": "documents",
-    "last_file": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\script_20261204_113416.py",
+    "active_project": null,
+    "last_project": null,
+    "last_application": null,
+    "last_resource": null,
+    "last_file": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py",
     "last_action": "open_web",
-    "last_target": "chatgpt",
-    "last_command": "preguntale a chatgpt dame un script corto en python que reste dos numeros",
+    "last_target": "google",
+    "last_command": "abre google",
+    "active_knowledge": {
+        "topic": "script hora",
+        "source": "gemini",
+        "raw_excerpt": "```python\nfrom datetime import datetime\nprint(datetime.now())\n```",
+        "code_blocks": [
+            {
+                "lang": "python",
+                "code": "from datetime import datetime\nprint(datetime.now())"
+            }
+        ],
+        "turns": []
+    },
+    "last_workspace_script": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py",
     "last_steps": [
         {
             "action": "open_web",
-            "site": "chatgpt",
-            "prompt": "dame un script corto en python que reste dos numeros"
+            "site": "google"
         }
     ],
-    "last_site": "chatgpt",
-    "active_knowledge": {
-        "topic": "responde tu que es un decorador en python",
-        "source": "Qwen3 local",
-        "raw_excerpt": "Un decorador en Python es una función que devuelve otra función, utilizada para modificar la comportamiento de una función existente. Se aplican utilizando la palabra clave `@` y permiten agregar funcionalidad como logging, medición de tiempo o validación.",
-        "summary": "Un decorador en Python es una función que devuelve otra función, utilizada para modificar la comportamiento de una función existente. Se aplican utilizando la palabra clave `@` y permiten agregar funcionalidad como logging, medición de tiempo o validación.",
-        "code_blocks": [],
-        "turns": [
-            {
-                "role": "assistant",
-                "content": "Script 'script_20261204_113416.py' ejecutado con éxito.\nSalida:\nHora actual: 2026-12-04 11:34:18 -05"
-            },
-            {
-                "role": "user",
-                "content": "responde tu que es un decorador en python"
-            },
-            {
-                "role": "assistant",
-                "content": "Un decorador en Python es una función que devuelve otra función, utilizada para modificar la comportamiento de una función existente. Se aplican utilizando la palabra clave `@` y permiten agregar funcionalidad como logging, medición de tiempo o validación."
-            }
-        ]
-    },
-    "last_workspace_script": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\script_20261204_113416.py"
+    "last_site": "google"
 }

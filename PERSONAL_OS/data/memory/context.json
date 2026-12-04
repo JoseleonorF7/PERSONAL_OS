@@ -4,9 +4,9 @@
     "last_application": "chrome",
     "last_resource": null,
     "last_file": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py",
-    "last_action": "open_web",
-    "last_target": "gemini",
-    "last_command": "abre googgle y gemini",
+    "last_action": "check_status",
+    "last_target": "",
+    "last_command": "estado del sistema",
     "active_knowledge": {
         "topic": "script hora",
         "source": "gemini",
@@ -22,12 +22,7 @@
     "last_workspace_script": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py",
     "last_steps": [
         {
-            "action": "open_app",
-            "target": "chrome"
-        },
-        {
-            "action": "open_web",
-            "site": "gemini"
+            "action": "check_status"
         }
     ],
     "last_site": "gemini"

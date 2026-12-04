@@ -1,38 +1,34 @@
-import json
-import re
-import time
 from pathlib import Path
-from core.brain import Brain
+
 from core.ai_engine import AIEngine
+from core.brain import Brain
 from core.command_registry import build_default_registry
 from core.context_manager import ContextManager
-from core.execution_engine import ExecutionEngine
-from core.memory_manager import MemoryManager
-from core.resource_resolver import ResourceResolver
 from core.deterministic_planner import (
     SPLIT_CONNECTOR_RE,
     expand_command_to_steps,
     try_deterministic_plan,
 )
-from voice.voice_listener import interpret_instruction, normalize_text
+from core.execution_engine import ExecutionEngine
+from core.memory_manager import MemoryManager
+from core.plan_executor import (
+    execute_resolved_intent,
+    is_explicit_action,
+    is_web_query,
+    record_unknown_phrase,
+    resolve_pending_offer,
+    run_with_ai,
+    validate_and_execute_plan,
+)
+from core.resource_resolver import ResourceResolver
 from core.skill_commands import SkillCommandHandler
-
-from core.plan_executor import resolve_pending_offer, validate_and_execute_plan
+from shared.json_utils import load_json
+from voice.voice_listener import interpret_instruction, normalize_text
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
 
-SPLIT_CONNECTOR_RE = re.compile(
-    r"\s*(?:,|(?:\s+y\s+(?:despu[eé]s|luego)\s+)|(?:\s+(?:despu[eé]s|luego)\s+)|(?:\s+y\s+))\s*",
-    flags=re.IGNORECASE,
-)
-
 BLOCKED_PHRASE_WORDS = ("powershell", "cmd ", "formatea", "borra ", "elimina ", "regedit")
-
-
-def load_json(path: Path) -> dict:
-    with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
 
 
 class CommandRouter:
@@ -52,26 +48,12 @@ class CommandRouter:
         if self.chat_handler and msg:
             self.chat_handler(role, str(msg))
 
-
-    
-    
     def _emit(self, msg: str) -> None:
         if msg is not None:
             self.output_handler(str(msg))
 
-
     def _record_unknown_phrase(self, phrase: str) -> None:
-        unknown_file = CONFIG_DIR / "unknown_phrases.json"
-        try:
-            phrases_data = load_json(unknown_file) if unknown_file.is_file() else {"unknown_phrases": []}
-            if not any(p.get("phrase") == phrase for p in phrases_data["unknown_phrases"]):
-                phrases_data["unknown_phrases"].append({
-                    "phrase": phrase,
-                    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
-                })
-                unknown_file.write_text(json.dumps(phrases_data, ensure_ascii=False, indent=2), encoding="utf-8")
-        except Exception:
-            pass
+        record_unknown_phrase(phrase, CONFIG_DIR)
 
     def _default_confirm(self, steps: list[dict]) -> bool:
         desc = ", ".join(
@@ -129,6 +111,17 @@ class CommandRouter:
             trace_out=trace_out,
         )
 
+    def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
+        return run_with_ai(
+            phrase=phrase,
+            settings=settings,
+            engine=engine,
+            ai_engine=self.ai_engine,
+            memory=self.memory,
+            emit=self._emit,
+            validate_plan_fn=self._validate_and_execute_plan,
+        )
+
     def run_command_id(self, command_id: str, raw_input: str | None = None) -> str:
         try:
             settings, catalog, engine = self._build_runtime()
@@ -141,67 +134,6 @@ class CommandRouter:
             self._emit(msg)
             return msg
 
-    def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
-        observations: list[dict] = []
-        executed_ok_keys: set[str] = set()
-        last_ok = False
-
-        for round_idx in range(1, 4):
-            self._emit(f"[AI] Consultando planificador local (ronda {round_idx}/3)...")
-            try:
-                plan_result = self.ai_engine.plan_request(
-                    phrase,
-                    settings=settings,
-                    observations=observations or None,
-                )
-            except Exception as error:
-                msg = f"Error en motor de IA: {error}"
-                self.memory.record_execution(phrase, "ai_plan", "", False, msg)
-                self._emit(msg)
-                return False
-
-            if not plan_result["ok"]:
-                self.memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
-                self._emit(plan_result["message"])
-                return False
-
-            steps = [
-                s for s in plan_result["steps"]
-                if f"{s.get('action')}({s.get('target') or s.get('site') or s.get('query') or s.get('prompt') or s.get('path') or ''})" not in executed_ok_keys
-]
-            if not steps:
-                self._emit(plan_result["message"])
-                return True
-
-            round_trace: list[dict] = []
-            last_ok = self._validate_and_execute_plan(
-                steps=steps,
-                raw_phrase=phrase,
-                settings=settings,
-                engine=engine,
-                goal=plan_result.get("goal", ""),
-                ai_metrics=plan_result.get("metrics"),
-                trace_out=round_trace,
-            )
-            observations.extend(round_trace)
-            for item in round_trace:
-                if item["ok"]:
-                    executed_ok_keys.add(item["step"])
-
-            exploratory = any(s.get("action") in {"find_file", "search_content"} for s in steps)
-            if last_ok and (plan_result.get("done", True) or not exploratory):
-             return True
-            if not round_trace:
-                return False
-
-        return last_ok
-
-    def _clean_phrase_input(self, phrase: str) -> str:
-        cleaned = phrase.strip()
-        if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {'"', "'"}:
-            cleaned = cleaned[1:-1].strip()
-        return cleaned.strip()
-
     def _handle_pending_offer(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool | None:
         handled, steps_offer, msg = resolve_pending_offer(phrase, self.memory)
         if not handled:
@@ -213,110 +145,11 @@ class CommandRouter:
             self._emit(msg)
         return True
 
-    def _is_explicit_action(self, phrase: str, parsed_preview: dict | None) -> bool:
-        return bool(
-            parsed_preview
-            and (
-                parsed_preview.get("intent") in {"command", "memory_query", "preference"}
-                or (
-                    parsed_preview.get("intent") == "step"
-                    and (
-                        parsed_preview.get("step", {}).get("action") != "open_web"
-                        or bool(re.search(r"\b(google|chatgpt|gemini|claude|grok|youtube|perplexity|github)\b", normalize_text(phrase)))
-                        or bool(parsed_preview.get("step", {}).get("url"))
-                    )
-                )
-                or (
-                    parsed_preview.get("intent") == "context"
-                    and parsed_preview.get("target_type") != "ask_last_site"
-                )
-            )
-        )
-
-    def _is_web_query(self, parsed_preview: dict | None) -> bool:
-        return bool(
-            parsed_preview
-            and (
-                (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") == "open_web")
-                or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
-            )
-        )
-
-    def _execute_resolved_intent(
-        self,
-        resolved: dict,
-        phrase: str,
-        settings: dict,
-        catalog: dict,
-        engine: ExecutionEngine,
-    ) -> bool:
-        intent = resolved["intent"]
-        if intent == "response":
-            self._emit(resolved["message"])
-            return True
-
-        if intent == "command":
-            steps = self._expand_command_to_steps(resolved["command_id"], catalog)
-            return self._validate_and_execute_plan(steps, phrase, settings, engine)
-
-        if intent == "step":
-            return self._validate_and_execute_plan([resolved["step"]], phrase, settings, engine)
-
-        if intent == "search":
-            if resolved["item_type"] == "folder":
-                if resolved["open_best"]:
-                    from tools.folders import FolderTool
-                    matches = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
-                    if not matches:
-                        self._emit(f"No se encontró la carpeta: {resolved['query']}")
-                        return False
-                    step = {"action": "open_folder", "path": matches[0]["path"]}
-                else:
-                    step = {"action": "open_folder", "query": resolved["query"]}
-            elif resolved["open_best"]:
-                from tools.files import FileTool
-                matches = FileTool(settings).find_files(
-                    query=resolved["query"],
-                    extension=resolved.get("extension"),
-                    limit=1,
-                )
-                if not matches:
-                    self._emit(f"No se encontró el archivo: {resolved['query']}")
-                    return False
-                step = {"action": "open_file", "path": matches[0]["path"]}
-            else:
-                step = {"action": "find_file", "query": resolved["query"], "extension": resolved.get("extension")}
-            return self._validate_and_execute_plan([step], phrase, settings, engine)
-
-        if intent == "open_any":
-            query = resolved["query"]
-            from tools.files import FileTool
-            from tools.folders import FolderTool
-
-            file_matches = FileTool(settings).find_files(query=query, limit=1)
-            if file_matches:
-                return self._validate_and_execute_plan(
-                    [{"action": "open_file", "path": file_matches[0]["path"]}],
-                    phrase,
-                    settings,
-                    engine,
-                )
-            folder_matches = FolderTool(settings).finder.find(query=query, item_type="folder", limit=1)
-            if folder_matches:
-                return self._validate_and_execute_plan(
-                    [{"action": "open_folder", "path": folder_matches[0]["path"]}],
-                    phrase,
-                    settings,
-                    engine,
-                )
-            self._record_unknown_phrase(phrase)
-            return self._run_with_ai(phrase, settings=settings, engine=engine)
-
-        self._record_unknown_phrase(phrase)
-        return self._run_with_ai(phrase, settings=settings, engine=engine)
-
     def run_phrase(self, phrase: str) -> bool:
-        phrase = self._clean_phrase_input(phrase)
+        phrase = phrase.strip()
+        if len(phrase) >= 2 and phrase[0] == phrase[-1] and phrase[0] in {'"', "'"}:
+            phrase = phrase[1:-1].strip()
+        phrase = phrase.strip()
 
         settings, catalog, engine = self._build_runtime()
         from core.resource_tracker import ResourceTracker
@@ -346,26 +179,20 @@ class CommandRouter:
             return True
 
         if self.brain.is_self_reflection_query(phrase):
-            reply = self.brain.answer_self_reflection(
-                phrase,
-                settings,
-                registry=engine.registry,
-            )
+            reply = self.brain.answer_self_reflection(phrase, settings, registry=engine.registry)
             self._emit_chat("Asistente", reply)
             self._emit(reply)
             return True
 
         parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
 
-        # Priorizar órdenes explícitas locales o de sitio web antes que la memoria conversacional
-        if not self._is_explicit_action(phrase, parsed_preview) and self.brain.can_answer_followup_from_memory(phrase):
+        if not is_explicit_action(phrase, parsed_preview) and self.brain.can_answer_followup_from_memory(phrase):
             answered, reply = self.brain.answer_followup(phrase)
             if answered:
                 self._emit_chat("Asistente", reply)
                 self._emit(reply)
                 return True
 
-        # Si ya es una intención web clara (con dominio, IA o acción en página), no la dividas por " y "
         if parsed_preview and (
             (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") in {"open_web", "web_act"})
             or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
@@ -379,7 +206,7 @@ class CommandRouter:
             return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
 
         lower_norm = f" {normalize_text(phrase)} "
-        if not self._is_web_query(parsed_preview) and any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
+        if not is_web_query(parsed_preview) and any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
             msg = "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
             self.memory.record_execution(phrase, "security_block", "", False, msg)
             self._emit(msg)
@@ -397,17 +224,29 @@ class CommandRouter:
                 self.memory.mark_skill_used(learned["key"])
             return ok
 
-        if not parsed_preview:
+        def _fallback_ai():
             self._record_unknown_phrase(phrase)
             return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+        if not parsed_preview:
+            return _fallback_ai()
 
         resolved = self.context.resolve(parsed_preview, settings=settings)
         if not resolved:
-            self._record_unknown_phrase(phrase)
-            return self._run_with_ai(phrase, settings=settings, engine=engine)
+            return _fallback_ai()
 
-        return self._execute_resolved_intent(resolved, phrase, settings, catalog, engine)
-    
+        return execute_resolved_intent(
+            resolved=resolved,
+            phrase=phrase,
+            settings=settings,
+            catalog=catalog,
+            engine=engine,
+            emit=self._emit,
+            validate_plan_fn=self._validate_and_execute_plan,
+            expand_command_fn=self._expand_command_to_steps,
+            on_unknown_fn=_fallback_ai,
+        )
+
     def run_step(self, step: dict, raw_input: str = "") -> bool:
         settings, _, engine = self._build_runtime()
         label = raw_input or f"{step.get('action')}({step.get('path') or step.get('target') or ''})"

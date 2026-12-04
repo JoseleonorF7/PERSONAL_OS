@@ -1,14 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-12-02T17:01:51",
-            "input": "dame todas las habilidades guardadas que tienes",
-            "intent": "search_content",
-            "target": "habilidades",
-            "success": true,
-            "message": "Coincidencias de contenido para 'habilidades':\n  1. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 3 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes los...\n  2. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 4 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes los...\n  3. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 5 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes el...\n  4. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 6 ARTICLE ANEMIA.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes el...\n  5. C:/Users/Usuario/Desktop/AFTER UNIVERSITY/ARTICLE ANEMIA/BORRADOR 7 ARTICLE ANEMIA FINAL.docx\n     ...que contribuyeron al desarrollo de las habilidades metodologicas y bibliograficas utilizadas durante este estudio conflictos de interes el..."
-        },
-        {
             "timestamp": "2026-12-02T17:02:12",
             "input": "dame todas las habilidades guardadas que tienes",
             "intent": "open_file",
@@ -1599,6 +1591,14 @@
             "target": "gemini",
             "success": true,
             "message": "Chrome abierto (perfil: Personal (Default)) -> https://gemini.google.com/app"
+        },
+        {
+            "timestamp": "2026-12-04T16:30:16",
+            "input": "estado del sistema",
+            "intent": "check_status",
+            "target": "",
+            "success": true,
+            "message": "Apps activas: chrome (chrome.exe), vscode (Code.exe)\nVentanas rastreadas: 0 | Proyecto activo: ninguno | Última app: chrome"
         }
     ]
 }

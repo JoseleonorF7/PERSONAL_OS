@@ -1,22 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-12-02T16:58:15",
-            "input": "python main.py speak \"aprende que modo prueba es abrir chrome y abrir documentos\"",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-12-02T16:58:27",
-            "input": "python main.py speak \"aprende que modo prueba es abrir chrome y abrir documentos\"",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado: Ruta fuera de carpetas autorizadas: C:\\documents"
-        },
-        {
             "timestamp": "2026-12-02T16:59:11",
             "input": "python main.py speak \"mis habilidades\"",
             "intent": "open_file",
@@ -1599,6 +1583,22 @@
             "target": "google",
             "success": true,
             "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.google.com/"
+        },
+        {
+            "timestamp": "2026-12-04T16:03:11",
+            "input": "test",
+            "intent": "open_file",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Ruta bloqueada por seguridad del sistema: C:\\Windows\\System32\\drivers\\etc\\hosts"
+        },
+        {
+            "timestamp": "2026-12-04T16:03:13",
+            "input": "estado",
+            "intent": "check_status",
+            "target": "",
+            "success": true,
+            "message": "Apps activas: chrome (chrome.exe), vscode (Code.exe)\nVentanas rastreadas: 0 | Proyecto activo: ninguno | Última app: ninguna"
         }
     ]
 }

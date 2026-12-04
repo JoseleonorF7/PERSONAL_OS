@@ -4,9 +4,9 @@
     "last_application": null,
     "last_resource": null,
     "last_file": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py",
-    "last_action": "open_web",
-    "last_target": "google",
-    "last_command": "abre google",
+    "last_action": "check_status",
+    "last_target": "",
+    "last_command": "estado",
     "active_knowledge": {
         "topic": "script hora",
         "source": "gemini",
@@ -22,8 +22,7 @@
     "last_workspace_script": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py",
     "last_steps": [
         {
-            "action": "open_web",
-            "site": "google"
+            "action": "check_status"
         }
     ],
     "last_site": "google"

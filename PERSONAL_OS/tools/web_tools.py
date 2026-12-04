@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -120,7 +121,10 @@ class WebTools:
         label, target_url, chosen_profile, cfg = self._resolve_target(site, url, profile, clean_text)
 
         used_search_url = bool(clean_text and cfg.get("search_url"))
-        should_bridge = bool(mode) or bool(prompt.strip()) or (bool(clean_text) and not used_search_url) or read_result
+        skip_read = bool(cfg.get("skip_read_on_search")) and used_search_url and not mode
+        should_bridge = (not skip_read) and (
+            bool(mode) or bool(prompt.strip()) or (bool(clean_text) and not used_search_url) or read_result
+        )
 
         task_id = None
         bridge = None
@@ -134,6 +138,10 @@ class WebTools:
                 prompt=clean_text,
                 goal=clean_text or f"Leer {label}",
                 intent_key=intent_key,
+                options={
+                    "submit_delay_ms": cfg.get("submit_delay_ms", 900),
+                    "response_timeout_sec": cfg.get("response_timeout_sec", 45),
+                },
             )
 
         title_hint = str(cfg.get("title_hint", label))
@@ -149,17 +157,31 @@ class WebTools:
         if not task_id or not bridge:
             return ToolResult(True, res_msg)
 
-        result_data = bridge.wait_result(task_id, timeout=45.0)
+        wait_sec = float(cfg.get("response_timeout_sec", 45.0))
+        result_data = bridge.wait_result(task_id, timeout=wait_sec)
         if result_data and result_data.get("ok"):
             raw_answer = (result_data.get("answer_text") or "").strip()
-            summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
+            code_blocks = result_data.get("code_blocks") or [
+                {"lang": (lang or "python").lower(), "code": body.strip()}
+                for lang, body in re.findall(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", raw_answer, flags=re.DOTALL)
+                if body.strip()
+            ]
+            is_ai_site = label in {"chatgpt", "gemini", "claude", "grok"}
+            if is_ai_site and (len(raw_answer) <= 900 or (code_blocks and len(raw_answer) <= 2200)):
+                summary = raw_answer
+            else:
+                summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
+                if code_blocks and "```" not in summary:
+                    blk = code_blocks[-1]
+                    summary = f"{summary}\n\n```{blk['lang']}\n{blk['code']}\n```"
+
             if self.memory is not None:
                 self.memory.remember("active_knowledge", {
                     "topic": clean_text or label,
                     "source": label,
                     "raw_excerpt": raw_answer[:3800],
                     "summary": summary,
-                    "code_blocks": result_data.get("code_blocks") or [],
+                    "code_blocks": code_blocks,
                     "turns": [{"role": "assistant", "content": summary}],
                 })
             return ToolResult(
@@ -168,14 +190,17 @@ class WebTools:
                 {"chat_reply": f"({label}): {summary}", "raw": raw_answer, "site": label},
             )
 
-        # Respaldo si la extensión no estaba instalada o expiró el tiempo
         copied = _copy_to_clipboard(clean_text) if clean_text else False
-        err_detail = result_data.get("error") if isinstance(result_data, dict) else "sin conexión de extensión"
+        has_ext_reply = isinstance(result_data, dict)
+        err_detail = result_data.get("error") if has_ext_reply else "sin conexión de extensión"
         if copied:
-            fallback_chat = (
-                f"({label}): Abrí la página y copié tu consulta al portapapeles (Ctrl+V), "
-                f"pero la extensión no respondió ({err_detail}). Verifica que esté cargada en este perfil."
-            )
+            if has_ext_reply:
+                fallback_chat = f"({label}): Abrí la página y copié tu consulta al portapapeles (Ctrl+V), pero falló el envío ({err_detail})."
+            else:
+                fallback_chat = (
+                    f"({label}): Abrí la página y copié tu consulta al portapapeles (Ctrl+V), "
+                    f"pero la extensión no respondió ({err_detail}). Verifica que esté cargada en este perfil."
+                )
             return ToolResult(True, f"{res_msg} | Prompt copiado al portapapeles (Ctrl+V)", {"chat_reply": fallback_chat})
 
         return ToolResult(True, f"{res_msg} | {err_detail}")
@@ -207,7 +232,6 @@ class WebTools:
             elif "." in site_label and " " not in site_label:
                 target_url = site_label if site_label.startswith("http") else f"https://{site_label}"
             else:
-                # Si dijo un nombre sin dominio (ej: "poki"), buscar en Google y entrar/leer
                 target_url = f"https://www.google.com/search?q={quote_plus(site_label)}"
 
         domain = domain_from_url(target_url) if target_url else ""

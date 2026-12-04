@@ -22,11 +22,18 @@
                             "close", "run"
                         ]
                     },
-                    "site": {"type": "string"}, "prompt": {"type": "string"}, "profile": {"type": "string"}, "url": {"type": "string"},
+                    "site": {"type": "string"},
+                    "prompt": {"type": "string"},
+                    "profile": {"type": "string"},
+                    "url": {"type": "string"},
+                    "goal": {"type": "string"},
+                    "mode": {"type": "string"},
+                    "source": {"type": "string"},
+                    "filename": {"type": "string"},
+                    "path": {"type": "string"},
                     "target": {"type": "string"},
                     "query": {"type": "string"},
                     "extension": {"type": "string"}
-
                 }
             }
         },

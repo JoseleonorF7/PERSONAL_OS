@@ -43,6 +43,22 @@
     {
       "phrase": "consulta en mi perfil semipersonal es posble enseñarrle a una IA local omo qwen 3 de ollama?",
       "timestamp": "2026-12-03 20:10:33"
+    },
+    {
+      "phrase": "guarda ese codigo en visual studio code",
+      "timestamp": "2026-12-04 00:13:44"
+    },
+    {
+      "phrase": "ejecuta el ultimo script",
+      "timestamp": "2026-12-04 00:14:42"
+    },
+    {
+      "phrase": "qwen que es un decorador en python con un ejemplo corto",
+      "timestamp": "2026-12-04 00:58:39"
+    },
+    {
+      "phrase": "responde tu que es un decorador en python con un ejemplo corto",
+      "timestamp": "2026-12-04 01:00:13"
     }
   ]
 }

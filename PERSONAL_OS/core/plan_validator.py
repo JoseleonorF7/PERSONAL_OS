@@ -25,9 +25,10 @@ class PlanValidator:
             return False, [], "El plan no contiene una lista de pasos válida."
 
         if not raw_steps:
-            if allow_empty_done and plan.get("done") is True:
-                return True, [], plan.get("message") or "Tarea completada."
-            return False, [], plan.get("message") or "La IA no encontró acciones seguras para ejecutar."
+            if not raw_steps:
+                if allow_empty_done and plan.get("done") is True:
+                    return True, [], plan.get("message") or "Tarea completada."
+                return False, [], "No pude traducir eso a una acción segura del PC. Si quieres preguntarle directo a Qwen, empieza con 'qwen' o 'responde tú'."
 
         if len(raw_steps) > self.access.max_steps:
             return False, [], f"El plan supera el límite de {self.access.max_steps} pasos."

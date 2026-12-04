@@ -463,6 +463,7 @@ class MainWindow(QMainWindow):
         low = phrase.lower()
         if any(k in low for k in (
             "pregunta", "segun", "según", "busca", "gemini", "chatgpt", "claude",
+            "grok", "gork", "qwen", "responde", "contesta", "dime", "que es",
             "perplexity", "pagina", "investiga", "entrevistame", "calibracion",
             "que sabes hacer", "como", "por que", "script", "codigo", "ejecuta",
         )) or self.router_ro.brain.has_active_question():

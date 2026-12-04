@@ -19,6 +19,17 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 CODE_BLOCK_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", flags=re.DOTALL)
 
 
+def _looks_like_code(text: str) -> bool:
+    t = (text or "").strip()
+    if len(t) < 8:
+        return False
+    if (t.startswith('"') and t.endswith('"')) or (t.startswith("'") and t.endswith("'")):
+        return False
+    if "\n" in t:
+        return True
+    return bool(re.search(r"(=|\(|\)|\{|\}|;|^import |^from .+ import |^def |^class |^print\()", t))
+
+
 def extract_clean_code(raw_text: str) -> tuple[str, str]:
     """Devuelve (codigo_limpio, extension)."""
     text = (raw_text or "").strip()
@@ -74,25 +85,34 @@ class CodeWorkspaceTool:
         open_vscode: bool = True,
     ) -> ToolResult:
         content = raw_code.strip()
+        from_memory_code = False
+
         if not content and source in {"auto", "last_web"} and self.memory:
             knowledge = self.memory.recall("active_knowledge") or {}
             blocks = knowledge.get("code_blocks") or []
             if blocks:
                 last_b = blocks[-1]
                 content = last_b.get("code", "")
+                from_memory_code = True
                 if not filename and last_b.get("lang") in {"python", "py"}:
                     filename = f"script_{time.strftime('%Y%m%d_%H%M%S')}.py"
-            elif "```" in knowledge.get("raw_excerpt", ""):
-                content = knowledge["raw_excerpt"]
+            else:
+                for candidate in (knowledge.get("raw_excerpt", ""), knowledge.get("summary", "")):
+                    if "```" in candidate:
+                        content = candidate
+                        from_memory_code = True
+                        break
 
         if not content:
-            content = read_from_clipboard_fast()
+            clip = read_from_clipboard_fast()
+            if clip and ("```" in clip or _looks_like_code(clip)):
+                content = clip
 
         if not content:
-            return ToolResult(False, "No hay código en el portapapeles ni en la última respuesta de la IA.")
+            return ToolResult(False, "No hay código válido en el portapapeles ni en la última respuesta de la IA.")
 
         clean_code, ext = extract_clean_code(content)
-        if len(clean_code) < 5:
+        if len(clean_code) < 5 or (not from_memory_code and not _looks_like_code(clean_code)):
             return ToolResult(False, "El texto capturado no parece un script válido.")
 
         safe_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", filename.strip()) if filename else f"script_{time.strftime('%Y%m%d_%H%M%S')}{ext}"

@@ -34,7 +34,7 @@ class OllamaClient:
     def generate_json(self, system_prompt: str, user_prompt: str, schema: dict | None = None) -> dict:
         payload = {
             "model": self.model,
-            "stream": False,
+            "stream": True,
             "think": False,
             "keep_alive": "5m",
             "format": schema if schema else "json",
@@ -59,9 +59,20 @@ class OllamaClient:
         )
 
         t0 = time.perf_counter()
+        chunks: list[str] = []
+        body: dict = {}
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
+                for raw_line in resp:
+                    if not raw_line.strip():
+                        continue
+                    part = json.loads(raw_line.decode("utf-8"))
+                    delta = part.get("message", {}).get("content", "")
+                    if delta:
+                        chunks.append(delta)
+                    if part.get("done"):
+                        body = part
+                        break
         except urllib.error.URLError as error:
             raise ConnectionError(f"Ollama no está activo en {self.base_url}: {error}")
         wall_s = time.perf_counter() - t0
@@ -79,8 +90,7 @@ class OllamaClient:
         }
 
         content = body.get("message", {}).get("content", "").strip()
-        content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
-
+        content = re.sub(r"<think>.*?</think>", "", "".join(chunks), flags=re.DOTALL).strip()
         if not content:
             raise ValueError("El modelo devolvió una respuesta vacía.")
 
@@ -100,7 +110,8 @@ class OllamaClient:
         self,
         system_prompt: str,
         user_prompt: str,
-        temperature: float = 0.35
+        temperature: float = 0.35,
+        num_predict: int | None = None,
     ) -> str:
         payload = {
             "model": self.model,
@@ -115,7 +126,7 @@ class OllamaClient:
                 "temperature": temperature,
                 "num_ctx": self.num_ctx,
                 "num_thread": self.num_thread,
-                "num_predict": self.num_predict,
+                "num_predict": num_predict or self.num_predict,
             },
         }
         req = urllib.request.Request(
@@ -125,7 +136,7 @@ class OllamaClient:
             method="POST",
         )
         chunks: list[str] = []
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
             for raw_line in resp:
                 if not raw_line.strip():
                     continue
@@ -139,5 +150,5 @@ class OllamaClient:
             r"<think>.*?</think>",
             "",
             "".join(chunks),
-            flags=re.DOTALL
+            flags=re.DOTALL,
         ).strip()

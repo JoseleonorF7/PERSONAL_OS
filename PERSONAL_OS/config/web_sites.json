@@ -5,7 +5,8 @@
             "search_url": "https://www.youtube.com/results?search_query={query}",
             "default_profile": "",
             "title_hint": "YouTube",
-            "new_window": true,
+            "new_window": false,
+            "skip_read_on_search": true,
             "aliases": ["yt"]
         },
         "google": {
@@ -13,7 +14,8 @@
             "search_url": "https://www.google.com/search?q={query}",
             "default_profile": "",
             "title_hint": "Google",
-            "new_window": true,
+            "new_window": false,
+            "response_timeout_sec": 25,
             "aliases": ["internet", "web"]
         },
         "gemini": {
@@ -21,10 +23,11 @@
             "copy_prompt": true,
             "auto_paste": true,
             "auto_submit": true,
-            "submit_delay_ms": 1800,
+            "submit_delay_ms": 900,
             "focus_input_click": [0.5, 0.86],
             "title_hint": "Gemini",
             "new_window": false,
+            "response_timeout_sec": 65,
             "default_profile": "Personal",
             "aliases": ["google gemini", "ia", "inteligencia artificial", "asistente"]
         },
@@ -33,10 +36,11 @@
             "copy_prompt": true,
             "auto_paste": true,
             "auto_submit": true,
-            "submit_delay_ms": 2000,
+            "submit_delay_ms": 900,
             "focus_input_click": [0.5, 0.85],
             "title_hint": "ChatGPT",
             "new_window": false,
+            "response_timeout_sec": 65,
             "default_profile": "Personal",
             "aliases": ["gpt", "chat"]
         },
@@ -67,6 +71,19 @@
             "default_profile": "",
             "title_hint": "GitHub",
             "new_window": true
+        },
+        "grok": {
+            "url": "https://grok.com/",
+            "copy_prompt": true,
+            "auto_paste": true,
+            "auto_submit": true,
+            "submit_delay_ms": 900,
+            "focus_input_click": [0.5, 0.85],
+            "title_hint": "Grok",
+            "new_window": false,
+            "response_timeout_sec": 65,
+            "default_profile": "Personal",
+            "aliases": ["xai"]
         }
     }
 }

@@ -219,6 +219,8 @@ class CommandRouter:
                         self.memory.remember("last_site", step["site"])
                     if step.get("profile"):
                         self.memory.remember("last_profile", step["profile"])
+                    else:
+                        self.memory.forget("last_profile")
                 elif action == "web_act" and step.get("profile"):
                     self.memory.remember("last_profile", step["profile"])
 
@@ -343,16 +345,53 @@ class CommandRouter:
             return True
 
         if self.brain.is_self_reflection_query(phrase):
+            
+        direct_q = self.brain.extract_direct_ai_query(phrase)
+        if direct_q:
+            reply = self.brain.answer_direct_ai(direct_q)
+            self._emit_chat("Asistente", reply)
+            self._emit(reply)
+            return True
+
+        if self.brain.is_self_reflection_query(phrase):
             reply = self.brain.answer_self_reflection(
                 phrase,
                 settings,
-                registry=engine.registry
+                registry=engine.registry,
             )
             self._emit_chat("Asistente", reply)
             self._emit(reply)
             return True
 
         parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
+
+        # Priorizar órdenes explícitas locales o de sitio web antes que la memoria conversacional
+        is_explicit_action = bool(
+            parsed_preview
+            and (
+                parsed_preview.get("intent") in {"command", "memory_query", "preference"}
+                or (
+                    parsed_preview.get("intent") == "step"
+                    and (
+                        parsed_preview.get("step", {}).get("action") != "open_web"
+                        or bool(re.search(r"\b(google|chatgpt|gemini|claude|grok|youtube|perplexity|github)\b", normalize_text(phrase)))
+                        or bool(parsed_preview.get("step", {}).get("url"))
+                    )
+                )
+                or (
+                    parsed_preview.get("intent") == "context"
+                    and parsed_preview.get("target_type") != "ask_last_site"
+                )
+            )
+        )
+
+        if not is_explicit_action and self.brain.can_answer_followup_from_memory(phrase):
+            answered, reply = self.brain.answer_followup(phrase)
+            if answered:
+                self._emit_chat("Asistente", reply)
+                self._emit(reply)
+                return True
+
         # Si ya es una intención web clara (con dominio, IA o acción en página), no la dividas por " y "
         if parsed_preview and (
             (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") in {"open_web", "web_act"})
@@ -365,6 +404,7 @@ class CommandRouter:
         det_steps = self._try_deterministic_plan(phrase, settings, catalog)
         if det_steps:
             return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
+
         
         is_web_query = bool(
             parsed_preview
@@ -393,12 +433,7 @@ class CommandRouter:
                 self.memory.mark_skill_used(learned["key"])
             return ok
 
-        if self.brain.can_answer_followup_from_memory(phrase):
-            answered, reply = self.brain.answer_followup(phrase)
-            if answered:
-                self._emit_chat("Asistente", reply)
-                self._emit(reply)
-                return True
+        
 
         parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
         if not parsed:

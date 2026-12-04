@@ -84,14 +84,14 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
         )
         label = step.get("site") or step.get("url") or "web"
         notes = tracker.register(
-            key=f"web:{label}",
-            kind="web",
-            label=f"Web {label}",
-            hwnd=web.last_hwnd,
-            ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
-            max_active=max_active,
-            close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
-        )
+             key=f"web:{label}",
+             kind="web",
+             label=f"Web {label}",
+             hwnd=None,
+             ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
+             max_active=max_active,
+             close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
+         )
         if notes:
             res.message = f"{res.message} ({'; '.join(notes)})"
         return res
@@ -110,7 +110,7 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
             key=f"web:{label}",
             kind="web",
             label=f"Web {label}",
-            hwnd=web.last_hwnd,
+            hwnd=None,
             ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
             max_active=max_active,
             close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),

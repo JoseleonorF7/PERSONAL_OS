@@ -1,5 +1,36 @@
 {
-    "pending": [],
+    "pending": [
+        {
+            "id": "unknown:investiga en google que es piper tts",
+            "kind": "teach_phrase",
+            "phrase": "investiga en google que es piper tts",
+            "question": "Antes no supe qué hacer con 'investiga en google que es piper tts'. ¿Qué acción debería ejecutar cuando digas eso (o es una palabra mal transcrita por voz)?"
+        },
+        {
+            "id": "unknown:preguntale a chatgpt dame un script cort",
+            "kind": "teach_phrase",
+            "phrase": "preguntale a chatgpt dame un script corto en python que liste la hora actual",
+            "question": "Antes no supe qué hacer con 'preguntale a chatgpt dame un script corto en python que liste la hora actual'. ¿Qué acción debería ejecutar cuando digas eso (o es una palabra mal transcrita por voz)?"
+        },
+        {
+            "id": "routine:open_web:chatgpt->open_web:google",
+            "kind": "suggest_routine",
+            "pair": [
+                "open_web:chatgpt",
+                "open_web:google"
+            ],
+            "question": "Noto que sueles combinar 'open_web:chatgpt' con 'open_web:google'. ¿Quieres que cree un atajo de voz para lanzar ambos juntos? Si sí, dime con qué frase."
+        },
+        {
+            "id": "routine:open_web:google->open_web:chatgpt",
+            "kind": "suggest_routine",
+            "pair": [
+                "open_web:google",
+                "open_web:chatgpt"
+            ],
+            "question": "Noto que sueles combinar 'open_web:google' con 'open_web:chatgpt'. ¿Quieres que cree un atajo de voz para lanzar ambos juntos? Si sí, dime con qué frase."
+        }
+    ],
     "asked_ids": [
         "pref_coding_workspace",
         "pref_ai_code",

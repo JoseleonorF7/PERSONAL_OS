@@ -147,25 +147,33 @@ class WebBridge:
             self.events[task_id] = threading.Event()
         return task_id
 
-    def claim_task(self, current_domain: str, current_url: str, tab_id: int | None = None) -> dict | None:
-        if tab_id:
-            with self.lock:
-                self.last_tab_id = tab_id
-        now = time.time()
+    def create_task(
+        self,
+        mode: str,
+        target_domain: str,
+        prompt: str = "",
+        goal: str = "",
+        intent_key: str = "ask_ai",
+        options: dict | None = None,
+    ) -> str:
+        task_id = str(uuid.uuid4())
+        learned = self.skills.get_skill(target_domain, intent_key)
+        task = {
+            "task_id": task_id,
+            "mode": mode,
+            "target_domain": target_domain,
+            "intent_key": intent_key,
+            "prompt": prompt,
+            "goal": goal or prompt,
+            "options": options or {},
+            "learned_selectors": learned or {},
+            "created_at": time.time(),
+            "claimed": False,
+        }
         with self.lock:
-            # Expirar tareas viejas (> 90s)
-            stale = [k for k, v in self.tasks.items() if (now - v["created_at"]) > 90]
-            for k in stale:
-                self.tasks.pop(k, None)
-
-            for tid, task in self.tasks.items():
-                if task["claimed"]:
-                    continue
-                t_dom = task["target_domain"]
-                if not t_dom or t_dom in current_domain or current_domain in t_dom:
-                    task["claimed"] = True
-                    return task
-        return None
+            self.tasks[task_id] = task
+            self.events[task_id] = threading.Event()
+        return task_id
 
     def complete_task(self, payload: dict) -> None:
         tid = payload.get("task_id")

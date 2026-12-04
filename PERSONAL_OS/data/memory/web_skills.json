@@ -1,21 +1,13 @@
 {
     "domains": {
-        "chatgpt.com": {
-            "ask_ai": {
-                "input_selector": "#pending-home-input",
-                "submit_selector": "button[aria-label=\"Enviar\"]",
-                "uses": 2,
-                "fail_count": 1,
-                "updated_at": "2026-12-03 20:20:38"
-            }
-        },
+        "chatgpt.com": {},
         "gemini.google.com": {
             "ask_ai": {
-                "input_selector": "div[aria-label=\"Introduce\\ una\\ petición\\ para\\ Gemini\"]",
-                "submit_selector": "button[aria-label=\"Buscar\\ conversaciones\"]",
-                "uses": 1,
+                "input_selector": "textarea[aria-label=\"Preguntarle\\ a\\ Gemini\"]",
+                "submit_selector": "button[aria-label=\"Detener\\ respuesta\"]",
+                "uses": 3,
                 "fail_count": 0,
-                "updated_at": "2026-12-03 17:58:12"
+                "updated_at": "2026-12-04 01:02:47"
             }
         }
     }

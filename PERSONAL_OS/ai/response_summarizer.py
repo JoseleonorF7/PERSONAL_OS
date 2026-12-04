@@ -6,12 +6,12 @@ from shared.json_utils import load_json
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PERSONA_FILE = BASE_DIR / "config" / "assistant_persona.json"
-PREFERENCES_FILE = BASE_DIR / "config" / "preferences.json"
+PREFERENCES_FILE = BASE_DIR / "data" / "memory" / "preferences.json"
 
 
 class ResponseSummarizer:
     def __init__(self, client: OllamaClient | None = None):
-        self.client = client or OllamaClient(num_ctx=1536, num_thread=4, num_predict=240, timeout=60)
+        self.client = client or OllamaClient(num_ctx=1536, num_thread=4, num_predict=180, timeout=90)
 
     def _build_system_prompt(self, detail_mode: str = "medium") -> str:
         p = load_json(PERSONA_FILE, {})
@@ -35,15 +35,17 @@ class ResponseSummarizer:
 
     def _clean_raw(self, text: str) -> str:
         t = re.sub(
-            r"^(?:ChatGPT dijo:|Gemini dijo:|Dijiste:)\s*",
+            r"^(?:ChatGPT dijo:|Gemini dijo:|Grok dijo:|Dijiste:)\s*",
             "",
             (text or "").strip(),
-            flags=re.IGNORECASE
+            flags=re.IGNORECASE,
         )
+        if "```" in t or re.search(r"\b(import |from .+ import |def |class |print\()", t):
+            return re.sub(r"\n{3,}", "\n\n", t).strip()
         lines = [
             ln.strip()
             for ln in t.splitlines()
-            if len(ln.strip()) > 20 or ":" in ln
+            if len(ln.strip()) > 12 or ":" in ln
         ]
         t = "\n".join(lines) if lines else t
         return re.sub(r"\n{3,}", "\n\n", t).strip()
@@ -77,7 +79,7 @@ class ResponseSummarizer:
         if len(raw_clean) < 25 or raw_clean.lower() == (question or "").strip().lower():
             return f"Abrí {source_name}, pero no apareció una respuesta nueva para resumir."
 
-        snippet = raw_clean[:1600]
+        snippet = raw_clean[:1200]
         if not self.client.is_available():
             return self._fallback_extract(snippet)
 

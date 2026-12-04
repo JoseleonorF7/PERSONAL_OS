@@ -133,9 +133,33 @@ class SelfImprover:
 
         kind = question_item.get("kind")
         if kind == "preference":
-            pref_key = question_item["pref_key"]
-            self.memory.set_preference(pref_key, ans)
-            return f"Preferencia guardada: {pref_key} = {ans}."
+         pref_key = question_item["pref_key"]
+         clean_val = ans
+         if pref_key == "coding_sandbox_dir":
+             m_path = re.search(r"([a-zA-Z]:[/\\][^\n\"']+)", ans)
+             clean_val = m_path.group(1).strip().rstrip(".") if m_path else ans
+         elif pref_key in {"preferred_ai_code", "preferred_ai_research"}:
+             for site in ("grok", "chatgpt", "claude", "gemini", "perplexity", "google"):
+                 if site in norm:
+                     clean_val = site
+                     break
+         elif pref_key == "response_detail":
+             if any(w in norm for w in ("corta", "corto", "breve", "short")):
+                 clean_val = "short"
+             elif any(w in norm for w in ("larga", "detallad", "complet", "long")):
+                 clean_val = "long"
+             else:
+                 clean_val = "medium"
+         elif pref_key == "proactive_voice":
+             if "ambos" in norm or ("escrito" in norm and "voz" in norm):
+                 clean_val = "both"
+             elif "voz" in norm:
+                 clean_val = "voice"
+             else:
+                 clean_val = "text"
+
+         self.memory.set_preference(pref_key, clean_val)
+         return f"Preferencia guardada: {pref_key} = {clean_val}."
 
         if kind == "teach_phrase":
             # Si responde "X significa Y" o "es un error por Y", lo guardamos en language_rules.json

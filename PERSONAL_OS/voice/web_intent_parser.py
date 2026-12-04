@@ -16,7 +16,7 @@ def _fix_leading_typo(text: str) -> str:
     if not words:
         return text
     first = words[0]
-    if first in WEB_VERBS:
+    if first in WEB_VERBS or first in {"dame", "dale", "haz", "hazme", "pon", "crea"}:
         return text
     best_v, best_s = None, 0.0
     for v in WEB_VERBS:
@@ -39,6 +39,9 @@ def _fuzzy_match_site(candidate: str, web_sites: dict, normalize_fn) -> str | No
             if cand == name_norm:
                 return s_key
             score = sequence_score(cand, name_norm)
+            if len(cand) >= 4 and abs(len(cand) - len(name_norm)) <= 1 and score >= 0.65:
+                if sorted(cand) == sorted(name_norm):
+                    score = max(score, 0.92)
             if score > best_score:
                 best_score, best_site = score, s_key
     return best_site if best_score >= 0.76 else None
@@ -176,10 +179,10 @@ def parse_web_intent(stripped: str, settings: dict, normalize_fn) -> dict | None
             return {"intent": "step", "step": step}
 
     # 10. Seguimiento directo ("preguntale que es docker")
-    m_followup = re.match(r"^(?:pregunta|preguntale|dile|busca\s+ahi)(?:\s+que)?\s+(.+)$", clean_text)
+    m_followup = re.match(r"^(?:pregunta|preguntale|dile|busca\s+ahi)(?!\s+a\s+)(?:\s+que)?\s+(.+)$", clean_text)
     if m_followup:
         return {"intent": "context", "target_type": "ask_last_site", "prompt": m_followup.group(1).strip()}
-
+    
     # 11. Pregunta/investigación abierta SIN nombrar sitio -> Google por defecto (si NO habla de archivos locales)
     if not lang.is_local_target(clean_text):
         trig_inv = lang.matches_trigger_group(clean_text, "web_investigate")

@@ -241,6 +241,22 @@ def interpret_instruction(
     if lang.matches_trigger_group(stripped, "repeat"):
         return {"intent": "context", "target_type": "repeat_last"}
 
+    if re.search(
+        r"^(?:guarda|pasa|copia|manda|abre)\s+(?:ese|el|este)?\s*(?:codigo|script|bloque)\b"
+        r"|^(?:guarda|pasa)\b.*\b(?:visual studio|vscode|vs code)\b",
+        stripped,
+    ):
+        m_name = re.search(r"\bcomo\s+([a-z0-9_.-]+\.[a-z0-9]+)\b", stripped)
+        step_save = {"action": "save_code"}
+        if m_name:
+            step_save["filename"] = m_name.group(1)
+        return {"intent": "step", "step": step_save}
+
+    if re.search(
+        r"^(?:ejecuta|corre|lanza|prueba)\s+(?:el\s+)?(?:ultimo\s+)?(?:script|codigo)(?:\s+(?:guardado|anterior|de\s+python))?$",
+        stripped,
+    ):
+        return {"intent": "step", "step": {"action": "run_workspace_script"}}
     padded = f" {stripped} "
 
     web_intent = parse_web_intent(web_stripped, settings, normalize_text)

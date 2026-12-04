@@ -2,6 +2,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -12,6 +13,7 @@ from shared.normalization import normalize_search_text
 from tools.browser import BrowserTool
 from tools.web_bridge import WebBridge
 from tools.win32_helper import copy_to_clipboard_fast
+from core.brain import Brain, UI_NOISE_RE, CODE_FENCE_RE
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_SITES_FILE = BASE_DIR / "config" / "web_sites.json"
@@ -146,64 +148,140 @@ class WebTools:
 
         title_hint = str(cfg.get("title_hint", label))
         new_win = bool(cfg.get("new_window", True))
+
+        # 1. Medir apertura de Chrome
+        t_chrome0 = time.perf_counter()
+
         res_msg, hwnd = self.browser.open_chrome_tracked(
             profile=chosen_profile,
             url=target_url,
             new_window=new_win,
             title_hint=title_hint,
         )
+
+        t_chrome = round(time.perf_counter() - t_chrome0, 2)
         self.last_hwnd = hwnd
 
+        # Si no hay comunicación con la extensión, devolver resultado normal
         if not task_id or not bridge:
-            return ToolResult(True, res_msg)
+            return ToolResult(
+                True,
+                res_msg,
+                {
+                    "timing": {
+                        "chrome_s": t_chrome,
+                    }
+                },
+            )
+
+        # 2. Medir espera de respuesta de la extensión
+        t_wait0 = time.perf_counter()
 
         wait_sec = float(cfg.get("response_timeout_sec", 45.0))
         result_data = bridge.wait_result(task_id, timeout=wait_sec)
+
+        t_wait = round(time.perf_counter() - t_wait0, 2)
+
+        # 3. Procesar respuesta recibida
+                # 3. Procesar respuesta recibida
         if result_data and result_data.get("ok"):
-            raw_answer = (result_data.get("answer_text") or "").strip()
-            code_blocks = result_data.get("code_blocks") or [
+            t_sum0 = time.perf_counter()
+
+            raw_answer = str(result_data.get("text", "")).strip()
+
+# Limpiar ruido de interfaz
+            clean_answer = UI_NOISE_RE.sub("", raw_answer)
+
+            # Extraer bloques de código
+            code_blocks = [
                 {"lang": (lang or "python").lower(), "code": body.strip()}
-                for lang, body in re.findall(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", raw_answer, flags=re.DOTALL)
+                for lang, body in CODE_FENCE_RE.findall(raw_answer)
                 if body.strip()
             ]
-            is_ai_site = label in {"chatgpt", "gemini", "claude", "grok"}
-            if is_ai_site and (len(raw_answer) <= 900 or (code_blocks and len(raw_answer) <= 2200)):
-                summary = raw_answer
-            else:
-                summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
-                if code_blocks and "```" not in summary:
-                    blk = code_blocks[-1]
-                    summary = f"{summary}\n\n```{blk['lang']}\n{blk['code']}\n```"
 
+            # Crear Brain local
+            brain = Brain(self.memory) if self.memory is not None else None
+
+            # Generar resumen
+            summary = (
+                brain.summarize_code_delivery(
+                    label,
+                    clean_text or label,
+                    raw_answer,
+                    code_blocks,
+                )
+                if brain
+                else f"Respuesta recibida de {label}."
+            )
+
+            t_sum = round(time.perf_counter() - t_sum0, 2)
+
+            # Recuperar tiempos internos
+            ext_t = result_data.get("_timing") or {}
+            ext_dbg = result_data.get("debug") or {}
+
+            timing_info = {
+                "chrome_s": t_chrome,
+                "bridge_wait_s": t_wait,
+                "claim_s": ext_t.get("claim_s"),
+                "ext_s": ext_t.get("ext_total_s"),
+                "ext_input_s": ext_dbg.get("t_input_s"),
+                "ext_ai_s": ext_dbg.get("t_ai_s"),
+                "summarize_s": t_sum,
+            }
+
+            print(
+                f"[TIMING WEB:{label}] {timing_info}",
+                flush=True,
+            )
+
+            # Guardar oferta pendiente si hay código
+            if code_blocks and self.memory is not None:
+                intro = (
+                    brain.summarize_code_delivery(
+                        label,
+                        clean_text or label,
+                        raw_answer,
+                        code_blocks,
+                    )
+                    if brain
+                    else f"Recibí de {label} el script solicitado. "
+                         "¿Quieres que lo guarde en Visual Studio Code, "
+                         "lo ejecute, o ambos?"
+                )
+
+                self.memory.set(
+                    "pending_offer",
+                    {
+                        "kind": "code_actions",
+                        "code": code_blocks,
+                        "source": label,
+                        "raw": raw_answer,
+                        "saved": False,
+                    },
+                )
+
+            # Guardar conocimiento para repreguntas
             if self.memory is not None:
-                self.memory.remember("active_knowledge", {
-                    "topic": clean_text or label,
-                    "source": label,
-                    "raw_excerpt": raw_answer[:3800],
-                    "summary": summary,
-                    "code_blocks": code_blocks,
-                    "turns": [{"role": "assistant", "content": summary}],
-                })
+                self.memory.set(
+                    "active_knowledge",
+                    {
+                        "source": label,
+                        "content": clean_answer,
+                        "summary": summary,
+                    },
+                )
+
             return ToolResult(
                 True,
                 f"{res_msg} | Respuesta recibida de {label}",
-                {"chat_reply": f"({label}): {summary}", "raw": raw_answer, "site": label},
+                {
+                    "chat_reply": f"({label}): {summary}",
+                    "raw": clean_answer,
+                    "site": label,
+                    "timing": timing_info,
+                },
             )
-
-        copied = _copy_to_clipboard(clean_text) if clean_text else False
-        has_ext_reply = isinstance(result_data, dict)
-        err_detail = result_data.get("error") if has_ext_reply else "sin conexión de extensión"
-        if copied:
-            if has_ext_reply:
-                fallback_chat = f"({label}): Abrí la página y copié tu consulta al portapapeles (Ctrl+V), pero falló el envío ({err_detail})."
-            else:
-                fallback_chat = (
-                    f"({label}): Abrí la página y copié tu consulta al portapapeles (Ctrl+V), "
-                    f"pero la extensión no respondió ({err_detail}). Verifica que esté cargada en este perfil."
-                )
-            return ToolResult(True, f"{res_msg} | Prompt copiado al portapapeles (Ctrl+V)", {"chat_reply": fallback_chat})
-
-        return ToolResult(True, f"{res_msg} | {err_detail}")
 
     def web_act(
         self,

@@ -236,13 +236,21 @@ class CommandRouter:
                 self._emit(f"Error: {err_msg}")
 
         tools_s = round(time.perf_counter() - t_tools_0, 2)
-        if ai_metrics is not None or len(steps) > 1:
+
+        if ai_metrics is not None or len(steps) > 1 or tools_s >= 1.5:
             metrics_txt = (
-                f" | IA: {ai_metrics.get('wall_s')}s (load={ai_metrics.get('load_s')}s, "
-                f"prompt={ai_metrics.get('prompt_eval_s')}s, eval={ai_metrics.get('eval_s')}s)"
+                f" | IA: {ai_metrics.get('wall_s')}s "
+                f"(load={ai_metrics.get('load_s')}s, "
+                f"prompt={ai_metrics.get('prompt_eval_s')}s, "
+                f"eval={ai_metrics.get('eval_s')}s)"
                 if ai_metrics else ""
             )
-            self._emit(f"[RESUMEN] {goal or raw_phrase} -> OK={len(done)}, Error={len(failed)} | Herramientas: {tools_s}s{metrics_txt}")
+
+            self._emit(
+                f"[RESUMEN] {goal or raw_phrase} -> "
+                f"OK={len(done)}, Error={len(failed)} | "
+                f"Herramientas: {tools_s}s{metrics_txt}"
+            )
         if not failed and steps:
           self.memory.remember("last_steps", steps)
 
@@ -324,9 +332,13 @@ class CommandRouter:
         return last_ok
 
     def run_phrase(self, phrase: str) -> bool:
+        t_phrase0 = time.perf_counter()
+
         phrase = phrase.strip()
         if len(phrase) >= 2 and phrase[0] == phrase[-1] and phrase[0] in {'"', "'"}:
             phrase = phrase[1:-1].strip()
+        phrase = phrase.strip()
+
 
         settings, catalog, engine = self._build_runtime()
         from core.resource_tracker import ResourceTracker
@@ -339,12 +351,38 @@ class CommandRouter:
             return True
 
         if self.brain.is_calibration_request(phrase):
+        
             q_msg = self.brain.start_calibration()
             self._emit_chat("Asistente", q_msg)
             self._emit(q_msg)
             return True
 
-        if self.brain.is_self_reflection_query(phrase):
+        pending_offer = self.memory.recall("pending_offer")
+        if pending_offer and pending_offer.get("kind") == "code_actions":
+            norm_offer = normalize_text(phrase)
+            if norm_offer in {"ambos", "los dos", "haz ambos", "guardalo y ejecutalo", "guarda y ejecuta", "si", "dale", "hazlo"}:
+                self.memory.forget("pending_offer")
+                steps_offer = [{"action": "save_code"}, {"action": "run_workspace_script"}]
+                return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
+            if norm_offer in {"guardalo", "guarda", "solo guardalo", "guardalo en visual studio code", "guardalo en vscode"}:
+                self.memory.forget("pending_offer")
+                return self._validate_and_execute_plan([{"action": "save_code"}], phrase, settings, engine)
+            if norm_offer in {"ejecutalo", "correlo", "pruebalo", "solo ejecutalo", "ejecuta"}:
+                self.memory.forget("pending_offer")
+                steps_offer = (
+                    [{"action": "run_workspace_script"}]
+                    if pending_offer.get("saved")
+                    else [{"action": "save_code"}, {"action": "run_workspace_script"}]
+                )
+                return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
+            if norm_offer in {"no", "ninguno", "dejalo", "nada", "omitir"}:
+                self.memory.forget("pending_offer")
+                msg = "Entendido, lo dejo solo en memoria."
+                self._emit_chat("Asistente", msg)
+                self._emit(msg)
+                return True
+            # Si dio otra orden distinta, limpiar oferta pendiente y seguir normal
+            self.memory.forget("pending_offer")
             
         direct_q = self.brain.extract_direct_ai_query(phrase)
         if direct_q:

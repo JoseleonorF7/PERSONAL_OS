@@ -3,11 +3,20 @@
         "chatgpt.com": {},
         "gemini.google.com": {
             "ask_ai": {
-                "input_selector": "textarea[aria-label=\"Preguntarle\\ a\\ Gemini\"]",
-                "submit_selector": "button[aria-label=\"Detener\\ respuesta\"]",
-                "uses": 3,
+                "input_selector": "div[aria-label=\"Introduce\\ una\\ petición\\ para\\ Gemini\"]",
+                "submit_selector": "button[aria-label=\"Buscar\\ conversaciones\"]",
+                "uses": 10,
                 "fail_count": 0,
-                "updated_at": "2026-12-04 01:02:47"
+                "updated_at": "2026-12-04 12:50:51"
+            }
+        },
+        "grok.com": {
+            "ask_ai": {
+                "input_selector": "textarea[aria-label=\"Pregunta\\ lo\\ que\\ quieras\\ a\\ Grok\"]",
+                "submit_selector": "#base-ui-_r_7v_",
+                "uses": 1,
+                "fail_count": 0,
+                "updated_at": "2026-12-04 10:31:45"
             }
         }
     }

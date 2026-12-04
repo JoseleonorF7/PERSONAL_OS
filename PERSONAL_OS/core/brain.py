@@ -28,13 +28,20 @@ FOLLOWUP_HINTS = (
 )
 
 DIRECT_QWEN_RE = re.compile(
-    r"^(?:(?:oye|hey|eh)\s+)?(?:(?:preguntale|pregunta|dile|consulta|habla)\s+(?:a|con)\s+)?(?:qwen3?|cuen)\b[:,\s-]*(.*)$"
+    r"^(?:(?:oye|hey|eh)\s+)?(?:(?:preguntale|pregunta|dile|consulta|habla)\s+(?:a|con)\s+)?(?:eithan|ethan|qwen3?|cuen)\b[:,\s-]*(.*)$"
     r"|^(?:responde\s+tu|contesta\s+tu|dime\s+tu|tu\s+mismo|sin\s+abrir\s+(?:navegador|chrome)|sin\s+buscar\s+en\s+internet)\b[:,\s-]*(.*)$",
     flags=re.IGNORECASE,
 )
 
 CODE_FENCE_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", flags=re.DOTALL)
 
+UI_NOISE_RE = re.compile(
+    r"^(?:ChatGPT\s+(?:dijo|said)|Gemini\s+(?:dijo|said)|Grok|Dijiste|"
+    r"ChatGPT\s+(?:puede cometer errores|can make mistakes).*|"
+    r"Grok\s+terminó\s+de\s+responder.*|Última\s+respuesta|Latest\s+response|"
+    r"Pensar|Think|Fast|Ejecutar|Copiar(?:\s+código)?|Texto\s+sin\s+formato)\s*:?\s*$",
+    flags=re.IGNORECASE | re.MULTILINE,
+)
 class Brain:
 
     def __init__(self, memory, client: OllamaClient | None = None):
@@ -42,6 +49,26 @@ class Brain:
         self.client = client or OllamaClient(num_ctx=1536, num_thread=4, num_predict=320, timeout=90)
         self.self_model = SelfModel(BASE_DIR)
         self.improver = SelfImprover(memory, self.client)
+        
+    def summarize_code_delivery(self, source: str, question: str, raw_answer: str, code_blocks: list[dict]) -> str:
+        clean_prose = UI_NOISE_RE.sub("", re.sub(r"```[\s\S]*?```", "", raw_answer or "")).strip()
+        clean_prose = re.sub(r"\s+", " ", clean_prose)
+        lang = (code_blocks[-1].get("lang") or "python") if code_blocks else "código"
+
+        if self.client.is_available() and len(clean_prose) > 20:
+            try:
+                sys_p = (
+                    f"{self._persona_prompt()} "
+                    "Resume en 1 o 2 frases breves en español qué hace el código recibido. NO incluyas bloques de código ni repitas la pregunta."
+                )
+                usr_p = f"Fuente: {source}\nPetición: {question}\nTexto recibido:\n{clean_prose[:700]}\n/no_think"
+                brief = self.client.generate_text(sys_p, usr_p, temperature=0.25, num_predict=90)
+                if brief:
+                    return f"{brief.strip()} ¿Quieres que lo guarde en Visual Studio Code, lo ejecute, o ambos?"
+            except Exception:
+                pass
+
+        return f"Recibí de {source} el script en {lang}. ¿Quieres que lo guarde en Visual Studio Code, lo ejecute, o ambos?"
 
     def _persona_prompt(self) -> str:
         p = load_json(PERSONA_FILE, {})
@@ -121,6 +148,8 @@ class Brain:
         if "con qwen" in norm or "a qwen" in norm:
             cleaned = re.sub(r"\b(?:habla|consulta|pregunta|preguntale|dile)\s+(?:a|con)\s+qwen3?\b", "", norm).strip()
             return cleaned or phrase
+        if re.match(r"^(?:dame|hazme|crea|genera|escribe)\s+(?:un\s+)?(?:script|codigo|programa|funcion)\b", norm):
+            return phrase.strip()
         return None
 
     def answer_direct_ai(self, question: str) -> str:

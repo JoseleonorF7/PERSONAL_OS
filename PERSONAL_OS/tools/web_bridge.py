@@ -128,39 +128,13 @@ class WebBridge:
         prompt: str = "",
         goal: str = "",
         intent_key: str = "ask_ai",
-    ) -> str:
-        task_id = str(uuid.uuid4())
-        learned = self.skills.get_skill(target_domain, intent_key)
-        task = {
-            "task_id": task_id,
-            "mode": mode,  # "ask_ai" | "search_page" | "web_act" | "read_page"
-            "target_domain": target_domain,
-            "intent_key": intent_key,
-            "prompt": prompt,
-            "goal": goal or prompt,
-            "learned_selectors": learned or {},
-            "created_at": time.time(),
-            "claimed": False,
-        }
-        with self.lock:
-            self.tasks[task_id] = task
-            self.events[task_id] = threading.Event()
-        return task_id
-
-    def create_task(
-        self,
-        mode: str,
-        target_domain: str,
-        prompt: str = "",
-        goal: str = "",
-        intent_key: str = "ask_ai",
         options: dict | None = None,
     ) -> str:
         task_id = str(uuid.uuid4())
         learned = self.skills.get_skill(target_domain, intent_key)
         task = {
             "task_id": task_id,
-            "mode": mode,
+            "mode": mode,  # "ask_ai" | "search_page" | "web_act" | "read_page"
             "target_domain": target_domain,
             "intent_key": intent_key,
             "prompt": prompt,
@@ -175,7 +149,34 @@ class WebBridge:
             self.events[task_id] = threading.Event()
         return task_id
 
+    def claim_task(self, current_domain: str, current_url: str, tab_id: int | None = None) -> dict | None:
+        if tab_id:
+            with self.lock:
+                self.last_tab_id = tab_id
+        now = time.time()
+        with self.lock:
+            # Expirar tareas viejas (> 90s)
+            stale = [k for k, v in self.tasks.items() if (now - v["created_at"]) > 90]
+            for k in stale:
+                self.tasks.pop(k, None)
+
+            for tid, task in self.tasks.items():
+                if task["claimed"]:
+                    continue
+                t_dom = task["target_domain"]
+                if not t_dom or (current_domain and (t_dom in current_domain or current_domain in t_dom)):
+                    task["claimed"] = True
+                    task["claimed_at"] = now
+                    return task
+ 
+        return None
+
     def complete_task(self, payload: dict) -> None:
+        print(
+            f"[WEB_BRIDGE RESULT] ok={payload.get('ok')} dom={payload.get('domain')} "
+            f"err={payload.get('error')!r} dbg={payload.get('debug')}",
+            flush=True,
+        )
         tid = payload.get("task_id")
         tab_id = payload.get("tab_id")
         if tab_id:
@@ -187,6 +188,11 @@ class WebBridge:
             task = self.tasks.pop(tid, None)
             ev = self.events.get(tid)
             self.results[tid] = payload
+        if task:
+            payload["_timing"] = {
+                "claim_s": round((task.get("claimed_at", time.time()) - task["created_at"]), 2),
+                "ext_total_s": round(time.time() - task.get("claimed_at", task["created_at"]), 2),
+            }
 
         if task:
             dom = payload.get("domain") or task.get("target_domain", "")

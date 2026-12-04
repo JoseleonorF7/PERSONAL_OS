@@ -29,6 +29,30 @@
                 "open_web:chatgpt"
             ],
             "question": "Noto que sueles combinar 'open_web:google' con 'open_web:chatgpt'. ¿Quieres que cree un atajo de voz para lanzar ambos juntos? Si sí, dime con qué frase."
+        },
+        {
+            "id": "routine:open_web:grok->open_web:gemini",
+            "kind": "suggest_routine",
+            "pair": [
+                "open_web:grok",
+                "open_web:gemini"
+            ],
+            "question": "Noto que sueles combinar 'open_web:grok' con 'open_web:gemini'. ¿Quieres que cree un atajo de voz para lanzar ambos juntos? Si sí, dime con qué frase."
+        },
+        {
+            "id": "routine:open_web:gemini->open_web:chatgpt",
+            "kind": "suggest_routine",
+            "pair": [
+                "open_web:gemini",
+                "open_web:chatgpt"
+            ],
+            "question": "Noto que sueles combinar 'open_web:gemini' con 'open_web:chatgpt'. ¿Quieres que cree un atajo de voz para lanzar ambos juntos? Si sí, dime con qué frase."
+        },
+        {
+            "id": "unknown:preguntale a gemini dame un script corto",
+            "kind": "teach_phrase",
+            "phrase": "preguntale a gemini dame un script corto en python que liste la hora actual",
+            "question": "Antes no supe qué hacer con 'preguntale a gemini dame un script corto en python que liste la hora actual'. ¿Qué acción debería ejecutar cuando digas eso (o es una palabra mal transcrita por voz)?"
         }
     ],
     "asked_ids": [

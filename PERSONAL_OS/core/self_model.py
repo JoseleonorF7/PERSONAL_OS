@@ -19,7 +19,7 @@ class SelfModel:
                 tools_summary.append(f"{spec.name}: {spec.description}")
 
         return {
-            "identity": "PERSONAL_OS / núcleo cognitivo local sobre Qwen3 en Windows.",
+            "identity": "Eithan (PERSONAL_OS / núcleo cognitivo local sobre Qwen3 en Windows).",
             "capabilities": tools_summary,
             "configured": {
                 "workspaces": list(settings.get("workspaces", {}).keys()),

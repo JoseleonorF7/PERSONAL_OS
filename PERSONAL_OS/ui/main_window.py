@@ -2,6 +2,9 @@ import json
 import re
 import subprocess
 import threading
+import time
+from PySide6.QtCore import QRectF, Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QColor, QPainter, QPen
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
@@ -176,11 +179,45 @@ class ExplorerSearchWorker(QThread):
         except Exception as error:
             self.error_signal.emit(str(error))
 
+class SpinnerWidget(QWidget):
+    def __init__(self, size: int = 20, parent=None):
+        super().__init__(parent)
+        self._angle = 0
+        self._active = False
+        self.setFixedSize(size, size)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self.hide()
 
+    def _tick(self):
+        self._angle = (self._angle + 24) % 360
+        self.update()
+
+    def start(self):
+        self._active = True
+        self.show()
+        self._timer.start(40)
+
+    def stop(self):
+        self._active = False
+        self._timer.stop()
+        self.hide()
+
+    def paintEvent(self, event):
+        if not self._active:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        rect = QRectF(3, 3, self.width() - 6, self.height() - 6)
+        painter.setPen(QPen(QColor("#334155"), 2.5))
+        painter.drawEllipse(rect)
+        pen = QPen(QColor("#38bdf8"), 2.5, Qt.SolidLine, Qt.RoundCap)
+        painter.setPen(pen)
+        painter.drawArc(rect, -self._angle * 16, 110 * 16)
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PERSONAL_OS — Centro de Control")
+        self.setWindowTitle("Eithan — PERSONAL_OS")        
         self.resize(1050, 680)
 
         self.is_muted = False
@@ -199,6 +236,10 @@ class MainWindow(QMainWindow):
         self._paths_total = 0
 
         self._build_ui()
+        # En __init__, después de self._build_ui():
+        self._work_t0 = 0.0
+        self._work_timer = QTimer(self)
+        self._work_timer.timeout.connect(self._update_working_status)
         self.refresh_state()
 
         self.timer = QTimer(self)
@@ -221,9 +262,12 @@ class MainWindow(QMainWindow):
         self.btn_voice.clicked.connect(self.on_voice_clicked)
         top_bar.addWidget(self.btn_voice)
 
+        self.spinner = SpinnerWidget(20, self)
         self.status_label = QLabel("Estado: Listo")
+        
         top_bar.addWidget(self.input_cmd, stretch=1)
         top_bar.addWidget(self.btn_send)
+        top_bar.addWidget(self.spinner)
         top_bar.addWidget(self.status_label)
         root.addLayout(top_bar)
 
@@ -443,6 +487,11 @@ class MainWindow(QMainWindow):
         proc_key = item.text().split(" ")[0].strip()
         self.run_phrase(f"cierra {proc_key}")
 
+    def _update_working_status(self):
+        elapsed = time.perf_counter() - self._work_t0
+        dots = "." * (int(elapsed * 2) % 4)
+        self.status_label.setText(f"Eithan trabajando{dots:<3} ({elapsed:.1f}s)")
+
     def _start_worker(self, header_text: str, worker: CommandWorker):
         if self.worker and self.worker.isRunning():
             QMessageBox.information(self, "Ocupado", "Espera a que termine la orden actual.")
@@ -450,8 +499,10 @@ class MainWindow(QMainWindow):
 
         self.console_out.append(f"\n> {header_text}")
         self.btn_send.setEnabled(False)
-        self.status_label.setText("Estado: Procesando...")
-
+        self._work_t0 = time.perf_counter()
+        self.spinner.start()
+        self._work_timer.start(200)
+        self._update_working_status()
         self.worker = worker
         self.worker.output_signal.connect(self.console_out.append)
         self.worker.chat_signal.connect(self._append_ai_mini_output)
@@ -465,7 +516,7 @@ class MainWindow(QMainWindow):
             "pregunta", "segun", "según", "busca", "gemini", "chatgpt", "claude",
             "grok", "gork", "qwen", "responde", "contesta", "dime", "que es",
             "perplexity", "pagina", "investiga", "entrevistame", "calibracion",
-            "que sabes hacer", "como", "por que", "script", "codigo", "ejecuta",
+            "que sabes hacer", "como", "por que", "script", "codigo", "ejecuta","eithan",
         )) or self.router_ro.brain.has_active_question():
             self._append_ai_mini_output("Tú", phrase)
         self._start_worker(phrase, CommandWorker(phrase=phrase))
@@ -489,8 +540,13 @@ class MainWindow(QMainWindow):
         event.set()
 
     def on_worker_done(self, ok: bool):
+        self._work_timer.stop()
+        self.spinner.stop()
+        elapsed = time.perf_counter() - self._work_t0 if self._work_t0 else 0.0
         self.btn_send.setEnabled(True)
-        self.status_label.setText("Estado: Listo" if ok else "Estado: Finalizado con aviso")
+        self.status_label.setText(
+            f"Estado: Listo ({elapsed:.2f}s)" if ok else f"Estado: Finalizado con aviso ({elapsed:.2f}s)"
+        )
         self.refresh_state()
 
     def on_voice_clicked(self):

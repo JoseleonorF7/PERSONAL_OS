@@ -16,8 +16,9 @@ from core.deterministic_planner import (
 )
 from voice.voice_listener import interpret_instruction, normalize_text
 from core.skill_commands import SkillCommandHandler
-from tools.web_tools import WebTools
-from core.plan_executor import validate_and_execute_plan
+
+from core.plan_executor import resolve_pending_offer, validate_and_execute_plan
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
 
@@ -195,80 +196,25 @@ class CommandRouter:
 
         return last_ok
 
-    def run_phrase(self, phrase: str) -> bool:
-        t_phrase0 = time.perf_counter()
+    def _clean_phrase_input(self, phrase: str) -> str:
+        cleaned = phrase.strip()
+        if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {'"', "'"}:
+            cleaned = cleaned[1:-1].strip()
+        return cleaned.strip()
 
-        phrase = phrase.strip()
-        if len(phrase) >= 2 and phrase[0] == phrase[-1] and phrase[0] in {'"', "'"}:
-            phrase = phrase[1:-1].strip()
-        phrase = phrase.strip()
+    def _handle_pending_offer(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool | None:
+        handled, steps_offer, msg = resolve_pending_offer(phrase, self.memory)
+        if not handled:
+            return None
+        if steps_offer is not None:
+            return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
+        if msg:
+            self._emit_chat("Asistente", msg)
+            self._emit(msg)
+        return True
 
-
-        settings, catalog, engine = self._build_runtime()
-        from core.resource_tracker import ResourceTracker
-        ResourceTracker().close_expired()
-
-        if self.brain.has_active_question():
-            reply = self.brain.handle_calibration_reply(phrase)
-            self._emit_chat("Asistente", reply)
-            self._emit(reply)
-            return True
-
-        if self.brain.is_calibration_request(phrase):
-        
-            q_msg = self.brain.start_calibration()
-            self._emit_chat("Asistente", q_msg)
-            self._emit(q_msg)
-            return True
-
-        pending_offer = self.memory.recall("pending_offer")
-        if pending_offer and pending_offer.get("kind") == "code_actions":
-            norm_offer = normalize_text(phrase)
-            if norm_offer in {"ambos", "los dos", "haz ambos", "guardalo y ejecutalo", "guarda y ejecuta", "si", "dale", "hazlo"}:
-                self.memory.forget("pending_offer")
-                steps_offer = [{"action": "save_code"}, {"action": "run_workspace_script"}]
-                return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
-            if norm_offer in {"guardalo", "guarda", "solo guardalo", "guardalo en visual studio code", "guardalo en vscode"}:
-                self.memory.forget("pending_offer")
-                return self._validate_and_execute_plan([{"action": "save_code"}], phrase, settings, engine)
-            if norm_offer in {"ejecutalo", "correlo", "pruebalo", "solo ejecutalo", "ejecuta"}:
-                self.memory.forget("pending_offer")
-                steps_offer = (
-                    [{"action": "run_workspace_script"}]
-                    if pending_offer.get("saved")
-                    else [{"action": "save_code"}, {"action": "run_workspace_script"}]
-                )
-                return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
-            if norm_offer in {"no", "ninguno", "dejalo", "nada", "omitir"}:
-                self.memory.forget("pending_offer")
-                msg = "Entendido, lo dejo solo en memoria."
-                self._emit_chat("Asistente", msg)
-                self._emit(msg)
-                return True
-            # Si dio otra orden distinta, limpiar oferta pendiente y seguir normal
-            self.memory.forget("pending_offer")
-            
-        direct_q = self.brain.extract_direct_ai_query(phrase)
-        if direct_q:
-            reply = self.brain.answer_direct_ai(direct_q)
-            self._emit_chat("Asistente", reply)
-            self._emit(reply)
-            return True
-
-        if self.brain.is_self_reflection_query(phrase):
-            reply = self.brain.answer_self_reflection(
-                phrase,
-                settings,
-                registry=engine.registry,
-            )
-            self._emit_chat("Asistente", reply)
-            self._emit(reply)
-            return True
-
-        parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
-
-        # Priorizar órdenes explícitas locales o de sitio web antes que la memoria conversacional
-        is_explicit_action = bool(
+    def _is_explicit_action(self, phrase: str, parsed_preview: dict | None) -> bool:
+        return bool(
             parsed_preview
             and (
                 parsed_preview.get("intent") in {"command", "memory_query", "preference"}
@@ -287,28 +233,8 @@ class CommandRouter:
             )
         )
 
-        if not is_explicit_action and self.brain.can_answer_followup_from_memory(phrase):
-            answered, reply = self.brain.answer_followup(phrase)
-            if answered:
-                self._emit_chat("Asistente", reply)
-                self._emit(reply)
-                return True
-
-        # Si ya es una intención web clara (con dominio, IA o acción en página), no la dividas por " y "
-        if parsed_preview and (
-            (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") in {"open_web", "web_act"})
-            or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
-        ):
-            resolved = self.context.resolve(parsed_preview, settings=settings)
-            if resolved and resolved.get("intent") == "step":
-                return self._validate_and_execute_plan([resolved["step"]], phrase, settings, engine)
-
-        det_steps = self._try_deterministic_plan(phrase, settings, catalog)
-        if det_steps:
-            return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
-
-        
-        is_web_query = bool(
+    def _is_web_query(self, parsed_preview: dict | None) -> bool:
+        return bool(
             parsed_preview
             and (
                 (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") == "open_web")
@@ -316,37 +242,14 @@ class CommandRouter:
             )
         )
 
-        lower_norm = f" {normalize_text(phrase)} "
-        if not is_web_query and any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
-            msg = "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
-            self.memory.record_execution(phrase, "security_block", "", False, msg)
-            self._emit(msg)
-            return False
-
-        skill_cmd = self.skill_handler.handle(phrase, settings, catalog)
-        if skill_cmd is not None:
-            return skill_cmd
-
-        learned = self.memory.find_skill(phrase)
-        if learned:
-            self._emit(f"[SKILL] Ejecutando '{learned['trigger']}'...")
-            ok = self._validate_and_execute_plan(learned["steps"], phrase, settings, engine)
-            if ok:
-                self.memory.mark_skill_used(learned["key"])
-            return ok
-
-        
-
-        parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
-        if not parsed:
-            self._record_unknown_phrase(phrase)
-            return self._run_with_ai(phrase, settings=settings, engine=engine)
-
-        resolved = self.context.resolve(parsed, settings=settings)
-        if not resolved:
-            self._record_unknown_phrase(phrase)
-            return self._run_with_ai(phrase, settings=settings, engine=engine)
-
+    def _execute_resolved_intent(
+        self,
+        resolved: dict,
+        phrase: str,
+        settings: dict,
+        catalog: dict,
+        engine: ExecutionEngine,
+    ) -> bool:
         intent = resolved["intent"]
         if intent == "response":
             self._emit(resolved["message"])
@@ -411,6 +314,99 @@ class CommandRouter:
 
         self._record_unknown_phrase(phrase)
         return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+    def run_phrase(self, phrase: str) -> bool:
+        phrase = self._clean_phrase_input(phrase)
+
+        settings, catalog, engine = self._build_runtime()
+        from core.resource_tracker import ResourceTracker
+        ResourceTracker().close_expired()
+
+        if self.brain.has_active_question():
+            reply = self.brain.handle_calibration_reply(phrase)
+            self._emit_chat("Asistente", reply)
+            self._emit(reply)
+            return True
+
+        if self.brain.is_calibration_request(phrase):
+            q_msg = self.brain.start_calibration()
+            self._emit_chat("Asistente", q_msg)
+            self._emit(q_msg)
+            return True
+
+        offer_result = self._handle_pending_offer(phrase, settings, engine)
+        if offer_result is not None:
+            return offer_result
+
+        direct_q = self.brain.extract_direct_ai_query(phrase)
+        if direct_q:
+            reply = self.brain.answer_direct_ai(direct_q)
+            self._emit_chat("Asistente", reply)
+            self._emit(reply)
+            return True
+
+        if self.brain.is_self_reflection_query(phrase):
+            reply = self.brain.answer_self_reflection(
+                phrase,
+                settings,
+                registry=engine.registry,
+            )
+            self._emit_chat("Asistente", reply)
+            self._emit(reply)
+            return True
+
+        parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
+
+        # Priorizar órdenes explícitas locales o de sitio web antes que la memoria conversacional
+        if not self._is_explicit_action(phrase, parsed_preview) and self.brain.can_answer_followup_from_memory(phrase):
+            answered, reply = self.brain.answer_followup(phrase)
+            if answered:
+                self._emit_chat("Asistente", reply)
+                self._emit(reply)
+                return True
+
+        # Si ya es una intención web clara (con dominio, IA o acción en página), no la dividas por " y "
+        if parsed_preview and (
+            (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") in {"open_web", "web_act"})
+            or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
+        ):
+            resolved = self.context.resolve(parsed_preview, settings=settings)
+            if resolved and resolved.get("intent") == "step":
+                return self._validate_and_execute_plan([resolved["step"]], phrase, settings, engine)
+
+        det_steps = self._try_deterministic_plan(phrase, settings, catalog)
+        if det_steps:
+            return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
+
+        lower_norm = f" {normalize_text(phrase)} "
+        if not self._is_web_query(parsed_preview) and any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
+            msg = "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
+            self.memory.record_execution(phrase, "security_block", "", False, msg)
+            self._emit(msg)
+            return False
+
+        skill_cmd = self.skill_handler.handle(phrase, settings, catalog)
+        if skill_cmd is not None:
+            return skill_cmd
+
+        learned = self.memory.find_skill(phrase)
+        if learned:
+            self._emit(f"[SKILL] Ejecutando '{learned['trigger']}'...")
+            ok = self._validate_and_execute_plan(learned["steps"], phrase, settings, engine)
+            if ok:
+                self.memory.mark_skill_used(learned["key"])
+            return ok
+
+        if not parsed_preview:
+            self._record_unknown_phrase(phrase)
+            return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+        resolved = self.context.resolve(parsed_preview, settings=settings)
+        if not resolved:
+            self._record_unknown_phrase(phrase)
+            return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+        return self._execute_resolved_intent(resolved, phrase, settings, catalog, engine)
     
     def run_step(self, step: dict, raw_input: str = "") -> bool:
         settings, _, engine = self._build_runtime()

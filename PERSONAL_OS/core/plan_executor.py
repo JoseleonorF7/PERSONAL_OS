@@ -1,5 +1,5 @@
 import time
-
+from voice.voice_listener import normalize_text
 from core.execution_engine import ExecutionEngine
 
 
@@ -111,3 +111,38 @@ def validate_and_execute_plan(
         pass
 
     return len(failed) == 0
+
+def resolve_pending_offer(phrase: str, memory) -> tuple[bool, list[dict] | None, str | None]:
+    """
+    Resuelve una oferta de código pendiente en memoria.
+    Devuelve (handled, steps_to_execute, direct_message).
+    """
+    pending_offer = memory.recall("pending_offer")
+    if not pending_offer or pending_offer.get("kind") != "code_actions":
+        return False, None, None
+
+    norm_offer = normalize_text(phrase)
+    if norm_offer in {"ambos", "los dos", "haz ambos", "guardalo y ejecutalo", "guarda y ejecuta", "si", "dale", "hazlo"}:
+        memory.forget("pending_offer")
+        return True, [{"action": "save_code"}, {"action": "run_workspace_script"}], None
+
+    if norm_offer in {"guardalo", "guarda", "solo guardalo", "guardalo en visual studio code", "guardalo en vscode"}:
+        memory.forget("pending_offer")
+        return True, [{"action": "save_code"}], None
+
+    if norm_offer in {"ejecutalo", "correlo", "pruebalo", "solo ejecutalo", "ejecuta"}:
+        memory.forget("pending_offer")
+        steps_offer = (
+            [{"action": "run_workspace_script"}]
+            if pending_offer.get("saved")
+            else [{"action": "save_code"}, {"action": "run_workspace_script"}]
+        )
+        return True, steps_offer, None
+
+    if norm_offer in {"no", "ninguno", "dejalo", "nada", "omitir"}:
+        memory.forget("pending_offer")
+        return True, None, "Entendido, lo dejo solo en memoria."
+
+    # Si dio otra orden distinta, limpiar oferta pendiente y seguir normal
+    memory.forget("pending_offer")
+    return False, None, None

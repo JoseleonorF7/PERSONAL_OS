@@ -1,14 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-12-02T16:59:11",
-            "input": "python main.py speak \"mis habilidades\"",
-            "intent": "open_file",
-            "target": "certificado_grado",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
-        },
-        {
             "timestamp": "2026-12-02T16:59:36",
             "input": "python main.py speak \"mis habilidades\"",
             "intent": "open_file",
@@ -1595,6 +1587,14 @@
         {
             "timestamp": "2026-12-04T16:03:13",
             "input": "estado",
+            "intent": "check_status",
+            "target": "",
+            "success": true,
+            "message": "Apps activas: chrome (chrome.exe), vscode (Code.exe)\nVentanas rastreadas: 0 | Proyecto activo: ninguno | Última app: ninguna"
+        },
+        {
+            "timestamp": "2026-12-04T16:07:46",
+            "input": "estado del sistema",
             "intent": "check_status",
             "target": "",
             "success": true,

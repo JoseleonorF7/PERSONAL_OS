@@ -1,12 +1,8 @@
-import json
-import re
-import subprocess
 import threading
 import time
-from PySide6.QtCore import QRectF, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
 from pathlib import Path
 
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QComboBox,
     QGroupBox,
@@ -25,194 +21,18 @@ from PySide6.QtWidgets import (
 )
 
 from core.command_router import CONFIG_DIR, CommandRouter, load_json
-from tools.processes import ProcessTool
+from ui.widgets import SpinnerWidget, _read_json_total_fast
+from ui.workers import (
+    CommandWorker,
+    ExplorerSearchWorker,
+    StatusRefreshWorker,
+    TTSWorker,
+    VoiceWorker,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PATHS_INDEX_FILE = BASE_DIR / "data" / "paths" / "paths.json"
 APPS_INDEX_FILE = BASE_DIR / "data" / "paths" / "apps_index.json"
-NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-
-
-def _read_json_total_fast(file_path: Path) -> int:
-    """Lee solo el campo 'total' en los primeros bytes sin cargar 7+ MB en RAM."""
-    if not file_path.is_file():
-        return 0
-    try:
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-            head = f.read(512)
-        m = re.search(r'"total"\s*:\s*(\d+)', head)
-        if m:
-            return int(m.group(1))
-        return json.loads(file_path.read_text(encoding="utf-8")).get("total", 0)
-    except Exception:
-        return 0
-
-
-class CommandWorker(QThread):
-    output_signal = Signal(str)
-    chat_signal = Signal(str, str)
-    confirm_signal = Signal(list, object, object)
-    done_signal = Signal(bool)
-
-    def __init__(self, phrase: str | None = None, step: dict | None = None, label: str = ""):
-        super().__init__()
-        self.phrase = phrase
-        self.step = step
-        self.label = label
-
-    def _ask_confirm(self, steps: list[dict]) -> bool:
-        event = threading.Event()
-        holder = {"ok": False}
-        self.confirm_signal.emit(steps, holder, event)
-        event.wait()
-        return holder["ok"]
-
-    def run(self):
-        try:
-            router = CommandRouter(
-                confirm_handler=self._ask_confirm,
-                output_handler=self.output_signal.emit,
-                chat_handler=self.chat_signal.emit,
-            )
-            if self.step is not None:
-                ok = router.run_step(self.step, raw_input=self.label)
-            else:
-                ok = router.run_phrase(self.phrase or "")
-            self.done_signal.emit(bool(ok))
-        except Exception as error:
-            self.output_signal.emit(f"Error inesperado: {error}")
-            self.done_signal.emit(False)
-
-
-class TTSWorker(QThread):
-    def __init__(self, text: str):
-        super().__init__()
-        self.text = text
-        from voice.tts_engine import TTSEngine
-        self.engine = TTSEngine()
-
-    def stop(self):
-        self.engine.stop()
-
-    def run(self):
-        self.engine.speak(self.text)
-
-    
-
-class StatusRefreshWorker(QThread):
-    """Consulta tasklist en hilo secundario para no congelar la interfaz."""
-    status_signal = Signal(list, list)
-
-    def run(self):
-        try:
-            from core.resource_tracker import ResourceTracker
-            expired_msgs = ResourceTracker().close_expired()
-            settings = load_json(CONFIG_DIR / "settings.json")
-            proc_tool = ProcessTool(settings)
-            running_set = {str(p).lower() for p in proc_tool.list_running_processes()}
-
-            proc_items = []
-            for key, proc_info in settings.get("processes", {}).items():
-                if not isinstance(proc_info, str):
-                    continue
-                estado = "ACTIVO" if proc_info.lower() in running_set else "cerrado"
-                proc_items.append(f"{key} ({proc_info}) — [{estado}]")
-            self.status_signal.emit(expired_msgs, proc_items)
-        except Exception:
-            pass
-
-
-class VoiceWorker(QThread):
-    recognized_signal = Signal(str)
-    error_signal = Signal(str)
-
-    def __init__(self, recognizer_holder: dict):
-        super().__init__()
-        self.recognizer_holder = recognizer_holder
-
-    def run(self):
-        try:
-            if self.recognizer_holder.get("instance") is None:
-                from voice.speech_recognition import SpeechRecognizer
-                self.recognizer_holder["instance"] = SpeechRecognizer()
-            text = self.recognizer_holder["instance"].listen_once()
-            self.recognized_signal.emit(text or "")
-        except Exception as error:
-            self.error_signal.emit(str(error))
-
-
-class ExplorerSearchWorker(QThread):
-    results_signal = Signal(list)
-    error_signal = Signal(str)
-
-    def __init__(self, mode: str, query: str):
-        super().__init__()
-        self.mode = mode
-        self.query = query
-
-    def run(self):
-        try:
-            from tools.app_discoverer import AppDiscoverer
-            from tools.content_search import ContentSearchTool
-            from tools.file_finder import FileFinder
-
-            results = []
-            if self.mode == "apps":
-                for m in AppDiscoverer().find(self.query, limit=25, min_score=0.45):
-                    if self.isInterruptionRequested():
-                        return
-                    results.append({"label": f"[APP/{m['kind']}] {m['name']}", "action": "app", "data": m})
-            elif self.mode == "files":
-                for m in FileFinder().find(self.query, limit=25):
-                    if self.isInterruptionRequested():
-                        return
-                    results.append({"label": f"[{m['type'].upper()}] {m['name']} — {m['path']}", "action": m["type"], "data": m})
-            elif self.mode == "content":
-                for m in ContentSearchTool().search(
-                    self.query, limit=15, cancel_check=self.isInterruptionRequested
-                ):
-                    results.append({"label": f"[CONTENIDO] {m['name']} — ...{m['snippet']}...", "action": "file", "data": m})
-
-            if not self.isInterruptionRequested():
-                self.results_signal.emit(results)
-        except Exception as error:
-            self.error_signal.emit(str(error))
-
-class SpinnerWidget(QWidget):
-    def __init__(self, size: int = 20, parent=None):
-        super().__init__(parent)
-        self._angle = 0
-        self._active = False
-        self.setFixedSize(size, size)
-        self._timer = QTimer(self)
-        self._timer.timeout.connect(self._tick)
-        self.hide()
-
-    def _tick(self):
-        self._angle = (self._angle + 24) % 360
-        self.update()
-
-    def start(self):
-        self._active = True
-        self.show()
-        self._timer.start(40)
-
-    def stop(self):
-        self._active = False
-        self._timer.stop()
-        self.hide()
-
-    def paintEvent(self, event):
-        if not self._active:
-            return
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
-        rect = QRectF(3, 3, self.width() - 6, self.height() - 6)
-        painter.setPen(QPen(QColor("#334155"), 2.5))
-        painter.drawEllipse(rect)
-        pen = QPen(QColor("#38bdf8"), 2.5, Qt.SolidLine, Qt.RoundCap)
-        painter.setPen(pen)
-        painter.drawArc(rect, -self._angle * 16, 110 * 16)
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()

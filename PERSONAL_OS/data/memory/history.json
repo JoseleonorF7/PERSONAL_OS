@@ -1,22 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-12-02T16:59:36",
-            "input": "python main.py speak \"mis habilidades\"",
-            "intent": "open_file",
-            "target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
-        },
-        {
-            "timestamp": "2026-12-02T17:00:44",
-            "input": "\"aprende que modo prueba es abrir chrome y abrir documentos\"",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
             "timestamp": "2026-12-02T17:01:51",
             "input": "dame todas las habilidades guardadas que tienes",
             "intent": "search_content",
@@ -1599,6 +1583,22 @@
             "target": "",
             "success": true,
             "message": "Apps activas: chrome (chrome.exe), vscode (Code.exe)\nVentanas rastreadas: 0 | Proyecto activo: ninguno | Última app: ninguna"
+        },
+        {
+            "timestamp": "2026-12-04T16:13:47",
+            "input": "abre googgle y gemini",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-04T16:13:47",
+            "input": "abre googgle y gemini",
+            "intent": "open_web",
+            "target": "gemini",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://gemini.google.com/app"
         }
     ]
 }

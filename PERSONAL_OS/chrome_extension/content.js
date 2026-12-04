@@ -1,7 +1,16 @@
 (() => {
-  const BRIDGE = "http://127.0.0.1:8765";
-
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sendBg = (msg) =>
+    new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage(msg, (resp) => {
+          if (chrome.runtime.lastError) resolve(null);
+          else resolve(resp);
+        });
+      } catch {
+        resolve(null);
+      }
+    });
 
   function isVisible(el) {
     if (!el) return false;
@@ -26,10 +35,20 @@
   }
 
   function findChatInput(learnedSel) {
-    if (learnedSel) {
-      const el = document.querySelector(learnedSel);
+    const knownSelectors = [
+      learnedSel,
+      "#prompt-textarea",
+      'rich-textarea [contenteditable="true"]',
+      'div.ql-editor[contenteditable="true"]',
+      'div[contenteditable="true"][role="textbox"]',
+      'textarea[placeholder]',
+    ].filter(Boolean);
+
+    for (const sel of knownSelectors) {
+      const el = document.querySelector(sel);
       if (isVisible(el)) return el;
     }
+
     const candidates = Array.from(
       document.querySelectorAll('textarea, [contenteditable="true"], [role="textbox"], input[type="search"], input[type="text"], input:not([type])')
     ).filter(isVisible);
@@ -42,8 +61,8 @@
       let score = rect.width * 0.05;
       if (el.getAttribute("contenteditable") === "true" || el.tagName === "TEXTAREA") score += 40;
       if (el.getAttribute("role") === "textbox") score += 30;
-      if (/pregunta|ask|message|mensaje|chat|buscar|search|prompt|escribe/.test(hint)) score += 50;
-      if (rect.top > window.innerHeight * 0.35) score += 20; // Típico chat abajo
+      if (/pregunta|ask|message|mensaje|chat|buscar|search|prompt|escribe|gemini|chatgpt/.test(hint)) score += 50;
+      if (rect.top > window.innerHeight * 0.35) score += 20;
       if (score > bestScore) {
         bestScore = score;
         best = el;
@@ -53,14 +72,24 @@
   }
 
   function findSubmitButton(learnedSel, inputEl) {
-    if (learnedSel) {
-      const btn = document.querySelector(learnedSel);
-      if (isVisible(btn) && !btn.disabled) return btn;
+    const known = [
+      learnedSel,
+      'button[data-testid="send-button"]',
+      'button.send-button',
+      'button[aria-label*="Enviar"]',
+      'button[aria-label*="Send"]',
+    ].filter(Boolean);
+
+    for (const sel of known) {
+      const btn = document.querySelector(sel);
+      if (isVisible(btn) && !btn.disabled && btn.getAttribute("aria-disabled") !== "true") {
+        return btn;
+      }
     }
     const buttons = Array.from(document.querySelectorAll('button, [role="button"]')).filter(isVisible);
     for (const btn of buttons) {
       const txt = `${btn.getAttribute("aria-label") || ""} ${btn.getAttribute("data-testid") || ""} ${btn.innerText || ""}`.toLowerCase();
-      if (/send|enviar|submit|preguntar|buscar/.test(txt) && !btn.disabled) {
+      if (/send|enviar|submit|preguntar|buscar/.test(txt) && !btn.disabled && btn.getAttribute("aria-disabled") !== "true") {
         return btn;
       }
     }
@@ -71,8 +100,17 @@
     return null;
   }
 
-  function typeText(el, text) {
+  function readInputValue(el) {
+    if (!el) return "";
+    if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") return el.value || "";
+    return (el.innerText || el.textContent || "").trim();
+  }
+
+  async function typeText(el, text) {
     el.focus();
+    el.click();
+    await sleep(120);
+
     if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
       const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
       const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
@@ -82,17 +120,32 @@
       el.dispatchEvent(new Event("change", { bubbles: true }));
       return;
     }
-    // Compatible con ProseMirror (ChatGPT) y Quill/Lit (Gemini/Claude)
+
+    // Método 1: Paste sintético (muy fiable en ProseMirror/ChatGPT y Quill/Gemini)
+    try {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", text);
+      const pasteEv = new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: dt });
+      el.dispatchEvent(pasteEv);
+      await sleep(150);
+    } catch {}
+
+    if (readInputValue(el).includes(text.slice(0, 12))) return;
+
+    // Método 2: execCommand insertText
     const sel = window.getSelection();
     const range = document.createRange();
     range.selectNodeContents(el);
     sel.removeAllRanges();
     sel.addRange(range);
-    const ok = document.execCommand("insertText", false, text);
-    if (!ok) {
-      el.innerText = text;
-      el.dispatchEvent(new InputEvent("input", { bubbles: true, data: text, inputType: "insertText" }));
-    }
+    document.execCommand("insertText", false, text);
+    await sleep(120);
+
+    if (readInputValue(el).includes(text.slice(0, 12))) return;
+
+    // Método 3: fallback DOM directo
+    el.innerText = text;
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, data: text, inputType: "insertText" }));
   }
 
   function pressEnter(el) {
@@ -106,55 +159,58 @@
     return (root?.innerText || "").trim();
   }
 
-  function extractNewAnswer(baselineText, promptText) {
-    // 1. Intentar bloques específicos de respuesta de IA si existen
-    const msgNodes = Array.from(
-      document.querySelectorAll('[data-message-author-role="assistant"], message-content, .markdown, article')
+  function getAssistantNodes() {
+    return Array.from(
+      document.querySelectorAll(
+        '[data-message-author-role="assistant"], model-response, message-content, .markdown.prose'
+      )
     ).filter(isVisible);
-
-    if (msgNodes.length > 0) {
-      const last = msgNodes[msgNodes.length - 1].innerText.trim();
-      if (last && last !== promptText && !baselineText.includes(last.slice(0, 80))) {
-        return last;
-      }
-    }
-    // 2. Fallback universal por diferencia respecto al estado previo (funciona en cualquier web)
-    const now = getMainText();
-    if (now.length > baselineText.length) {
-      const idx = now.indexOf(promptText);
-      let slice = idx >= 0 ? now.slice(idx + promptText.length) : now.slice(baselineText.length);
-      return slice.trim();
-    }
-    return now.slice(-2200);
   }
 
-  async function waitForStableAnswer(baselineText, promptText, maxWaitMs = 35000) {
+  async function waitForRealAnswer(baselineNodesCount, baselineText, promptText, maxWaitMs = 40000) {
     const start = Date.now();
     let lastText = "";
     let stableTicks = 0;
-    let sawGrowth = false;
 
     while (Date.now() - start < maxWaitMs) {
-      await sleep(600);
-      const current = extractNewAnswer(baselineText, promptText);
+      await sleep(700);
+
+      const nodes = getAssistantNodes();
+      let candidate = "";
+
+      if (nodes.length > baselineNodesCount) {
+        candidate = (nodes[nodes.length - 1].innerText || "").trim();
+      } else {
+        const now = getMainText();
+        if (now.length > baselineText.length + Math.min(promptText.length, 40) + 35) {
+          const idx = now.lastIndexOf(promptText.slice(0, 30));
+          candidate = (idx >= 0 ? now.slice(idx + promptText.length) : now.slice(baselineText.length)).trim();
+        }
+      }
+
       const isGenerating = Boolean(
-        document.querySelector('button[aria-label*="Stop"], button[aria-label*="Detener"], [data-testid*="stop"]')
+        document.querySelector(
+          'button[aria-label*="Stop"], button[aria-label*="Detener"], button[data-testid="stop-button"], .stop-icon'
+        )
       );
 
-      if (current.length > 15 && current !== promptText) {
-        sawGrowth = true;
-      }
-      if (sawGrowth && !isGenerating && current === lastText) {
-        stableTicks += 1;
-        if (stableTicks >= 3) {
-          return current;
+      if (candidate.length >= 25 && candidate !== promptText) {
+        if (!isGenerating && candidate === lastText) {
+          stableTicks += 1;
+          if (stableTicks >= 3) {
+            return { ok: true, text: candidate };
+          }
+        } else {
+          stableTicks = 0;
         }
-      } else {
-        stableTicks = 0;
+        lastText = candidate;
       }
-      lastText = current;
     }
-    return lastText || getMainText().slice(0, 1800);
+
+    if (lastText && lastText.length >= 25) {
+      return { ok: true, text: lastText };
+    }
+    return { ok: false, text: "", error: "No apareció una respuesta nueva de la IA (revisa si la sesión está iniciada)." };
   }
 
   function buildDomMap() {
@@ -176,138 +232,141 @@
   async function runTask(task) {
     const domain = location.hostname.replace(/^www\./, "");
     try {
-      // Esperar breve hidratación de SPAs (ChatGPT/Gemini)
       let inputEl = null;
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 14; i++) {
         inputEl = findChatInput(task.learned_selectors?.input_selector);
         if (inputEl || task.mode === "read_page") break;
-        await sleep(450);
+        await sleep(500);
       }
 
       if (task.mode === "read_page") {
         await sleep(1200);
-        await fetch(`${BRIDGE}/result`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ task_id: task.task_id, ok: true, domain, answer_text: getMainText().slice(0, 3000) }),
+        await sendBg({
+          type: "POS_RESULT",
+          payload: { task_id: task.task_id, ok: true, domain, answer_text: getMainText().slice(0, 3000) },
         });
         return;
       }
 
-      if (task.mode === "web_act" || !inputEl) {
-        const domRes = await fetch(`${BRIDGE}/plan_dom`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ goal: task.goal, elements: buildDomMap() }),
-        }).then((r) => r.json());
-
-        if (domRes.ok && domRes.plan) {
+      if (task.mode === "web_act" && !inputEl) {
+        const domRes = await sendBg({
+          type: "POS_PLAN_DOM",
+          payload: { goal: task.goal, elements: buildDomMap() },
+        });
+        if (domRes?.ok && domRes.plan) {
           const targetEl = document.querySelector(`[data-pos-id="${domRes.plan.element_id}"]`);
           if (targetEl) {
             if (domRes.plan.action === "click") {
+              sessionStorage.setItem("pos_after_nav", JSON.stringify({ task_id: task.task_id }));
               targetEl.click();
-              await sleep(1500);
-              await fetch(`${BRIDGE}/result`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
+              await sleep(1800);
+              sessionStorage.removeItem("pos_after_nav");
+              await sendBg({
+                type: "POS_RESULT",
+                payload: {
                   task_id: task.task_id,
                   ok: true,
                   domain,
                   answer_text: getMainText().slice(0, 2500),
                   learned_selectors: { action_selector: buildSelector(targetEl) },
-                }),
+                },
               });
               return;
             }
-            if (domRes.plan.action === "type_submit") {
-              inputEl = targetEl;
-            }
+            if (domRes.plan.action === "type_submit") inputEl = targetEl;
           }
         }
       }
 
       if (!inputEl) {
-        await fetch(`${BRIDGE}/result`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ task_id: task.task_id, ok: false, domain, error: "No se encontró campo de texto en la página." }),
+        await sendBg({
+          type: "POS_RESULT",
+          payload: { task_id: task.task_id, ok: false, domain, error: "No se encontró el cuadro de chat/búsqueda." },
         });
         return;
       }
 
-      const baseline = getMainText();
-      typeText(inputEl, task.prompt);
-      await sleep(350);
+      const baselineNodesCount = getAssistantNodes().length;
+      const baselineText = getMainText();
+
+      await typeText(inputEl, task.prompt);
+      await sleep(450);
+
+      if (!readInputValue(inputEl)) {
+        await sendBg({
+          type: "POS_RESULT",
+          payload: { task_id: task.task_id, ok: false, domain, error: "No se pudo escribir en el cuadro de texto." },
+        });
+        return;
+      }
+
+      if (task.mode === "web_act") {
+        sessionStorage.setItem("pos_after_nav", JSON.stringify({ task_id: task.task_id }));
+      }
 
       const submitBtn = findSubmitButton(task.learned_selectors?.submit_selector, inputEl);
       if (submitBtn) {
-        if (task.mode === "web_act") {
-        sessionStorage.setItem("pos_after_nav", JSON.stringify({ task_id: task.task_id }));
-        }
         submitBtn.click();
       } else {
         pressEnter(inputEl);
       }
+
+      const ans = await waitForRealAnswer(baselineNodesCount, baselineText, task.prompt);
       sessionStorage.removeItem("pos_after_nav");
-      const answer = await waitForStableAnswer(baseline, task.prompt);
-      await fetch(`${BRIDGE}/result`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+
+      await sendBg({
+        type: "POS_RESULT",
+        payload: {
           task_id: task.task_id,
-          ok: true,
+          ok: ans.ok,
           domain,
-          answer_text: answer,
-          learned_selectors: {
-            input_selector: buildSelector(inputEl),
-            submit_selector: submitBtn ? buildSelector(submitBtn) : "",
-          },
-        }),
+          answer_text: ans.text,
+          error: ans.error || "",
+          learned_selectors: ans.ok
+            ? {
+                input_selector: buildSelector(inputEl),
+                submit_selector: submitBtn ? buildSelector(submitBtn) : "",
+              }
+            : null,
+        },
       });
     } catch (err) {
-      await fetch(`${BRIDGE}/result`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task_id: task.task_id, ok: false, domain, error: String(err) }),
+      sessionStorage.removeItem("pos_after_nav");
+      await sendBg({
+        type: "POS_RESULT",
+        payload: { task_id: task.task_id, ok: false, domain, error: String(err) },
       });
     }
   }
 
-    async function checkPending() {
+  async function checkPending() {
     const afterNavRaw = sessionStorage.getItem("pos_after_nav");
     if (afterNavRaw) {
       sessionStorage.removeItem("pos_after_nav");
       try {
         const navTask = JSON.parse(afterNavRaw);
-        await sleep(1100);
-        await fetch(`${BRIDGE}/result`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        await sleep(1200);
+        await sendBg({
+          type: "POS_RESULT",
+          payload: {
             task_id: navTask.task_id,
             ok: true,
             domain: location.hostname.replace(/^www\./, ""),
             answer_text: getMainText().slice(0, 3000),
-          }),
+          },
         });
         return;
       } catch {}
     }
-    // ... resto igual ...
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const resp = await fetch(`${BRIDGE}/pending?url=${encodeURIComponent(location.href)}`);
-        if (!resp.ok) return;
-        const data = await resp.json();
-        if (data?.task) {
-          await runTask(data.task);
-          return;
-        }
-      } catch {
-        return; // PERSONAL_OS no está abierto -> salir sin gastar recursos
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const res = await sendBg({ type: "POS_POLL", url: location.href });
+      if (!res || !res.ok) return;
+      if (res.task) {
+        await runTask(res.task);
+        return;
       }
-      await sleep(600);
+      await sleep(500);
     }
   }
 

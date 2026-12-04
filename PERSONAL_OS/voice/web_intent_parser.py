@@ -4,9 +4,9 @@ from tools.browser import BrowserTool
 from tools.web_tools import WebTools
 
 WEB_VERBS = (
-    "busca", "buscame", "consulta", "investiga", "averigua",
-    "explicame", "dime", "pregunta", "preguntale", "preguntar",
-    "abre", "entra",
+    "busca", "buscame", "busques", "busces", "consulta", "investiga", "averigua",
+    "explicame", "dime", "pregunta", "preguntale", "preguntar", "preguntes",
+    "abre", "entra", "entres",
 )
 
 
@@ -24,7 +24,7 @@ def _fix_leading_typo(text: str) -> str:
         if s > best_s:
             best_s = s
             best_v = v
-    if best_v and best_s >= 0.78:
+    if best_v and best_s >= 0.70:
         words[0] = best_v
     return " ".join(words)
 
@@ -50,7 +50,7 @@ def _fuzzy_match_site(candidate: str, web_sites: dict, normalize_fn) -> str | No
 
 def _extract_profile_anywhere(text_seg: str, settings: dict) -> tuple[str, str]:
     m = re.search(
-        r"\s*(?:(?:desde|con|en|usando)\s+)?(?:el\s+|la\s+|mi\s+)?perfi[a-z]*(?:\s+(?:de|del|para|e))?\s+([a-z0-9._-]+)",
+        r"\s*(?:(?:entres|entra|ve|abre|usa)\s+a\s+|(?:desde|con|en|usando)\s+)?(?:el\s+|la\s+|mi\s+)?perfi[a-z]*(?:\s+(?:de|del|para|e))?\s+([a-z0-9._-]+)(?:\s+y\b)?",
         text_seg,
     )
     if not m:
@@ -58,7 +58,8 @@ def _extract_profile_anywhere(text_seg: str, settings: dict) -> tuple[str, str]:
     matched = BrowserTool(settings).find_profile(m.group(1).strip())
     if matched:
         cleaned = (text_seg[: m.start()] + " " + text_seg[m.end() :]).strip()
-        return " ".join(cleaned.split()), matched["directory"]
+        cleaned = re.sub(r"^(?:y|e)\s+", "", " ".join(cleaned.split())).strip()
+        return cleaned, matched["directory"]
     return text_seg.strip(), ""
 
 

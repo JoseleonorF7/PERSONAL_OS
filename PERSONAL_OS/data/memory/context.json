@@ -1,19 +1,20 @@
 {
     "active_project": "personal os",
     "last_project": "personal os",
-    "last_application": "vscode",
-    "last_resource": "documents",
-    "last_file": "C:\\Users\\Usuario\\Downloads\\INSTRUCCIONES DE INSTALACION.txt",
+    "last_application": "obsidian",
+    "last_resource": "after_university",
+    "last_file": "certificado_grado",
     "last_action": "open_web",
-    "last_target": "chatgpt",
-    "last_command": "busca en chagpt que e s la paciencia y para que sirve",
+    "last_target": "google",
+    "last_command": "preguntale a goglge en mi perfil semipersonal si posble enseñarrle a una IA local omo qwen 3 de ollama?",
     "last_steps": [
         {
             "action": "open_web",
-            "site": "chatgpt",
-            "query": "que e s la paciencia y para que sirve"
+            "site": "google",
+            "prompt": "si posble ensenarrle a una ia local omo qwen 3 de ollama",
+            "profile": "Profile 2"
         }
     ],
-    "last_profile": "Profile 11",
-    "last_site": "chatgpt"
+    "last_profile": "Profile 2",
+    "last_site": "google"
 }

@@ -3,10 +3,19 @@
         "chatgpt.com": {
             "ask_ai": {
                 "input_selector": "#pending-home-input",
-                "submit_selector": "button[aria-label=\"Send\"]",
-                "uses": 3,
+                "submit_selector": "button[aria-label=\"Enviar\"]",
+                "uses": 1,
                 "fail_count": 0,
-                "updated_at": "2026-12-03 17:19:38"
+                "updated_at": "2026-12-03 20:07:42"
+            }
+        },
+        "gemini.google.com": {
+            "ask_ai": {
+                "input_selector": "div[aria-label=\"Introduce\\ una\\ petición\\ para\\ Gemini\"]",
+                "submit_selector": "button[aria-label=\"Buscar\\ conversaciones\"]",
+                "uses": 1,
+                "fail_count": 0,
+                "updated_at": "2026-12-03 17:58:12"
             }
         }
     }

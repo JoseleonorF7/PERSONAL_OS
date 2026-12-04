@@ -87,7 +87,7 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
             hwnd=web.last_hwnd,
             ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
             max_active=max_active,
-            close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", True)),
+            close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
         )
         if notes:
             res.message = f"{res.message} ({'; '.join(notes)})"
@@ -110,7 +110,7 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
             hwnd=web.last_hwnd,
             ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
             max_active=max_active,
-            close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", True)),
+            close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
         )
         if notes:
             res.message = f"{res.message} ({'; '.join(notes)})"

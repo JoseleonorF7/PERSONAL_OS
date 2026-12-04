@@ -5,9 +5,11 @@ from ai.ollama_client import OllamaClient
 
 SYSTEM_SUMMARY = (
     "Eres un asistente personal cercano y claro. "
-    "El usuario te pidió investigar algo en internet y aquí tienes el texto obtenido de la página. "
-    "Explícale la respuesta en español de forma conversacional, directa y resumida "
-    "(máximo 5 frases o viñetas cortas), sin inventar datos fuera del texto."
+    "Resume en español lo que dice el 'Texto obtenido' de la web (máximo 5 frases). "
+    "REGLA ESTRICTA: Si el texto obtenido NO responde a la pregunta del usuario (por ejemplo solo muestra menús, "
+    "botones de login o no tiene relación), responde EXACTAMENTE: "
+    "'La página no devolvió una respuesta clara para esa consulta.' "
+    "PROHIBIDO inventar precios, datos o responder con tu propia memoria."
 )
 
 
@@ -27,6 +29,8 @@ class ResponseSummarizer:
 
     def summarize(self, question: str, source_name: str, raw_answer: str) -> str:
         raw_clean = re.sub(r"\n{3,}", "\n\n", (raw_answer or "").strip())
+        if len(raw_clean) < 25 or raw_clean.lower() == (question or "").strip().lower():
+            return f"Abrí {source_name}, pero no apareció una respuesta nueva para resumir."
         if not raw_clean:
             return f"Abrí {source_name}, pero no pude extraer texto de respuesta todavía."
 

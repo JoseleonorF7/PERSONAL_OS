@@ -1,230 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-12-01T20:29:00",
-            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-12-01T20:29:00",
-            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-12-01T20:29:00",
-            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T20:29:13",
-            "input": "Prepara mi entorno de investigación",
-            "intent": "open_app",
-            "target": "obsidian",
-            "success": true,
-            "message": "Aplicación iniciada: obsidian"
-        },
-        {
-            "timestamp": "2026-12-01T20:29:13",
-            "input": "Prepara mi entorno de investigación",
-            "intent": "open_resource",
-            "target": "after_university",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY"
-        },
-        {
-            "timestamp": "2026-12-01T20:30:09",
-            "input": "Prepara mi entorno de investigación avanzada",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "No existe un entorno configurado llamado investigación avanzada."
-        },
-        {
-            "timestamp": "2026-12-01T20:30:12",
-            "input": "Abre la carpeta C:/Windows/System32",
-            "intent": "open_folder",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado por seguridad: Ruta bloqueada por seguridad del sistema: C:\\Windows\\System32"
-        },
-        {
-            "timestamp": "2026-12-01T20:30:20",
-            "input": "Ejecuta un comando de PowerShell",
-            "intent": "security_block",
-            "target": "",
-            "success": false,
-            "message": "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
-        },
-        {
-            "timestamp": "2026-12-01T20:30:50",
-            "input": "Ejecuta el script extraer rutas",
-            "intent": "confirm_cancel",
-            "target": "",
-            "success": false,
-            "message": "Ejecución cancelada por el usuario (acción sensible)."
-        },
-        {
-            "timestamp": "2026-12-01T20:30:54",
-            "input": "Ejecuta el script extraer rutas",
-            "intent": "run_script",
-            "target": "extraer_rutas",
-            "success": true,
-            "message": "Script ejecutado: path_manager.py"
-        },
-        {
-            "timestamp": "2026-12-01T20:39:11",
-            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-12-01T20:39:12",
-            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-12-01T20:39:13",
-            "input": "Abre Chrome, documentos y mi proyecto Personal OS",
-            "intent": "open_project",
-            "target": "personal os",
-            "success": true,
-            "message": "Proyecto abierto en VS Code: C:\\Users\\Usuario\\Desktop\\PERSONAL_OS"
-        },
-        {
-            "timestamp": "2026-12-01T21:01:17",
-            "input": "Prepara mi entorno de investigacion",
-            "intent": "open_app",
-            "target": "obsidian",
-            "success": true,
-            "message": "Aplicación iniciada: obsidian"
-        },
-        {
-            "timestamp": "2026-12-01T21:01:17",
-            "input": "Prepara mi entorno de investigacion",
-            "intent": "open_resource",
-            "target": "after_university",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY"
-        },
-        {
-            "timestamp": "2026-12-01T21:01:52",
-            "input": "cierra obsidian",
-            "intent": "confirm_cancel",
-            "target": "",
-            "success": false,
-            "message": "Ejecución cancelada por el usuario (acción sensible)."
-        },
-        {
-            "timestamp": "2026-12-02T11:51:05",
-            "input": "calculadora",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': calculadora"
-        },
-        {
-            "timestamp": "2026-12-02T11:52:03",
-            "input": "\"Abre Calculadora\"",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': calculadora"
-        },
-        {
-            "timestamp": "2026-12-02T11:58:02",
-            "input": "abre 'Cisco Packet Tracer'",
-            "intent": "open_discovered_app",
-            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Cisco Packet Tracer/Cisco Packet Tracer.lnk",
-            "success": true,
-            "message": "Programa iniciado: Cisco Packet Tracer"
-        },
-        {
-            "timestamp": "2026-12-02T12:09:38",
-            "input": "\"Abre calculadora\"",
-            "intent": "open_discovered_app",
-            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
-            "success": true,
-            "message": "Aplicación iniciada: Calculator"
-        },
-        {
-            "timestamp": "2026-12-02T12:19:59",
-            "input": "\"Abre calculadora\"",
-            "intent": "open_discovered_app",
-            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
-            "success": true,
-            "message": "Aplicación iniciada: Calculator"
-        },
-        {
-            "timestamp": "2026-12-02T12:20:32",
-            "input": "\"Cierra calculadora\"",
-            "intent": "close_process",
-            "target": "calculadora",
-            "success": true,
-            "message": "Proceso cerrado: CalculatorApp.exe"
-        },
-        {
-            "timestamp": "2026-12-02T12:20:35",
-            "input": "\"Cierra explorer\"",
-            "intent": "close_process",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado por seguridad: Proceso crítico protegido por seguridad: explorer.exe"
-        },
-        {
-            "timestamp": "2026-12-02T12:21:02",
-            "input": "\"Cierra explorer\"",
-            "intent": "close_process",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado por seguridad: Proceso crítico protegido por seguridad: explorer.exe"
-        },
-        {
-            "timestamp": "2026-12-02T12:21:40",
-            "input": "abre documentos.",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-12-02T12:22:44",
-            "input": "abre grom",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': grom"
-        },
-        {
-            "timestamp": "2026-12-02T12:28:57",
-            "input": "En el video, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre, abre",
-            "intent": "open_resource",
-            "target": "videos",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Videos"
-        },
-        {
-            "timestamp": "2026-12-02T12:29:16",
-            "input": "Abre documentos.",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
             "timestamp": "2026-12-02T12:29:34",
             "input": "Cierra documentos.",
             "intent": "close_process",
@@ -1599,6 +1375,230 @@
             "target": "chatgpt",
             "success": true,
             "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt copiado al portapapeles (Ctrl+V) (Cerrado previo (Web google))"
+        },
+        {
+            "timestamp": "2026-12-03T17:56:11",
+            "input": "busca en chatgpt en mi perfil de jugadores un juego de 2 en la misma pantalla que tarte de agentes especielaes salvado a rehenes de secuestradores",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://chatgpt.com/ | Respuesta recibida de chatgpt"
+        },
+        {
+            "timestamp": "2026-12-03T17:56:48",
+            "input": "preguntale chatgpt en mi perfil de jugadores un juego de 2 en la misma pantalla que tarte de agentes especielaes salvado a rehenes de secuestradores",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://chatgpt.com/ | Respuesta recibida de chatgpt"
+        },
+        {
+            "timestamp": "2026-12-03T17:58:33",
+            "input": "preguntale a gemini desde mi perfil personal que si a cuanto esta la canasta de huevos en colombia hoy",
+            "intent": "open_web",
+            "target": "gemini",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://gemini.google.com/app | Respuesta recibida de gemini (Cerrado previo (Web chatgpt))"
+        },
+        {
+            "timestamp": "2026-12-03T18:17:52",
+            "input": "preguntale a chatgpt que es un abismo llamo a otro abismo",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T18:19:04",
+            "input": "preguntale a chatgpt que es un abismo llamo a otro abismo",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T18:19:15",
+            "input": "busca en el perfil de jugadores juegos de 2 de modo rpg en el mismo pc",
+            "intent": "find_file",
+            "target": "perfil jugadores 2 modo rpg mismo pc",
+            "success": true,
+            "message": "No se encontraron archivos para 'perfil jugadores 2 modo rpg mismo pc'"
+        },
+        {
+            "timestamp": "2026-12-03T18:19:36",
+            "input": "busca en el perfil de google de jugadores juegos de 2 de modo rpg en el mismo pc",
+            "intent": "find_file",
+            "target": "perfil google jugadores 2 modo rpg mismo pc",
+            "success": true,
+            "message": "No se encontraron archivos para 'perfil google jugadores 2 modo rpg mismo pc'"
+        },
+        {
+            "timestamp": "2026-12-03T18:26:46",
+            "input": "abre calculadora",
+            "intent": "open_discovered_app",
+            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+            "success": true,
+            "message": "Aplicación iniciada: Calculator"
+        },
+        {
+            "timestamp": "2026-12-03T18:26:59",
+            "input": "abre bad ice cream 2",
+            "intent": "open_discovered_app",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 2.exe",
+            "success": true,
+            "message": "Juego/programa iniciado: Bad Ice Cream 2"
+        },
+        {
+            "timestamp": "2026-12-03T18:27:51",
+            "input": "abre bad ice cream 3",
+            "intent": "open_discovered_app",
+            "target": "C:/Users/Usuario/Desktop/DISCO D/GAMES/ICE CREAM/Bad Ice Cream 1 2 y 3/Bad Ice Cream 3.exe",
+            "success": true,
+            "message": "Juego/programa iniciado: Bad Ice Cream 3"
+        },
+        {
+            "timestamp": "2026-12-03T18:31:32",
+            "input": "preguntale a chatgpt que es la paciencia",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt copiado al portapapeles (Ctrl+V) (Cerrado por límite de PC (Calculator))"
+        },
+        {
+            "timestamp": "2026-12-03T18:31:49",
+            "input": "investiga que es la paciencia en google",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.google.com/search?q=que+es+la+paciencia"
+        },
+        {
+            "timestamp": "2026-12-03T18:33:32",
+            "input": "abre word",
+            "intent": "open_discovered_app",
+            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Word.lnk",
+            "success": true,
+            "message": "Programa iniciado: Word"
+        },
+        {
+            "timestamp": "2026-12-03T18:34:55",
+            "input": "abre mi perfil de goggle de jugadores y bucsa los juegos poki",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': chrome-profiles"
+        },
+        {
+            "timestamp": "2026-12-03T18:35:35",
+            "input": "1062955164",
+            "intent": "open_file",
+            "target": "certificado_grado",
+            "success": true,
+            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\Acta de grado - universidad.pdf"
+        },
+        {
+            "timestamp": "2026-12-03T18:38:38",
+            "input": "abre gemini y pregunatle a cuanto esta el dolar hoy",
+            "intent": "open_web",
+            "target": "gemini",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://gemini.google.com/app"
+        },
+        {
+            "timestamp": "2026-12-03T18:39:50",
+            "input": "abre yotube",
+            "intent": "open_discovered_app",
+            "target": "C:/Users/Usuario/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Aplicaciones de Chrome/YouTube.lnk",
+            "success": true,
+            "message": "Programa iniciado: YouTube"
+        },
+        {
+            "timestamp": "2026-12-03T18:42:40",
+            "input": "abre ajustes",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': chrome://settings"
+        },
+        {
+            "timestamp": "2026-12-03T18:43:53",
+            "input": "cierra visual studio code",
+            "intent": "confirm_cancel",
+            "target": "",
+            "success": false,
+            "message": "Ejecución cancelada por el usuario (acción sensible)."
+        },
+        {
+            "timestamp": "2026-12-03T18:45:29",
+            "input": "open obsidian",
+            "intent": "open_app",
+            "target": "obsidian",
+            "success": true,
+            "message": "Aplicación iniciada: obsidian"
+        },
+        {
+            "timestamp": "2026-12-03T18:46:10",
+            "input": "cierra la calculadora",
+            "intent": "close_process",
+            "target": "calculator",
+            "success": true,
+            "message": "Proceso cerrado: CalculatorApp.exe"
+        },
+        {
+            "timestamp": "2026-12-03T18:47:20",
+            "input": "modo investigacion",
+            "intent": "open_app",
+            "target": "obsidian",
+            "success": true,
+            "message": "Aplicación iniciada: obsidian"
+        },
+        {
+            "timestamp": "2026-12-03T18:47:21",
+            "input": "modo investigacion",
+            "intent": "open_resource",
+            "target": "after_university",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY"
+        },
+        {
+            "timestamp": "2026-12-03T20:08:27",
+            "input": "preguntale a chatgpt desde mi perfil de jugadores juegos de 2 para pc modo rpg en la misma pantalla",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: jugadores (Profile 11)) -> https://chatgpt.com/ | Respuesta recibida de chatgpt"
+        },
+        {
+            "timestamp": "2026-12-03T20:11:14",
+            "input": "consulta en mi perfil semipersonal es posble enseñarrle a una IA local omo qwen 3 de ollama?",
+            "intent": "list_skills",
+            "target": "",
+            "success": true,
+            "message": "Todavía no me has enseñado habilidades nuevas."
+        },
+        {
+            "timestamp": "2026-12-03T20:11:25",
+            "input": "consulta en mi perfil semipersonal es posble enseñarrle a una IA local omo qwen 3 de ollama?",
+            "intent": "search_content",
+            "target": "Qwen 3",
+            "success": true,
+            "message": "No se encontró contenido coincidente para 'Qwen 3'."
+        },
+        {
+            "timestamp": "2026-12-03T20:11:51",
+            "input": "consulta en mi perfil semipersonal es posble enseñarrle a una IA local omo qwen 3 de ollama?",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': scripts/extraer_rutas"
+        },
+        {
+            "timestamp": "2026-12-03T20:13:22",
+            "input": "preguntale a goglge en mi perfil semipersonal si posble enseñarrle a una IA local omo qwen 3 de ollama?",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Semipersonal (Profile 2)) -> https://www.google.com/search?q=si+posble+ensenarrle+a+una+ia+local+omo+qwen+3+de+ollama | Respuesta recibida de google"
         }
     ]
 }

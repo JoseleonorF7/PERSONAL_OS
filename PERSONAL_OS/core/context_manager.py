@@ -108,6 +108,9 @@ class ContextManager:
                 return {"intent": "step", "step": {"action": "close_process", "target": last_app}}
 
             if target_type == "repeat_last":
+                last_steps = self.memory.recall("last_steps")
+                if isinstance(last_steps, list) and last_steps:
+                    return {"intent": "step", "step": last_steps[0]}
                 last_action = self.memory.recall("last_action")
                 last_target = self.memory.recall("last_target")
                 if not last_action or not last_target:

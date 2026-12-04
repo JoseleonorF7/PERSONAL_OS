@@ -242,6 +242,12 @@ def interpret_instruction(
     padded = f" {stripped} "
 
     web_stripped = _strip_lead_ins(_normalize_for_web(text))
+    
+    if stripped in REPEAT_PHRASES or re.match(
+        r"^(?:repite|busca\s+otra\s+vez|haz\s+otra\s+vez|otra\s+vez)\s+(?:la\s+instruccion|lo\s+ultimo|eso|la\s+orden|anterior)",
+        stripped,
+    ):
+        return {"intent": "context", "target_type": "repeat_last"}
     web_intent = parse_web_intent(web_stripped, settings, normalize_text)
     if web_intent:
         return web_intent

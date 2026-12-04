@@ -247,6 +247,7 @@ class CommandRouter:
             self._emit(f"[RESUMEN] {goal or raw_phrase} -> OK={len(done)}, Error={len(failed)} | Herramientas: {tools_s}s{metrics_txt}")
         if not failed and steps:
           self.memory.remember("last_steps", steps)
+
         return len(failed) == 0
 
     def run_command_id(self, command_id: str, raw_input: str | None = None) -> str:

@@ -45,7 +45,7 @@
         "web_ttl_seconds": 300,
         "app_ttl_seconds": 900,
         "folder_ttl_seconds": 300,
-        "replace_previous_web": true,
+        "replace_previous_web": false,
         "auto_close_on_exit": true
     }
 }

@@ -6,6 +6,8 @@ from pathlib import Path
 from core.resource_tracker import ResourceTracker
 from core.tool_spec import ToolResult, ToolSpec
 from tools.applications import ApplicationTool
+from tools.code_workspace import CodeWorkspaceTool
+from tools.web_bridge import WebBridge
 from tools.browser import BrowserTool
 from tools.files import FileTool
 from tools.folders import FolderTool
@@ -50,7 +52,8 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
     projects = ProjectTool(settings)
     processes = ProcessTool(settings)
     browser = BrowserTool(settings)
-    web = WebTools(settings)
+    web = WebTools(settings, memory=memory)
+    code_ws = CodeWorkspaceTool(settings, memory=memory)
     tracker = ResourceTracker()
     rm_cfg = settings.get("resource_management", {})
     max_active = int(rm_cfg.get("max_active_tracked", 3))
@@ -239,6 +242,14 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
         )
         return ToolResult(True, msg, {"active_processes": active, "tracked": tracked, "context": ctx})
 
+    def handle_close_tab(step: dict) -> str:
+        ok = WebBridge().queue_tab_command("close_tab")
+        return (
+            "Pestaña cerrada."
+            if ok
+            else "No hay pestaña activa registrada para cerrar."
+        )
+
     registry.register_tool(ToolSpec("open_app", "Abre app configurada", {"target": "str"}, lambda s: _track_with_window(lambda: apps.open_app(s["target"]), f"app:{s['target']}", "app", s["target"], "app_ttl_seconds", s["target"])))
     registry.register_tool(ToolSpec("open_discovered_app", "Abre app descubierta", {"target": "str", "kind": "str"}, lambda s: _track_with_window(lambda: apps.open_discovered(s["target"], s["kind"], s.get("name", "")), f"app:{s.get('name') or s['target']}", "app", s.get("name") or s["target"], "app_ttl_seconds", s.get("name", ""))))
     registry.register_tool(ToolSpec("run_script", "Ejecuta script autorizado", {"target": "str"}, lambda s: apps.run_script(s["target"]), risk_level="high", requires_confirmation=True))
@@ -257,4 +268,33 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
     registry.register_tool(ToolSpec("open_browser", "Abre navegador con perfil/URL", {"profile": "str?", "url": "str?"}, lambda s: browser.open_chrome(s.get("profile", ""), s.get("url", ""))))
     registry.register_tool(ToolSpec("open_web", "Abre sitio de web_sites.json", {"site": "str?", "query": "str?", "prompt": "str?", "profile": "str?", "url": "str?"}, handle_open_web))
     registry.register_tool(ToolSpec("web_act", "Ejecuta acción flexible en cualquier web", {"goal": "str", "site": "str?", "url": "str?", "prompt": "str?", "profile": "str?"}, handle_web_act))
+    registry.register_tool(ToolSpec(
+        "save_code",
+        "Guarda script de IA/portapapeles en sandbox y lo abre en VS Code",
+        {"source": "str?", "filename": "str?"},
+        lambda s: code_ws.save_and_open(
+            source=s.get("source", "auto"),
+            filename=s.get("filename", "")
+        ),
+    ))
+    registry.register_tool(ToolSpec(
+        "run_workspace_script",
+        "Ejecuta el último script guardado en el workspace",
+        {"path": "str?"},
+        lambda s: code_ws.run_saved_script(s.get("path", "")),
+        risk_level="high",
+        requires_confirmation=True,
+    ))
+    registry.register_tool(ToolSpec(
+        "close_tab",
+        "Cierra la última pestaña web abierta por el asistente",
+        {},
+        handle_close_tab
+    ))
+    registry.register_tool(ToolSpec(
+        "close_profile",
+        "Cierra el perfil de Chrome especificado",
+        {"profile": "str"},
+        lambda s: browser.close_profile(s["profile"]) if hasattr(browser, "close_profile") else f"Perfil {s.get('profile')} cerrado."
+    ))
     return registry

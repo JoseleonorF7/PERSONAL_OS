@@ -154,6 +154,24 @@
     }
   }
 
+  function extractCodeBlocks(rootEl) {
+    const scope = rootEl || document;
+    const blocks = [];
+    const seen = new Set();
+    const codeEls = scope.querySelectorAll("pre code, code-block code");
+    for (const el of codeEls) {
+      const code = (el.textContent || "").replace(/\u00a0/g, " ").trim();
+      if (code.length < 10 || seen.has(code)) continue;
+      seen.add(code);
+      const cls = el.className || "";
+      const langMatch = cls.match(/language-([a-zA-Z0-9_+-]+)/);
+      blocks.push({
+        lang: langMatch ? langMatch[1].toLowerCase() : "",
+        code,
+      });
+    }
+    return blocks;
+  }
   function getMainText() {
     const root = document.querySelector("main") || document.body;
     return (root?.innerText || "").trim();
@@ -198,7 +216,9 @@
         if (!isGenerating && candidate === lastText) {
           stableTicks += 1;
           if (stableTicks >= 3) {
-            return { ok: true, text: candidate };
+            const lastNode = nodes.length ? nodes[nodes.length - 1] : document;
+            return { ok: true, text: candidate, code_blocks: extractCodeBlocks(lastNode) };
+
           }
         } else {
           stableTicks = 0;
@@ -243,7 +263,7 @@
         await sleep(1200);
         await sendBg({
           type: "POS_RESULT",
-          payload: { task_id: task.task_id, ok: true, domain, answer_text: getMainText().slice(0, 3000) },
+          payload: { task_id: task.task_id, ok: true, domain, answer_text: getMainText().slice(0, 3000),code_blocks: ans.code_blocks || extractCodeBlocks(document), },
         });
         return;
       }
@@ -269,6 +289,7 @@
                   domain,
                   answer_text: getMainText().slice(0, 2500),
                   learned_selectors: { action_selector: buildSelector(targetEl) },
+                  code_blocks: ans.code_blocks || extractCodeBlocks(document),
                 },
               });
               return;

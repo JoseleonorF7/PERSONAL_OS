@@ -4,9 +4,9 @@
             "ask_ai": {
                 "input_selector": "#pending-home-input",
                 "submit_selector": "button[aria-label=\"Enviar\"]",
-                "uses": 1,
-                "fail_count": 0,
-                "updated_at": "2026-12-03 20:07:42"
+                "uses": 2,
+                "fail_count": 1,
+                "updated_at": "2026-12-03 20:20:38"
             }
         },
         "gemini.google.com": {

@@ -36,7 +36,7 @@ class OllamaClient:
             "model": self.model,
             "stream": False,
             "think": False,
-            "keep_alive": "90s",
+            "keep_alive": "5m",
             "format": schema if schema else "json",
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -95,3 +95,49 @@ class OllamaClient:
                     pass
             print(f"\n[ERROR JSON]: {error}\n[RESPUESTA]:\n{content}\n", flush=True)
             raise ValueError("Qwen3 devolvió un JSON inválido o incompleto.")
+
+    def generate_text(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.35
+    ) -> str:
+        payload = {
+            "model": self.model,
+            "stream": True,
+            "think": False,
+            "keep_alive": "10m",
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "options": {
+                "temperature": temperature,
+                "num_ctx": self.num_ctx,
+                "num_thread": self.num_thread,
+                "num_predict": self.num_predict,
+            },
+        }
+        req = urllib.request.Request(
+            f"{self.base_url}/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        chunks: list[str] = []
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            for raw_line in resp:
+                if not raw_line.strip():
+                    continue
+                part = json.loads(raw_line.decode("utf-8"))
+                delta = part.get("message", {}).get("content", "")
+                if delta:
+                    chunks.append(delta)
+                if part.get("done"):
+                    break
+        return re.sub(
+            r"<think>.*?</think>",
+            "",
+            "".join(chunks),
+            flags=re.DOTALL
+        ).strip()

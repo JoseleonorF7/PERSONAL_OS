@@ -16,11 +16,16 @@
         "open_browser",
         "open_web",
         "web_act",
-        "cleanup_resources"
+        "cleanup_resources",
+        "save_code",
+        "run_workspace_script",
+        "close_tab",
+        "close_profile"
     ],
     "confirm_actions": [
         "close_process",
-        "run_script"
+        "run_script",
+        "run_workspace_script"
     ],
     "blocked_actions": [
         "run_shell",

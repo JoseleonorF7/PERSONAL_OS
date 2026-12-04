@@ -214,3 +214,27 @@ def close_window_gracefully(hwnd: int) -> bool:
     if not is_window_alive(hwnd):
         return False
     return bool(user32.PostMessageW(hwnd, WM_CLOSE, 0, 0))
+
+
+kernel32.GlobalSize.argtypes = [ctypes.c_void_p]
+kernel32.GlobalSize.restype = ctypes.c_size_t
+user32.GetClipboardData.argtypes = [wintypes.UINT]
+user32.GetClipboardData.restype = ctypes.c_void_p
+
+
+def read_from_clipboard_fast() -> str:
+    if not user32.OpenClipboard(None):
+        return ""
+    try:
+        h_data = user32.GetClipboardData(CF_UNICODETEXT)
+        if not h_data:
+            return ""
+        ptr = kernel32.GlobalLock(h_data)
+        if not ptr:
+            return ""
+        try:
+            return ctypes.wstring_at(ptr) or ""
+        finally:
+            kernel32.GlobalUnlock(h_data)
+    finally:
+        user32.CloseClipboard()

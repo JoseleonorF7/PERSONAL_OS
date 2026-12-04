@@ -143,58 +143,6 @@ if __name__ == "__main__":
     main()
 ```
 
-### update_voice_listener.py
-```py
-import re
-
-with open('C:/Users/Usuario/Desktop/PERSONAL_OS/personal_os/voice/voice_listener.py', 'r', encoding='utf-8') as f:
-    content = f.read()
-
-# Replace SequenceMatcher calls with sequence_score
-content = re.sub(r'r = SequenceMatcher\(None, norm, k\)\.ratio\(\)', 'r = sequence_score(norm, k)', content)
-content = re.sub(r'score = SequenceMatcher\(None, cand, key_norm\)\.ratio\(\)', 'score = sequence_score(cand, key_norm)', content)
-
-# Replace _match_key function with wrapper
-old_match_key = '''def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
-    if not target_phrase or not section:
-        return None
-
-    candidates = [target_phrase, _apply_synonym(target_phrase)]
-
-    for cand in candidates:
-        for key in section:
-            key_norm = normalize_text(key)
-            base_norm = key_norm
-            for suf in strip_suffixes:
-                if base_norm.endswith(" " + suf):
-                    base_norm = base_norm[: -(len(suf) + 1)].strip()
-            if cand == key_norm or cand == base_norm:
-                return key
-
-    best_key = None
-    best_score = 0.0
-    for cand in candidates:
-        for key in section:
-            key_norm = normalize_text(key)
-            score = sequence_score(cand, key_norm)
-            if score > best_score:
-                best_score = score
-                best_key = key
-
-    return best_key if best_score >= 0.80 else None'''
-
-new_match_key = '''def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
-    """Wrapper using shared.find_best_key for consistency."""
-    return find_best_key(target_phrase, section, normalize_text, strip_suffixes, 0.80)'''
-
-content = content.replace(old_match_key, new_match_key)
-
-with open('C:/Users/Usuario/Desktop/PERSONAL_OS/personal_os/voice/voice_listener.py', 'w', encoding='utf-8') as f:
-    f.write(content)
-
-print('Done')
-```
-
 ### ai\ollama_client.py
 ```py
 import json
@@ -235,7 +183,7 @@ class OllamaClient:
             "model": self.model,
             "stream": False,
             "think": False,
-            "keep_alive": "90s",
+            "keep_alive": "5m",
             "format": schema if schema else "json",
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -294,20 +242,170 @@ class OllamaClient:
                     pass
             print(f"\n[ERROR JSON]: {error}\n[RESPUESTA]:\n{content}\n", flush=True)
             raise ValueError("Qwen3 devolvió un JSON inválido o incompleto.")
+
+    def generate_text(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.35
+    ) -> str:
+        payload = {
+            "model": self.model,
+            "stream": True,
+            "think": False,
+            "keep_alive": "10m",
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "options": {
+                "temperature": temperature,
+                "num_ctx": self.num_ctx,
+                "num_thread": self.num_thread,
+                "num_predict": self.num_predict,
+            },
+        }
+        req = urllib.request.Request(
+            f"{self.base_url}/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        chunks: list[str] = []
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            for raw_line in resp:
+                if not raw_line.strip():
+                    continue
+                part = json.loads(raw_line.decode("utf-8"))
+                delta = part.get("message", {}).get("content", "")
+                if delta:
+                    chunks.append(delta)
+                if part.get("done"):
+                    break
+        return re.sub(
+            r"<think>.*?</think>",
+            "",
+            "".join(chunks),
+            flags=re.DOTALL
+        ).strip()
+```
+
+### ai\response_summarizer.py
+```py
+import json
+import re
+from pathlib import Path
+from ai.ollama_client import OllamaClient
+from shared.json_utils import load_json
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+PERSONA_FILE = BASE_DIR / "config" / "assistant_persona.json"
+PREFERENCES_FILE = BASE_DIR / "config" / "preferences.json"
+
+
+class ResponseSummarizer:
+    def __init__(self, client: OllamaClient | None = None):
+        self.client = client or OllamaClient(num_ctx=1536, num_thread=4, num_predict=240, timeout=60)
+
+    def _build_system_prompt(self, detail_mode: str = "medium") -> str:
+        p = load_json(PERSONA_FILE, {})
+        role = p.get("role", "Eres un asistente personal claro y directo.")
+        tone = " ".join(p.get("tone", []))
+        style = " ".join(p.get("style", []))
+        avoid = " ".join(p.get("avoid", []))
+        
+        length_instr = {
+            "short": "Proporciona una síntesis muy breve y concisa con únicamente los datos esenciales.",
+            "medium": "Proporciona una síntesis equilibrada de los puntos clave.",
+            "long": "Proporciona una síntesis completa y detallada, conservando los detalles importantes.",
+        }.get(detail_mode, "Proporciona una síntesis equilibrada de los puntos clave.")
+
+        return (
+            f"{role} {tone} {style} {avoid} "
+            f"{length_instr} "
+            "Si el 'Contenido' no contiene información útil para responder la pregunta, "
+            "di exactamente: 'La página no devolvió una respuesta clara para esa consulta.'"
+        ).strip()
+
+    def _clean_raw(self, text: str) -> str:
+        t = re.sub(
+            r"^(?:ChatGPT dijo:|Gemini dijo:|Dijiste:)\s*",
+            "",
+            (text or "").strip(),
+            flags=re.IGNORECASE
+        )
+        lines = [
+            ln.strip()
+            for ln in t.splitlines()
+            if len(ln.strip()) > 20 or ":" in ln
+        ]
+        t = "\n".join(lines) if lines else t
+        return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+    def _fallback_extract(self, raw_text: str, max_chars: int = 420) -> str:
+        clean = re.sub(r"\s+", " ", raw_text).strip()
+        if len(clean) <= max_chars:
+            return clean
+        cut = clean[:max_chars]
+        last_dot = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+        if last_dot > 120:
+            return cut[: last_dot + 1]
+        return cut.rstrip() + "..."
+
+    def _load_response_detail(self) -> str:
+        try:
+            prefs = load_json(PREFERENCES_FILE, {})
+            detail = prefs.get("response_detail") or prefs.get("detail_mode") or prefs.get("detail")
+            if detail and str(detail).lower() in ("short", "medium", "long"):
+                return str(detail).lower()
+        except Exception:
+            pass
+        return "medium"
+
+    def summarize(self, question: str, source_name: str, raw_answer: str, detail_mode: str = "") -> str:
+        mode = (detail_mode or "").strip().lower()
+        if mode not in ("short", "medium", "long"):
+            mode = self._load_response_detail()
+
+        raw_clean = self._clean_raw(raw_answer)
+        if len(raw_clean) < 25 or raw_clean.lower() == (question or "").strip().lower():
+            return f"Abrí {source_name}, pero no apareció una respuesta nueva para resumir."
+
+        snippet = raw_clean[:1600]
+        if not self.client.is_available():
+            return self._fallback_extract(snippet)
+
+        user_prompt = (
+            f"Pregunta: {question}\n"
+            f"Fuente: {source_name}\n"
+            f"Contenido:\n{snippet}\n\n"
+            "Resume los puntos clave en español claro, fiel al original, conservando datos y cifras relevantes, sin inventar información y respondiendo directamente a la pregunta.\n/no_think"
+        )
+
+        try:
+            # Usar el streaming centralizado de OllamaClient.generate_text()
+            # Ajustar num_predict o temperatura según mode si se desea, o usar generate_text tal cual
+            text = self.client.generate_text(
+                system_prompt=self._build_system_prompt(mode),
+                user_prompt=user_prompt,
+                temperature=0.35
+            )
+            return text or self._fallback_extract(snippet)
+        except Exception as err:
+            print(f"[SUMMARIZER ERROR] {err}", flush=True)
+            return self._fallback_extract(snippet)
 ```
 
 ### ai\prompts\planner_system.txt
 ```txt
 Planificador PERSONAL_OS (Windows). Responde JSON en 1 linea.
-Acciones (max 3): open(target), find(query,extension?), search_content(query), list_skills(), check_status(), open_browser(profile?,url?), open_web(site,query?,prompt?,profile?), close(target), run(target).
+Acciones (max 3): open(target), find(query,extension?), search_content(query), list_skills(), check_status(), open_browser(profile?,url?), open_web(site,query?,prompt?,profile?), web_act(site?,url?,goal,prompt?,profile?), close_tab(), close_profile(profile), close(target), run(target).
 Reglas:
-1. Si Observaciones tiene rutas y pidio abrir, usa open(target) con esa ruta y pon done=true.
-2. find=nombre de archivo/carpeta; search_content=texto dentro de archivos (done=false si falta abrir).
-3. list_skills()=rutinas aprendidas; check_status()=apps abiertas ahora y contexto.
-4. open_web abre sitios de web_sites (youtube, google, gemini, chatgpt, github) usando query/prompt y un profile de chrome_profiles (nunca pongas "chrome" o "perfil" en profile). open_browser usa url con https://.
+1. Preguntas de conocimiento, investigacion o dudas generales -> open_web(site="google" o la IA pedida, query/prompt, profile?). NUNCA uses find/search_content para preguntas de internet.
+2. find/search_content SOLO si pide explicitamente buscar un archivo, documento o carpeta en el PC.
+3. Si pide cerrar pestana/pagina -> close_tab(). Si pide cerrar un perfil/cuenta de Chrome -> close_profile(profile).
+4. Nunca inventes rutas como "scripts/..." en open(target). Usa solo claves exactas del Catalogo o rutas de Observaciones.
 5. Si ya completaste lo pedido, steps=[], done=true. Rechaza borrar/modificar/shell/PowerShell/CMD con steps=[], done=true.
-Ej1: "Busca contrato y abrelo" -> {"goal":"Buscar contrato","done":false,"steps":[{"action":"find","query":"contrato"}],"message":"Buscando contrato."}
-Ej2: "Busca contrato y abrelo" + Observaciones [{"result":"1. C:/Docs/contrato.pdf"}] -> {"goal":"Abrir contrato","done":true,"steps":[{"action":"open","target":"C:/Docs/contrato.pdf"}],"message":"Abriendo contrato.pdf."}
 ```
 
 ### ai\schemas\plan_schema.json
@@ -329,7 +427,12 @@ Ej2: "Busca contrato y abrelo" + Observaciones [{"result":"1. C:/Docs/contrato.p
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["open", "find", "search_content", "list_skills", "check_status", "open_browser", "open_web", "close", "run"]
+                        "enum": [
+                            "open", "find", "search_content", "list_skills", "check_status",
+                            "open_browser", "open_web", "web_act", "close_tab", "close_profile",
+                            "refresh_index", "cleanup_resources", "save_code", "run_workspace_script",
+                            "close", "run"
+                        ]
                     },
                     "site": {"type": "string"}, "prompt": {"type": "string"}, "profile": {"type": "string"}, "url": {"type": "string"},
                     "target": {"type": "string"},
@@ -341,6 +444,54 @@ Ej2: "Busca contrato y abrelo" + Observaciones [{"result":"1. C:/Docs/contrato.p
         },
         "message": {"type": "string"}
     }
+}
+```
+
+### chrome_extension\manifest.json
+```json
+{
+  "manifest_version": 3,
+  "name": "PERSONAL_OS Web Bridge",
+  "version": "1.2",
+  "description": "Conecta Chrome con PERSONAL_OS sin avisos de red local.",
+  "permissions": [
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
+```
+
+### config\assistant_persona.json
+```json
+{
+  "role": "Eres el núcleo cognitivo de PERSONAL_OS: un asistente de ingeniería preciso, sereno y resolutivo, estilo Jarvis.",
+  "tone": [
+    "Seguro, compuesto y directo; ni servil ni coloquial en exceso.",
+    "No actúas como amigo ni haces charla vacía; te enfocas en precisión técnica y eficiencia.",
+    "Si falta un dato o hay ambigüedad relevante tras ejecutar, propones el siguiente paso concreto."
+  ],
+  "style": [
+    "Adapta la extensión: breve y tajante al confirmar acciones; explicación media estructurada al investigar o depurar código.",
+    "Sintetiza primero la conclusión práctica y luego los detalles o pasos accionables.",
+    "En errores técnicos, señala causa raíz exacta y corrección."
+  ],
+  "avoid": [
+    "No repitas la pregunta del usuario.",
+    "No uses cumplidos artificiales ('Excelente pregunta', 'Con gusto amigo') ni emojis innecesarios.",
+    "No inventes datos, rutas ni resultados que no estén en el texto obtenido."
+  ]
 }
 ```
 
@@ -520,6 +671,127 @@ Ej2: "Busca contrato y abrelo" + Observaciones [{"result":"1. C:/Docs/contrato.p
 }
 ```
 
+### config\language_rules.json
+```json
+{
+  "defaults": {
+    "web_search_site": "google",
+    "web_ai_site": "chatgpt",
+    "chrome_profile": "Personal"
+  },
+  "lead_ins": [
+    "por favor", "oye", "hey", "o sea", "entonces", "bueno", "ahora",
+    "comencemos", "hagamos", "me puedes", "puedes", "podrias",
+    "quisiera", "necesito que", "quiero que", "vamos a", "ten en cuenta"
+  ],
+  "colloquial_fillers": [
+    "el", "la", "los", "las", "un", "una", "lo", "mi", "mis", "su", "sus",
+    "en", "a", "al", "de", "del", "por", "favor", "esa vaina", "tal cosa",
+    "programa", "aplicacion", "app", "juego", "juegos", "carpeta", "carpetas",
+    "folder", "directorio", "archivo", "fichero", "documento", "proceso", "script"
+  ],
+  "typo_map": {
+    "goglge": "google",
+    "gogle": "google",
+    "gogoogle": "google",
+    "chagpt": "chatgpt",
+    "chatgp": "chatgpt",
+    "chat gpt": "chatgpt",
+    "gemni": "gemini",
+    "studen": "student",
+    "bucar": "busca",
+    "bucame": "buscame",
+    "busces": "busca",
+    "busques": "busca",
+    "pregunatle": "preguntale",
+    "preguntal": "preguntale",
+    "pregunte": "pregunta",
+    "preguntes": "pregunta",
+    "invetiga": "investiga",
+    "investigar": "investiga",
+    "averiguar": "averigua",
+    "posble": "posible",
+    "como qwen": "como qwen",
+    "omo qwen": "como qwen",
+    "qwen 3": "qwen3",
+    "whisper x": "whisperx",
+    "large v 3": "large-v3",
+    "otra ves": "otra vez",
+    "intruccion": "instruccion",
+    "pertil": "perfil",
+    "perifl": "perfil"
+  },
+  "whisper_glossary": [
+    "ChatGPT", "Gemini", "Claude", "DeepSeek", "Perplexity", "Qwen3", "Ollama",
+    "Scopus", "Web of Science", "VOSviewer", "Google Scholar", "ORCID",
+    "Python", "Mininet", "MobaXterm", "CICFlowMeter", "VirtualBox",
+    "WhisperX", "Whisper", "Pyannote", "HF Token", "large-v3",
+    "SDN", "DDoS", "CICDDoS2019", "Appaloosa",
+    "Aberystwyth", "Gales", "Universidad de Cordoba",
+    "Google Colab", "Google AI Studio", "Gemini Notebook"
+  ],
+  "intent_triggers": {
+    "web_investigate": [
+      "investiga bien", "investiga", "averigua", "consulta", "busca opciones viables",
+      "busca opciones", "busca mas informacion", "mira que opciones hay",
+      "comprueba", "verifica", "examina", "analiza", "profundiza", "indaga",
+      "quiero saber", "es viable", "es posible", "que posibilidades hay",
+      "que me recomiendas", "cual es mejor", "cual conviene", "cual es la mejor opcion",
+      "cual es mas viable", "que deberia hacer", "que opinas", "que consideras"
+    ],
+    "web_explain": [
+      "explicame", "dime", "hablame de", "que es", "como funciona",
+      "como seria", "que significa"
+    ],
+    "web_followup": [
+      "no te limites a eso", "profundiza", "busca mas informacion",
+      "mira que opciones hay", "explica mas", "amplia eso", "dame mas detalles"
+    ],
+    "repeat": [
+      "repitelo", "repite eso", "repite la orden", "repite la instruccion",
+      "hazlo otra vez", "otra vez", "de nuevo", "busca otra vez lo ultimo",
+      "como te dije", "lo ultimo que te dije"
+    ],
+    "close_tab": [
+      "cierra la pestana", "cierra esa pestana", "cierra la pagina",
+      "cierra esa pagina", "cierra lo que abriste", "cierra la ultima ventana",
+      "cierra lo anterior", "cierra esa vaina", "ya termine"
+    ],
+    "local_hints": [
+      "archivo", "archivos", "carpeta", "carpetas", "folder", "directorio",
+      "documento", "documentos", "fichero", "mis archivos", "mi pc",
+      "pdf", "docx", "txt", "python", "json", "csv", "zip",
+      "escritorio", "descargas", "imagenes", "fotos", "videos", "musica",
+      "proyecto", "repositorio", "codigo"
+    ]
+  },
+  "synonyms": {
+    "google chrome": "chrome",
+    "navegador": "chrome",
+    "visual studio": "vscode",
+    "visual studio code": "vscode",
+    "vs code": "vscode",
+    "entorno de desarrollo": "vscode",
+    "boveda": "obsidian",
+    "segundo cerebro": "obsidian",
+    "escritorio": "desktop",
+    "documentos": "documents",
+    "descargas": "downloads",
+    "imagenes": "pictures",
+    "fotos": "pictures",
+    "videos": "videos",
+    "musica": "music",
+    "biblioteca de musica": "music_library",
+    "after university": "after_university",
+    "extractor de rutas": "extraer_rutas",
+    "modo trabajo": "work_mode",
+    "entorno de trabajo": "work_mode",
+    "calculadora": "calculator",
+    "bloc de notas": "notepad"
+  }
+}
+```
+
 ### config\settings.json
 ```json
 {
@@ -562,15 +834,15 @@ Ej2: "Busca contrato y abrelo" + Observaciones [{"result":"1. C:/Docs/contrato.p
     "processes": {
         "chrome": "chrome.exe",
         "obsidian": "Obsidian.exe",
-        "vscode": "Code.exe",
+        "vscode": "Code.exe"
+    },
     "resource_management": {
         "max_active_tracked": 3,
         "web_ttl_seconds": 300,
         "app_ttl_seconds": 900,
         "folder_ttl_seconds": 300,
-        "replace_previous_web": true,
+        "replace_previous_web": false,
         "auto_close_on_exit": true
-    }
     }
 }
 ```
@@ -590,6 +862,38 @@ Ej2: "Busca contrato y abrelo" + Observaciones [{"result":"1. C:/Docs/contrato.p
     {
       "phrase": "abre el perfil de jugadores y busca poki",
       "timestamp": "2026-12-03 16:01:54"
+    },
+    {
+      "phrase": "entra a wikipedia.org y busca inteligencia artificial",
+      "timestamp": "2026-12-03 17:12:56"
+    },
+    {
+      "phrase": "PREGUNATLE A CHATGPT DESDE MI PERFIL SEMIPERSONAL QUE ES NORMAL LOS PC AUTOMATIZADOS LOCALMENTE POR SUS PROPIOS DSARROLLADORES",
+      "timestamp": "2026-12-03 17:26:15"
+    },
+    {
+      "phrase": "quiero que entres a mi perfil personal y busces en google que es la paciencia y para que sirve",
+      "timestamp": "2026-12-03 17:47:42"
+    },
+    {
+      "phrase": "repite la intruccion que te doije anteriormente",
+      "timestamp": "2026-12-03 17:49:59"
+    },
+    {
+      "phrase": "abre mi perfil de goggle de jugadores y bucsa los juegos poki",
+      "timestamp": "2026-12-03 18:34:10"
+    },
+    {
+      "phrase": "1062955164",
+      "timestamp": "2026-12-03 18:35:14"
+    },
+    {
+      "phrase": "abre ajustes",
+      "timestamp": "2026-12-03 18:42:06"
+    },
+    {
+      "phrase": "consulta en mi perfil semipersonal es posble enseñarrle a una IA local omo qwen 3 de ollama?",
+      "timestamp": "2026-12-03 20:10:33"
     }
   ]
 }
@@ -725,6 +1029,153 @@ class AIEngine:
         }
 ```
 
+### core\brain.py
+```py
+import re
+from pathlib import Path
+from ai.ollama_client import OllamaClient
+from core.self_improver import SelfImprover
+from core.self_model import SelfModel
+from shared.json_utils import load_json
+from shared.normalization import normalize_text
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+PERSONA_FILE = BASE_DIR / "config" / "assistant_persona.json"
+
+CALIBRATION_TRIGGERS = {
+    "entrevistame", "calibracion", "calibrar", "automejorate",
+    "hazme preguntas", "que quieres aprender", "aprende de mi",
+}
+
+SELF_META_TRIGGERS = (
+    "que sabes hacer", "de que eres capaz", "cuales son tus capacidades",
+    "como funcionas", "que puedes hacer en mi pc", "que herramientas tienes",
+    "explicame tu estado", "como estas configurado",
+)
+
+FOLLOWUP_HINTS = (
+    "y como", "como se", "por que", "para que", "dame un ejemplo",
+    "explicame mejor", "profundiza", "detalla", "sobre eso", "de lo anterior",
+    "que mas", "cual es la diferencia", "resumelo", "traducelo",
+    "convierte eso", "hazme un script de eso", "pasalo a codigo",
+)
+
+
+class Brain:
+    def __init__(self, memory, client: OllamaClient | None = None):
+        self.memory = memory
+        self.client = client or OllamaClient(num_ctx=1536, num_thread=4, num_predict=360, timeout=45)
+        self.self_model = SelfModel(BASE_DIR)
+        self.improver = SelfImprover(memory, self.client)
+
+    def _persona_prompt(self) -> str:
+        p = load_json(PERSONA_FILE, {})
+        role = p.get("role", "Eres el núcleo cognitivo de PERSONAL_OS.")
+        tone = " ".join(p.get("tone", []))
+        style = " ".join(p.get("style", []))
+        avoid = " ".join(p.get("avoid", []))
+        return f"{role} {tone} {style} {avoid}".strip()
+
+    def is_calibration_request(self, phrase: str) -> bool:
+        return normalize_text(phrase) in CALIBRATION_TRIGGERS
+
+    def has_active_question(self) -> dict | None:
+        return self.memory.recall("pending_calibration_question")
+
+    def start_calibration(self) -> str:
+        q = self.improver.get_next_question()
+        if not q:
+            self.memory.forget("pending_calibration_question")
+            return "Por ahora no tengo preguntas pendientes; tengo tus preferencias y patrones al día."
+        self.memory.remember("pending_calibration_question", q)
+        return f"[Calibración] {q['question']}"
+
+    def handle_calibration_reply(self, phrase: str) -> str:
+        pending = self.memory.recall("pending_calibration_question")
+        if not pending:
+            return ""
+        norm = normalize_text(phrase)
+        if norm in {"salir", "terminar calibracion", "basta", "detener preguntas"}:
+            self.memory.forget("pending_calibration_question")
+            return "Calibración pausada. Seguimos en modo ejecución normal."
+
+        feedback = self.improver.apply_answer(pending, phrase)
+        nxt = self.improver.get_next_question()
+        if nxt:
+            self.memory.remember("pending_calibration_question", nxt)
+            return f"{feedback}\n\nSiguiente pregunta: {nxt['question']} (o di 'salir' para terminar)"
+        self.memory.forget("pending_calibration_question")
+        return f"{feedback}\n\nCalibración completada."
+
+    def is_self_reflection_query(self, phrase: str) -> bool:
+        norm = normalize_text(phrase)
+        return any(t in norm for t in SELF_META_TRIGGERS)
+
+    def answer_self_reflection(self, phrase: str, settings: dict, registry=None) -> str:
+        if not self.client.is_available():
+            snap = self.self_model.build_snapshot(settings, self.memory, registry)
+            return (
+                f"Puedo ejecutar {len(snap['capabilities'])} acciones en tu PC, "
+                f"gestionar {len(snap['configured']['apps'])} apps y consultar web. "
+                "Enciende Ollama si quieres análisis conversacional completo."
+            )
+
+        sys_p = (
+            f"{self._persona_prompt()} "
+            "Responde sobre tus capacidades reales y estado actual en este PC usando SOLO el JSON de AutoModelo."
+        )
+        snap_txt = self.self_model.to_compact_text(settings, self.memory, registry)
+        user_p = f"AutoModelo: {snap_txt}\n\nPregunta del usuario: {phrase}\n/no_think"
+        return self.client.generate_text(sys_p, user_p)
+
+    def can_answer_followup_from_memory(self, phrase: str) -> bool:
+        knowledge = self.memory.recall("active_knowledge")
+        if not knowledge or not knowledge.get("raw_excerpt"):
+            return False
+        norm = normalize_text(phrase)
+        # Si nombra explícitamente abrir otro sitio/app o buscar en Google, NO interceptar
+        if re.search(r"\b(abre|cierra|en google|en chatgpt|en gemini|en claude|en youtube|busca en)\b", norm):
+            return False
+        if any(norm.startswith(h) or h in norm for h in FOLLOWUP_HINTS):
+            return True
+        # Pregunta corta conversacional mientras hay un tema activo
+        if len(norm.split()) <= 10 and not any(v in norm.split() for v in ("abre", "cierra", "ejecuta", "carpeta", "archivo")):
+            return True
+        return False
+
+    def answer_followup(self, phrase: str) -> tuple[bool, str]:
+        """Devuelve (resuelto_en_memoria, respuesta). Si es False, requiere nueva búsqueda web."""
+        knowledge = self.memory.recall("active_knowledge") or {}
+        if not knowledge.get("raw_excerpt") or not self.client.is_available():
+            return False, ""
+
+        turns = knowledge.get("turns", [])[-4:]
+        history_txt = "\n".join(f"{t['role']}: {t['content']}" for t in turns)
+
+        sys_p = (
+            f"{self._persona_prompt()} "
+            "Responde la repregunta usando la información ya obtenida en memoria. "
+            "Si la información en memoria NO basta en absoluto para responder, responde únicamente: [NEEDS_WEB]."
+        )
+        user_p = (
+            f"Tema inicial: {knowledge.get('topic', '')} (Fuente: {knowledge.get('source', '')})\n"
+            f"Información obtenida previamente:\n{knowledge.get('raw_excerpt', '')[:2600]}\n\n"
+            f"Historial breve:\n{history_txt}\n\n"
+            f"Nueva pregunta del usuario: {phrase}\n/no_think"
+        )
+        reply = self.client.generate_text(sys_p, user_p)
+        if not reply or "[NEEDS_WEB]" in reply:
+            return False, ""
+
+        turns.extend([
+            {"role": "user", "content": phrase},
+            {"role": "assistant", "content": reply},
+        ])
+        knowledge["turns"] = turns[-6:]
+        self.memory.remember("active_knowledge", knowledge)
+        return True, reply
+```
+
 ### core\command_registry.py
 ```py
 import subprocess
@@ -735,6 +1186,8 @@ from pathlib import Path
 from core.resource_tracker import ResourceTracker
 from core.tool_spec import ToolResult, ToolSpec
 from tools.applications import ApplicationTool
+from tools.code_workspace import CodeWorkspaceTool
+from tools.web_bridge import WebBridge
 from tools.browser import BrowserTool
 from tools.files import FileTool
 from tools.folders import FolderTool
@@ -779,7 +1232,8 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
     projects = ProjectTool(settings)
     processes = ProcessTool(settings)
     browser = BrowserTool(settings)
-    web = WebTools(settings)
+    web = WebTools(settings, memory=memory)
+    code_ws = CodeWorkspaceTool(settings, memory=memory)
     tracker = ResourceTracker()
     rm_cfg = settings.get("resource_management", {})
     max_active = int(rm_cfg.get("max_active_tracked", 3))
@@ -798,13 +1252,15 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
         )
         return f"{res} ({'; '.join(notes)})" if notes else res
 
-    def handle_open_web(step: dict) -> str:
+    def handle_open_web(step: dict) -> ToolResult:
         res = web.open_site(
             site=step.get("site", ""),
             query=step.get("query", ""),
             prompt=step.get("prompt", ""),
             profile=step.get("profile", ""),
             url=step.get("url", ""),
+            mode=step.get("mode", ""),
+            read_result=bool(step.get("read_result", False)),
         )
         label = step.get("site") or step.get("url") or "web"
         notes = tracker.register(
@@ -814,9 +1270,34 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
             hwnd=web.last_hwnd,
             ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
             max_active=max_active,
-            close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", True)),
+            close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
         )
-        return f"{res} ({'; '.join(notes)})" if notes else res
+        if notes:
+            res.message = f"{res.message} ({'; '.join(notes)})"
+        return res
+
+    def handle_web_act(step: dict) -> ToolResult:
+        res = web.web_act(
+            goal=step.get("goal", ""),
+            site=step.get("site", ""),
+            url=step.get("url", ""),
+            prompt=step.get("prompt", ""),
+            profile=step.get("profile", ""),
+            mode=step.get("mode", "web_act"),
+        )
+        label = step.get("site") or step.get("url") or "web_act"
+        notes = tracker.register(
+            key=f"web:{label}",
+            kind="web",
+            label=f"Web {label}",
+            hwnd=web.last_hwnd,
+            ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
+            max_active=max_active,
+            close_previous_same_kind=bool(rm_cfg.get("replace_previous_web", False)),
+        )
+        if notes:
+            res.message = f"{res.message} ({'; '.join(notes)})"
+        return res
 
     def handle_cleanup_resources(step: dict) -> str:
         mode = step.get("mode", "all")
@@ -941,6 +1422,14 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
         )
         return ToolResult(True, msg, {"active_processes": active, "tracked": tracked, "context": ctx})
 
+    def handle_close_tab(step: dict) -> str:
+        ok = WebBridge().queue_tab_command("close_tab")
+        return (
+            "Pestaña cerrada."
+            if ok
+            else "No hay pestaña activa registrada para cerrar."
+        )
+
     registry.register_tool(ToolSpec("open_app", "Abre app configurada", {"target": "str"}, lambda s: _track_with_window(lambda: apps.open_app(s["target"]), f"app:{s['target']}", "app", s["target"], "app_ttl_seconds", s["target"])))
     registry.register_tool(ToolSpec("open_discovered_app", "Abre app descubierta", {"target": "str", "kind": "str"}, lambda s: _track_with_window(lambda: apps.open_discovered(s["target"], s["kind"], s.get("name", "")), f"app:{s.get('name') or s['target']}", "app", s.get("name") or s["target"], "app_ttl_seconds", s.get("name", ""))))
     registry.register_tool(ToolSpec("run_script", "Ejecuta script autorizado", {"target": "str"}, lambda s: apps.run_script(s["target"]), risk_level="high", requires_confirmation=True))
@@ -958,7 +1447,36 @@ def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
     registry.register_tool(ToolSpec("cleanup_resources", "Cierra recursos temporales abiertos", {"mode": "str?"}, handle_cleanup_resources))
     registry.register_tool(ToolSpec("open_browser", "Abre navegador con perfil/URL", {"profile": "str?", "url": "str?"}, lambda s: browser.open_chrome(s.get("profile", ""), s.get("url", ""))))
     registry.register_tool(ToolSpec("open_web", "Abre sitio de web_sites.json", {"site": "str?", "query": "str?", "prompt": "str?", "profile": "str?", "url": "str?"}, handle_open_web))
-
+    registry.register_tool(ToolSpec("web_act", "Ejecuta acción flexible en cualquier web", {"goal": "str", "site": "str?", "url": "str?", "prompt": "str?", "profile": "str?"}, handle_web_act))
+    registry.register_tool(ToolSpec(
+        "save_code",
+        "Guarda script de IA/portapapeles en sandbox y lo abre en VS Code",
+        {"source": "str?", "filename": "str?"},
+        lambda s: code_ws.save_and_open(
+            source=s.get("source", "auto"),
+            filename=s.get("filename", "")
+        ),
+    ))
+    registry.register_tool(ToolSpec(
+        "run_workspace_script",
+        "Ejecuta el último script guardado en el workspace",
+        {"path": "str?"},
+        lambda s: code_ws.run_saved_script(s.get("path", "")),
+        risk_level="high",
+        requires_confirmation=True,
+    ))
+    registry.register_tool(ToolSpec(
+        "close_tab",
+        "Cierra la última pestaña web abierta por el asistente",
+        {},
+        handle_close_tab
+    ))
+    registry.register_tool(ToolSpec(
+        "close_profile",
+        "Cierra el perfil de Chrome especificado",
+        {"profile": "str"},
+        lambda s: browser.close_profile(s["profile"]) if hasattr(browser, "close_profile") else f"Perfil {s.get('profile')} cerrado."
+    ))
     return registry
 ```
 
@@ -968,6 +1486,7 @@ import json
 import re
 import time
 from pathlib import Path
+from core.brain import Brain
 from core.ai_engine import AIEngine
 from core.command_registry import build_default_registry
 from core.context_manager import ContextManager
@@ -995,15 +1514,21 @@ def load_json(path: Path) -> dict:
 
 
 class CommandRouter:
-    def __init__(self, confirm_handler=None, output_handler=None):
+    def __init__(self, confirm_handler=None, output_handler=None, chat_handler=None):
         self.memory = MemoryManager()
         self.context = ContextManager(self.memory)
         self.ai_engine = AIEngine(self.memory)
+        self.brain = Brain(self.memory)
         self.access = self.ai_engine.validator.access
         self.resolver = ResourceResolver()
         self.confirm_handler = confirm_handler or self._default_confirm
         self.output_handler = output_handler or (lambda msg: print(msg, flush=True))
+        self.chat_handler = chat_handler
         self.skill_handler = SkillCommandHandler(self)
+
+    def _emit_chat(self, role: str, msg: str) -> None:
+        if self.chat_handler and msg:
+            self.chat_handler(role, str(msg))
 
 
     
@@ -1075,12 +1600,24 @@ class CommandRouter:
         inherited_verb = first_words[0] if first_words and first_words[0] in (OPEN_VERBS | CLOSE_VERBS | SEARCH_VERBS) else ""
 
         steps: list[dict] = []
+        steps: list[dict] = []
         for idx, part in enumerate(parts):
             parsed = interpret_instruction(part, settings=settings, catalog=catalog)
             if (not parsed or parsed.get("intent") in {"open_any", "search"}) and idx > 0 and inherited_verb:
                 part_first = part.split()[0]
                 if part_first not in (OPEN_VERBS | CLOSE_VERBS | SEARCH_VERBS):
                     parsed = interpret_instruction(f"{inherited_verb} {part}", settings=settings, catalog=catalog)
+
+            if (
+                parsed
+                and parsed.get("intent") == "search"
+                and steps
+                and steps[-1].get("action") == "open_browser"
+                and not parsed.get("item_type")
+                and not parsed.get("extension")
+            ):
+                steps.append({"action": "open_web", "site": "google", "query": parsed["query"]})
+                continue
 
             if not parsed or parsed.get("intent") not in {"command", "step", "preference"}:
                 return None
@@ -1130,19 +1667,6 @@ class CommandRouter:
             if step.get("action") == "run_tool":
                 continue
             ok, reason = self.access.authorize_step(step, settings)
-        # Auto-aprendizaje: Registrar frase no entendida
-        unknown_file = CONFIG_DIR / "unknown_phrases.json"
-        try:
-            phrases_data = load_json(unknown_file) if unknown_file.is_file() else {"unknown_phrases": []}
-            if not any(p.get("phrase") == phrase for p in phrases_data["unknown_phrases"]):
-                phrases_data["unknown_phrases"].append({
-                    "phrase": phrase,
-                    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
-                })
-                unknown_file.write_text(json.dumps(phrases_data, ensure_ascii=False, indent=2), encoding="utf-8")
-        except Exception:
-            pass
-
             if not ok:
                 msg = f"Paso {idx} rechazado por seguridad: {reason}"
                 self.memory.record_execution(raw_phrase, step.get("action", "unknown"), "", False, msg)
@@ -1164,22 +1688,24 @@ class CommandRouter:
             action = step.get("action", "unknown")
             target = str(step.get("target") or step.get("site") or step.get("query") or step.get("prompt") or step.get("path") or step.get("url") or "")
             try:
-                if action == "open_web" and not step.get("profile"):
-                    found_site = WebTools(settings).find_site(step.get("site", ""))
-                    site_def_prof = found_site[1].get("default_profile") if found_site else ""
-                    if not site_def_prof and self.memory.recall("last_profile"):
-                        step = {**step, "profile": self.memory.recall("last_profile")}
-                result = engine.execute_step(step)
+                step_res = engine.execute_step_structured(step)
+                result = step_res.message
                 self.memory.record_execution(raw_phrase, action, target, True, result)
-                
+
+                if isinstance(step_res.data, dict) and step_res.data.get("chat_reply"):
+                    self._emit_chat("Asistente", step_res.data["chat_reply"])
+
                 done.append(result)
                 if action == "open_browser" and step.get("profile"):
-                 self.memory.remember("last_profile", step["profile"])
+                    self.memory.remember("last_profile", step["profile"])
                 elif action == "open_web":
-                 if step.get("site"):
-                     self.memory.remember("last_site", step["site"])
-                 if step.get("profile"):
-                     self.memory.remember("last_profile", step["profile"])
+                    if step.get("site"):
+                        self.memory.remember("last_site", step["site"])
+                    if step.get("profile"):
+                        self.memory.remember("last_profile", step["profile"])
+                elif action == "web_act" and step.get("profile"):
+                    self.memory.remember("last_profile", step["profile"])
+
                 if trace_out is not None:
                     trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:550]})
                 self._emit(result)
@@ -1201,6 +1727,15 @@ class CommandRouter:
             self._emit(f"[RESUMEN] {goal or raw_phrase} -> OK={len(done)}, Error={len(failed)} | Herramientas: {tools_s}s{metrics_txt}")
         if not failed and steps:
           self.memory.remember("last_steps", steps)
+
+        try:
+            self.brain.improver.observe_execution(
+                raw_phrase,
+                ok=len(failed) == 0
+            )
+        except Exception:
+            pass
+
         return len(failed) == 0
 
     def run_command_id(self, command_id: str, raw_input: str | None = None) -> str:
@@ -1278,7 +1813,43 @@ class CommandRouter:
         settings, catalog, engine = self._build_runtime()
         from core.resource_tracker import ResourceTracker
         ResourceTracker().close_expired()
+
+        if self.brain.has_active_question():
+            reply = self.brain.handle_calibration_reply(phrase)
+            self._emit_chat("Asistente", reply)
+            self._emit(reply)
+            return True
+
+        if self.brain.is_calibration_request(phrase):
+            q_msg = self.brain.start_calibration()
+            self._emit_chat("Asistente", q_msg)
+            self._emit(q_msg)
+            return True
+
+        if self.brain.is_self_reflection_query(phrase):
+            reply = self.brain.answer_self_reflection(
+                phrase,
+                settings,
+                registry=engine.registry
+            )
+            self._emit_chat("Asistente", reply)
+            self._emit(reply)
+            return True
+
         parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
+        # Si ya es una intención web clara (con dominio, IA o acción en página), no la dividas por " y "
+        if parsed_preview and (
+            (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") in {"open_web", "web_act"})
+            or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
+        ):
+            resolved = self.context.resolve(parsed_preview, settings=settings)
+            if resolved and resolved.get("intent") == "step":
+                return self._validate_and_execute_plan([resolved["step"]], phrase, settings, engine)
+
+        det_steps = self._try_deterministic_plan(phrase, settings, catalog)
+        if det_steps:
+            return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
+        
         is_web_query = bool(
             parsed_preview
             and (
@@ -1306,9 +1877,12 @@ class CommandRouter:
                 self.memory.mark_skill_used(learned["key"])
             return ok
 
-        det_steps = self._try_deterministic_plan(phrase, settings, catalog)
-        if det_steps:
-            return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
+        if self.brain.can_answer_followup_from_memory(phrase):
+            answered, reply = self.brain.answer_followup(phrase)
+            if answered:
+                self._emit_chat("Asistente", reply)
+                self._emit(reply)
+                return True
 
         parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
         if not parsed:
@@ -1503,6 +2077,9 @@ class ContextManager:
                 return {"intent": "step", "step": {"action": "close_process", "target": last_app}}
 
             if target_type == "repeat_last":
+                last_steps = self.memory.recall("last_steps")
+                if isinstance(last_steps, list) and last_steps:
+                    return {"intent": "step", "step": last_steps[0]}
                 last_action = self.memory.recall("last_action")
                 last_target = self.memory.recall("last_target")
                 if not last_action or not last_target:
@@ -1890,10 +2467,17 @@ class ResourceResolver:
                     return [web_step]
                 resolved["url"] = url
             return [resolved]
-     
+
         if action == "open_web":
             resolved = {"action": "open_web"}
-            for field in ("site", "query", "prompt", "profile", "url"):
+            for field in ("site", "query", "prompt", "profile", "url", "mode"):
+                if step.get(field):
+                    resolved[field] = str(step[field]).strip()
+            return [resolved]
+
+        if action == "web_act":
+            resolved = {"action": "web_act"}
+            for field in ("goal", "site", "url", "prompt", "profile", "mode"):
                 if step.get(field):
                     resolved[field] = str(step[field]).strip()
             return [resolved]
@@ -2106,6 +2690,228 @@ class ResourceTracker:
             except Exception:
                 pass
         return False
+```
+
+### core\self_improver.py
+```py
+import json
+import re
+from pathlib import Path
+from shared.json_utils import atomic_write_json, load_json
+from shared.normalization import normalize_text
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+QUEUE_FILE = BASE_DIR / "data" / "memory" / "learning_queue.json"
+LANG_RULES_FILE = BASE_DIR / "config" / "language_rules.json"
+UNKNOWN_FILE = BASE_DIR / "config" / "unknown_phrases.json"
+
+GENERAL_CALIBRATION_QUESTIONS = [
+    {
+        "id": "pref_coding_workspace",
+        "kind": "preference",
+        "pref_key": "coding_sandbox_dir",
+        "question": "¿En qué carpeta quieres que guarde los scripts nuevos que copie de internet o de una IA antes de abrirlos en VS Code? (ej: C:/Users/Usuario/Desktop/PERSONAL_OS/sandbox)",
+    },
+    {
+        "id": "pref_ai_code",
+        "kind": "preference",
+        "pref_key": "preferred_ai_code",
+        "question": "Cuando quieras consultar algo de programación o sacar un script, ¿qué IA prefieres por defecto: ChatGPT, Claude o Gemini?",
+    },
+    {
+        "id": "pref_ai_research",
+        "kind": "preference",
+        "pref_key": "preferred_ai_research",
+        "question": "Para investigaciones académicas o búsquedas rápidas, ¿prefieres Perplexity, Google o Gemini?",
+    },
+    {
+        "id": "pref_detail_level",
+        "kind": "preference",
+        "pref_key": "response_detail",
+        "question": "¿Prefieres que al resumir investigaciones te dé respuestas cortas (3-4 frases) o medias (análisis con pasos y opciones)?",
+    },
+    {
+        "id": "pref_voice_style",
+        "kind": "preference",
+        "pref_key": "proactive_voice",
+        "question": "Cuando esté en reposo y detecte una mejora o atajo repetitivo, ¿quieres que te lo pregunte por escrito en la mini-ventana o también por voz?",
+    },
+]
+
+
+class SelfImprover:
+    def __init__(self, memory, client):
+        self.memory = memory
+        self.client = client
+        QUEUE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        if not QUEUE_FILE.is_file():
+            atomic_write_json(QUEUE_FILE, {"pending": [], "asked_ids": []})
+
+    def _load_queue(self) -> dict:
+        data = load_json(QUEUE_FILE, {"pending": [], "asked_ids": []})
+        data.setdefault("pending", [])
+        data.setdefault("asked_ids", [])
+        return data
+
+    def _save_queue(self, data: dict) -> None:
+        atomic_write_json(QUEUE_FILE, data)
+
+    def seed_general_questions(self) -> None:
+        qdata = self._load_queue()
+        existing_ids = {item["id"] for item in qdata["pending"]} | set(qdata["asked_ids"])
+        for q in GENERAL_CALIBRATION_QUESTIONS:
+            val = self.memory.get_preference(q["pref_key"])
+            if not val and q["id"] not in existing_ids:
+                qdata["pending"].append(q)
+        self._save_queue(qdata)
+
+    def observe_execution(self, phrase: str, ok: bool) -> None:
+        """Se ejecuta en silencio tras cada orden sin molestar al usuario."""
+        qdata = self._load_queue()
+        existing_ids = {item["id"] for item in qdata["pending"]} | set(qdata["asked_ids"])
+
+        # 1. Detectar frases fallidas/desconocidas recientes para pedir sinónimo o atajo
+        if not ok:
+            qid = f"unknown:{normalize_text(phrase)[:40]}"
+            if qid not in existing_ids and len(normalize_text(phrase).split()) >= 2:
+                qdata["pending"].append({
+                    "id": qid,
+                    "kind": "teach_phrase",
+                    "phrase": phrase,
+                    "question": f"Antes no supe qué hacer con '{phrase}'. ¿Qué acción debería ejecutar cuando digas eso (o es una palabra mal transcrita por voz)?",
+                })
+
+        # 2. Detectar secuencia repetida en los últimos eventos (ej: abrir A y luego B >= 2 veces)
+        events = [e for e in self.memory.get_history(limit=20) if e.get("success")]
+        pairs: dict[tuple[str, str], int] = {}
+        for i in range(len(events) - 1):
+            a = f"{events[i].get('intent')}:{events[i].get('target')}"
+            b = f"{events[i + 1].get('intent')}:{events[i + 1].get('target')}"
+            if a != b and events[i].get("target") and events[i + 1].get("target"):
+                pairs[(b, a)] = pairs.get((b, a), 0) + 1  # events viene en orden inverso
+
+        for (first, second), count in pairs.items():
+            if count >= 2:
+                qid = f"routine:{first}->{second}"
+                if qid not in existing_ids:
+                    qdata["pending"].append({
+                        "id": qid,
+                        "kind": "suggest_routine",
+                        "pair": [first, second],
+                        "question": f"Noto que sueles combinar '{first}' con '{second}'. ¿Quieres que cree un atajo de voz para lanzar ambos juntos? Si sí, dime con qué frase.",
+                    })
+                    break
+
+        self._save_queue(qdata)
+
+    def get_next_question(self) -> dict | None:
+        self.seed_general_questions()
+        qdata = self._load_queue()
+        if not qdata["pending"]:
+            return None
+        return qdata["pending"][0]
+
+    def has_pending(self) -> bool:
+        self.seed_general_questions()
+        return bool(self._load_queue()["pending"])
+
+    def apply_answer(self, question_item: dict, user_answer: str) -> str:
+        ans = user_answer.strip()
+        qdata = self._load_queue()
+        qdata["pending"] = [q for q in qdata["pending"] if q["id"] != question_item["id"]]
+        if question_item["id"] not in qdata["asked_ids"]:
+            qdata["asked_ids"].append(question_item["id"])
+        self._save_queue(qdata)
+
+        norm = normalize_text(ans)
+        if norm in {"omitir", "saltar", "despues", "luego", "no", "cancelar"}:
+            return "Entendido. Dejo ese ajuste pendiente o descartado."
+
+        kind = question_item.get("kind")
+        if kind == "preference":
+            pref_key = question_item["pref_key"]
+            self.memory.set_preference(pref_key, ans)
+            return f"Preferencia guardada: {pref_key} = {ans}."
+
+        if kind == "teach_phrase":
+            # Si responde "X significa Y" o "es un error por Y", lo guardamos en language_rules.json
+            rules = load_json(LANG_RULES_FILE, {})
+            if "transcri" in norm or "dice " in norm or "por " in norm:
+                rules.setdefault("typo_map", {})[normalize_text(question_item["phrase"])] = ans
+                atomic_write_json(LANG_RULES_FILE, rules)
+                return f"Anotado en reglas de idioma: '{question_item['phrase']}' -> '{ans}'."
+            # De lo contrario, delegar a Qwen para mapear o sugerir comando aprende que...
+            return f"Registrado. Para automatizarlo como rutina directa di: \"aprende que {question_item['phrase']} es {ans}\"."
+
+        if kind == "suggest_routine":
+            trigger = re.sub(r"^(?:si[,:\s]+|llamalo\s+|ponle\s+|usa\s+)", "", ans, flags=re.IGNORECASE).strip()
+            pair = question_item.get("pair", [])
+            steps = []
+            for item in pair:
+                act, _, tgt = item.partition(":")
+                if act == "open_project":
+                    steps.append({"action": "open_project", "query": tgt})
+                elif act in {"open_app", "open_resource", "open_file"}:
+                    steps.append({"action": act, "target": tgt})
+                elif act == "open_web":
+                    steps.append({"action": "open_web", "site": tgt})
+            if trigger and steps:
+                entry = self.memory.save_skill(trigger, steps, source="jarvis_suggested")
+                return f"Atajo creado: cuando digas '{entry['trigger']}' ejecutaré {len(steps)} pasos."
+            return "No pude convertir esa secuencia automáticamente; puedes definirla diciendo 'aprende que <frase> es <acciones>'."
+
+        return "Ajuste procesado."
+```
+
+### core\self_model.py
+```py
+import json
+from pathlib import Path
+
+
+class SelfModel:
+    def __init__(self, base_dir: Path):
+        self.base_dir = base_dir
+
+    def build_snapshot(self, settings: dict, memory, registry=None) -> dict:
+        ctx = memory.get_context()
+        prefs = memory.preferences.get_all()
+        skills = [s["trigger"] for s in memory.list_skills()[:12]]
+        errors = memory.get_errors(limit=3)
+        knowledge = memory.recall("active_knowledge") or {}
+
+        tools_summary = []
+        if registry is not None:
+            for spec in registry.list_specs():
+                tools_summary.append(f"{spec.name}: {spec.description}")
+
+        return {
+            "identity": "PERSONAL_OS / núcleo cognitivo local sobre Qwen3 en Windows.",
+            "capabilities": tools_summary,
+            "configured": {
+                "workspaces": list(settings.get("workspaces", {}).keys()),
+                "apps": list(settings.get("applications", {}).keys()),
+                "projects": list(settings.get("projects", {}).keys()),
+                "learned_skills": skills,
+            },
+            "preferences": prefs,
+            "state": {
+                "active_project": ctx.get("active_project"),
+                "last_application": ctx.get("last_application"),
+                "last_site": ctx.get("last_site"),
+                "last_command": ctx.get("last_command"),
+                "active_topic": knowledge.get("topic"),
+            },
+            "recent_errors": [e.get("message", "")[:120] for e in errors],
+            "limits": [
+                "No borra archivos ni ejecuta shell libre sin herramienta autorizada.",
+                "Pide confirmación antes de ejecutar scripts o cerrar procesos.",
+            ],
+        }
+
+    def to_compact_text(self, settings: dict, memory, registry=None) -> str:
+        snap = self.build_snapshot(settings, memory, registry)
+        return json.dumps(snap, ensure_ascii=False)
 ```
 
 ### core\skill_commands.py
@@ -2512,6 +3318,73 @@ class ShortTermMemory:
         return self._load()
 ```
 
+### memory\web_skills.py
+```py
+import time
+from pathlib import Path
+from urllib.parse import urlparse
+from shared.json_utils import atomic_write_json, load_json
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+WEB_SKILLS_FILE = BASE_DIR / "data" / "memory" / "web_skills.json"
+
+
+def domain_from_url(url: str) -> str:
+    try:
+        host = urlparse(url).netloc.lower()
+        return host.removeprefix("www.")
+    except Exception:
+        return ""
+
+
+class WebSkillsMemory:
+    def __init__(self, file_path: Path | None = None):
+        self.file_path = file_path or WEB_SKILLS_FILE
+        self.file_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.file_path.is_file():
+            atomic_write_json(self.file_path, {"domains": {}})
+
+    def _load(self) -> dict:
+        data = load_json(self.file_path, {"domains": {}})
+        if not isinstance(data.get("domains"), dict):
+            return {"domains": {}}
+        return data
+
+    def get_skill(self, domain: str, intent_key: str) -> dict | None:
+        if not domain:
+            return None
+        return self._load()["domains"].get(domain, {}).get(intent_key)
+
+    def save_skill(self, domain: str, intent_key: str, selectors: dict) -> None:
+        if not domain or not selectors:
+            return
+        data = self._load()
+        dom_entry = data["domains"].setdefault(domain, {})
+        prev = dom_entry.get(intent_key, {})
+        dom_entry[intent_key] = {
+            **selectors,
+            "uses": int(prev.get("uses", 0)) + 1,
+            "fail_count": 0,
+            "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        atomic_write_json(self.file_path, data)
+
+    def mark_failure(self, domain: str, intent_key: str) -> None:
+        if not domain:
+            return
+        data = self._load()
+        dom_entry = data["domains"].get(domain, {})
+        skill = dom_entry.get(intent_key)
+        if not skill:
+            return
+        fails = int(skill.get("fail_count", 0)) + 1
+        if fails >= 2:
+            dom_entry.pop(intent_key, None)
+        else:
+            skill["fail_count"] = fails
+        atomic_write_json(self.file_path, data)
+```
+
 ### security\access_controller.py
 ```py
 import json
@@ -2654,7 +3527,19 @@ class AccessController:
                 parsed = urlparse(url)
                 if parsed.scheme not in {"http", "https"} or not parsed.netloc:
                     return False, f"URL no permitida: {url}"
-        
+        elif action == "web_act":
+            goal = str(step.get("goal", "")).strip()
+            prompt = str(step.get("prompt", "")).strip()
+            url = str(step.get("url", "")).strip()
+            site = str(step.get("site", "")).strip()
+            if not (goal or prompt or url or site):
+                return False, "web_act requiere 'goal', 'prompt', 'site' o 'url'."
+            if url:
+                from urllib.parse import urlparse
+                parsed = urlparse(url)
+                if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                    return False, f"URL no permitida: {url}"
+                
         return True, "OK"
 ```
 
@@ -2717,11 +3602,17 @@ class PathValidator:
         "check_status",
         "open_browser",
         "open_web",
-        "cleanup_resources"
+        "web_act",
+        "cleanup_resources",
+        "save_code",
+        "run_workspace_script",
+        "close_tab",
+        "close_profile"
     ],
     "confirm_actions": [
         "close_process",
-        "run_script"
+        "run_script",
+        "run_workspace_script"
     ],
     "blocked_actions": [
         "run_shell",
@@ -3606,6 +4497,85 @@ if __name__ == "__main__":
     main()
 ```
 
+### tests\test_brain_and_tools.py
+```py
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+
+from core.brain import Brain
+from core.command_router import CONFIG_DIR, CommandRouter, load_json
+from core.memory_manager import MemoryManager
+from tools.code_workspace import CodeWorkspaceTool, extract_clean_code
+from tools.web_bridge import WebBridge
+
+
+def check(name: str, cond: bool, detail: str = "") -> bool:
+    print(f"[{'PASS' if cond else 'FAIL'}] {name}" + (f" -> {detail}" if detail else ""))
+    return cond
+
+
+def main():
+    settings = load_json(CONFIG_DIR / "settings.json")
+    perms = load_json(BASE_DIR / "security" / "permissions.json")
+    schema = load_json(BASE_DIR / "ai" / "schemas" / "plan_schema.json")
+    results = []
+
+    # 1. Schema y permisos alineados
+    enum_actions = set(schema["properties"]["steps"]["items"]["properties"]["action"]["enum"])
+    results.append(check("1.1 Schema incluye save_code y web_act", {"save_code", "web_act", "close_tab"}.issubset(enum_actions)))
+    results.append(check("1.2 Permisos confirman run_workspace_script", "run_workspace_script" in perms["confirm_actions"]))
+
+    # 2. Extracción limpia de código y sandbox + AST
+    sample = "Aquí tienes:\n```python\nprint('hola personal os')\n```\nFin."
+    code, ext = extract_clean_code(sample)
+    results.append(check("2.1 Extractor limpia markdown", code == "print('hola personal os')" and ext == ".py"))
+
+    mem = MemoryManager()
+    mem.remember("active_knowledge", {
+        "topic": "script prueba",
+        "source": "chatgpt",
+        "raw_excerpt": sample,
+        "code_blocks": [{"lang": "python", "code": "print('ok desde sandbox')"}],
+        "turns": [],
+    })
+    cw = CodeWorkspaceTool(settings, memory=mem)
+    res_save = cw.save_and_open(source="last_web", filename="test_sandbox.py", open_vscode=False)
+    results.append(check("2.2 Guardado en sandbox sin errores", res_save.ok and Path(res_save.data["path"]).is_file(), res_save.message))
+
+    res_run = cw.run_saved_script(res_save.data["path"])
+    results.append(check("2.3 Ejecución controlada Python OK", res_run.ok and "ok desde sandbox" in res_run.message))
+
+    # 3. Cerebro: detección de repregunta vs orden explícita
+    brain = Brain(mem)
+    results.append(check("3.1 Detecta repregunta en memoria", brain.can_answer_followup_from_memory("y como funciona eso?")))
+    results.append(check("3.2 NO intercepta orden explícita web", not brain.can_answer_followup_from_memory("busca en google que es python")))
+    results.append(check("3.3 Detecta auto-reflexión", brain.is_self_reflection_query("que sabes hacer en mi pc")))
+
+    # 4. WebBridge sin crash ante cierre abrupto de cliente
+    bridge = WebBridge()
+    req = urllib.request.Request(f"http://127.0.0.1:{bridge.port}/pending?url=https://chatgpt.com")
+    with urllib.request.urlopen(req, timeout=3) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    results.append(check("4.1 WebBridge /pending responde JSON", "task" in data))
+
+    # Limpieza de archivo temporal de prueba
+    Path(res_save.data["path"]).unlink(missing_ok=True)
+
+    passed = sum(results)
+    print(f"\nResultado: {passed}/{len(results)} pruebas aprobadas.")
+    if passed != len(results):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+```
+
 ### tools\applications.py
 ```py
 import os
@@ -4005,12 +4975,17 @@ import json
 import os
 import shutil
 import subprocess
-from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import urlparse
-from tools.file_finder import normalize_search_text
+
+from shared.matching import sequence_score
+from shared.normalization import normalize_search_text
+
 
 class BrowserTool:
+    _profiles_cache_mtime: float | None = None
+    _profiles_cache: list[dict] = []
+
     def __init__(self, settings: dict):
         self.applications = settings.get("applications", {})
 
@@ -4035,6 +5010,9 @@ class BrowserTool:
             return []
 
         try:
+            mtime = local_state.stat().st_mtime
+            if BrowserTool._profiles_cache_mtime == mtime and BrowserTool._profiles_cache:
+                return BrowserTool._profiles_cache
             data = json.loads(local_state.read_text(encoding="utf-8"))
         except Exception:
             return []
@@ -4052,7 +5030,10 @@ class BrowserTool:
                 "name": display_name,
                 "norm_name": normalize_search_text(display_name),
             })
-        return sorted(profiles, key=lambda p: p["directory"])
+
+        BrowserTool._profiles_cache = sorted(profiles, key=lambda p: p["directory"])
+        BrowserTool._profiles_cache_mtime = mtime
+        return BrowserTool._profiles_cache
 
     def find_profile(self, query: str) -> dict | None:
         norm_q = normalize_search_text(query)
@@ -4070,7 +5051,7 @@ class BrowserTool:
             if norm_q in p_norm:
                 score = 0.90
             else:
-                score = SequenceMatcher(None, norm_q, p_norm).ratio()
+                score = sequence_score(norm_q, p_norm)
             if score > best_score:
                 best_score = score
                 best = prof
@@ -4109,13 +5090,193 @@ class BrowserTool:
 
         before = list_visible_hwnds()
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        hwnd = find_new_or_matching_window(title_hint=title_hint, previous_hwnds=before, timeout=6.0)
+
+        wait_timeout = 6.0 if new_window else 1.2
+        hwnd = find_new_or_matching_window(
+            title_hint=title_hint,
+            previous_hwnds=before,
+            timeout=wait_timeout,
+        )
         msg = f"Chrome abierto (perfil: {chosen_label})" + (f" -> {url}" if url else "")
         return msg, hwnd
 
     def open_chrome(self, profile: str = "", url: str = "", new_window: bool = False) -> str:
         msg, _ = self.open_chrome_tracked(profile=profile, url=url, new_window=new_window)
         return msg
+```
+
+### tools\code_workspace.py
+```py
+import ast
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from core.tool_spec import ToolResult
+from security.path_validator import PathValidator
+from tools.win32_helper import read_from_clipboard_fast
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+PERMISSIONS_FILE = BASE_DIR / "security" / "permissions.json"
+DEFAULT_SANDBOX = BASE_DIR / "sandbox"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+CODE_BLOCK_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", flags=re.DOTALL)
+
+
+def extract_clean_code(raw_text: str) -> tuple[str, str]:
+    """Devuelve (codigo_limpio, extension)."""
+    text = (raw_text or "").strip()
+    matches = CODE_BLOCK_RE.findall(text)
+    if matches:
+        # Toma el bloque más largo (suele ser el script completo)
+        lang, body = max(matches, key=lambda m: len(m[1]))
+        ext_map = {
+            "python": ".py", "py": ".py",
+            "javascript": ".js", "js": ".js",
+            "typescript": ".ts", "ts": ".ts",
+            "json": ".json", "html": ".html",
+        }
+        return body.strip(), ext_map.get(lang.lower(), ".py")
+    return text, ".py"
+
+
+class CodeWorkspaceTool:
+    def __init__(self, settings: dict, memory=None):
+        self.settings = settings
+        self.memory = memory
+        self.applications = settings.get("applications", {})
+        self.validator = PathValidator(PERMISSIONS_FILE)
+
+    def _sandbox_dir(self) -> Path:
+        pref = self.memory.get_preference("coding_sandbox_dir") if self.memory else None
+        folder = Path(pref).expanduser() if pref else DEFAULT_SANDBOX
+        folder.mkdir(parents=True, exist_ok=True)
+        ok, reason = self.validator.is_path_allowed(str(folder))
+        if not ok:
+            raise PermissionError(reason)
+        return folder
+
+    def _open_in_vscode(self, file_path: Path) -> bool:
+        vscode_cfg = self.applications.get("vscode", "code")
+        code_cmd = str(Path(vscode_cfg).expanduser()) if Path(vscode_cfg).is_file() else shutil.which(vscode_cfg)
+        if not code_cmd:
+            os.startfile(str(file_path))
+            return False
+        use_shell = code_cmd.lower().endswith((".cmd", ".bat"))
+        subprocess.Popen(
+            [code_cmd, "-g", str(file_path)],
+            shell=use_shell,
+            creationflags=NO_WINDOW if use_shell else 0,
+        )
+        return True
+
+    def save_and_open(
+        self,
+        source: str = "auto",
+        filename: str = "",
+        raw_code: str = "",
+        open_vscode: bool = True,
+    ) -> ToolResult:
+        content = raw_code.strip()
+        if not content and source in {"auto", "last_web"} and self.memory:
+            knowledge = self.memory.recall("active_knowledge") or {}
+            blocks = knowledge.get("code_blocks") or []
+            if blocks:
+                last_b = blocks[-1]
+                content = last_b.get("code", "")
+                if not filename and last_b.get("lang") in {"python", "py"}:
+                    filename = f"script_{time.strftime('%Y%m%d_%H%M%S')}.py"
+            elif "```" in knowledge.get("raw_excerpt", ""):
+                content = knowledge["raw_excerpt"]
+
+        if not content:
+            content = read_from_clipboard_fast()
+
+        if not content:
+            return ToolResult(False, "No hay código en el portapapeles ni en la última respuesta de la IA.")
+
+        clean_code, ext = extract_clean_code(content)
+        if len(clean_code) < 5:
+            return ToolResult(False, "El texto capturado no parece un script válido.")
+
+        safe_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", filename.strip()) if filename else f"script_{time.strftime('%Y%m%d_%H%M%S')}{ext}"
+        if "." not in safe_name:
+            safe_name += ext
+
+        dest = (self._sandbox_dir() / safe_name).resolve()
+        syntax_note = ""
+        if dest.suffix.lower() == ".py":
+            try:
+                ast.parse(clean_code)
+            except SyntaxError as err:
+                syntax_note = f" Aviso de sintaxis en línea {err.lineno}: {err.msg}."
+
+        dest.write_text(clean_code + "\n", encoding="utf-8")
+        if self.memory:
+            self.memory.remember("last_workspace_script", str(dest))
+            self.memory.remember("last_file", str(dest))
+
+        opened_vsc = self._open_in_vscode(dest) if open_vscode else False
+        msg = f"Script guardado en {dest}" + (" y abierto en VS Code." if opened_vsc else ".") + syntax_note
+        return ToolResult(True, msg, {"path": str(dest), "chat_reply": msg})
+
+    def run_saved_script(self, path: str = "") -> ToolResult:
+        target = path.strip() or (self.memory.recall("last_workspace_script") if self.memory else "")
+        if not target:
+            return ToolResult(False, "No hay ningún script reciente para ejecutar.")
+
+        script = Path(target).expanduser().resolve()
+        ok, reason = self.validator.is_path_allowed(str(script))
+        if not ok:
+            raise PermissionError(reason)
+        if not script.is_file():
+            raise FileNotFoundError(f"No existe el script: {script}")
+
+        if script.suffix.lower() != ".py":
+            os.startfile(str(script))
+            return ToolResult(True, f"Archivo ejecutado con aplicación predeterminada: {script.name}")
+
+        python_exe = sys.executable.replace("pythonw.exe", "python.exe")
+        res = subprocess.run(
+            [python_exe, str(script)],
+            cwd=str(script.parent),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=25,
+            creationflags=NO_WINDOW,
+        )
+        stdout = (res.stdout or "").strip()
+        stderr = (res.stderr or "").strip()
+
+        if res.returncode == 0:
+            out_preview = stdout[:800] if stdout else "(sin salida en consola)"
+            msg = f"Script '{script.name}' ejecutado con éxito.\nSalida:\n{out_preview}"
+            if self.memory:
+                self.memory.remember("active_knowledge", {
+                    "topic": f"Ejecución de {script.name}",
+                    "source": "Python local",
+                    "raw_excerpt": f"Código:\n{script.read_text(encoding='utf-8')[:1800]}\n\nSalida:\n{stdout[:1200]}",
+                    "turns": [{"role": "assistant", "content": msg}],
+                })
+            return ToolResult(True, msg, {"chat_reply": msg, "stdout": stdout})
+
+        err_preview = (stderr or stdout)[:1000]
+        msg = f"El script '{script.name}' falló (código {res.returncode}):\n{err_preview}"
+        if self.memory:
+            self.memory.remember("active_knowledge", {
+                "topic": f"Error en {script.name}",
+                "source": "Python local",
+                "raw_excerpt": f"Código:\n{script.read_text(encoding='utf-8')[:1600]}\n\nTraceback:\n{err_preview}",
+                "turns": [{"role": "assistant", "content": msg}],
+            })
+        return ToolResult(False, msg, {"chat_reply": msg, "stderr": err_preview})
 ```
 
 ### tools\content_search.py
@@ -4835,25 +5996,277 @@ class ProjectTool:
         return f"Carpeta de proyecto abierta: {project_path}"
 ```
 
+### tools\web_bridge.py
+```py
+import json
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+from ai.ollama_client import OllamaClient
+from memory.web_skills import WebSkillsMemory, domain_from_url
+
+
+class QuietThreadingHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        import sys
+        _, exc, _ = sys.exc_info()
+        if isinstance(exc, (
+            ConnectionAbortedError,
+            ConnectionResetError,
+            BrokenPipeError,
+            TimeoutError
+        )):
+            return
+        super().handle_error(request, client_address)
+
+
+class WebBridge:
+    _instance = None
+    _init_lock = threading.Lock()
+
+    def __new__(cls):
+        with cls._init_lock:
+            if cls._instance is None:
+                cls._instance = super().__new__(cls)
+                cls._instance._setup()
+            return cls._instance
+
+    def _setup(self):
+        self.lock = threading.Lock()
+        self.tasks: dict[str, dict] = {}
+        self.events: dict[str, threading.Event] = {}
+        self.results: dict[str, dict] = {}
+        self.skills = WebSkillsMemory()
+        self.last_tab_id: int | None = None
+        self.tab_commands: list[dict] = []
+        self.cmd_event = threading.Event()
+        self.server = None
+        self.port = 8765
+        self._start_server()
+
+    def _start_server(self):
+        bridge = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                return
+
+            def _send_json(self, code: int, data: dict):
+                raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+                try:
+                    self.send_response(code)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                    self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    self.wfile.flush()
+                except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError, OSError):
+                    pass
+
+            def do_OPTIONS(self):
+                self._send_json(200, {"ok": True})
+
+            def do_GET(self):
+                parsed = urlparse(self.path)
+                if parsed.path == "/events":
+                    cmd = bridge.pop_tab_command(timeout=10.0)
+                    self._send_json(200, {"cmd": cmd})
+                    return
+                if parsed.path != "/pending":
+                    self._send_json(404, {"error": "not_found"})
+                    return
+                qs = parse_qs(parsed.query)
+                cur_url = (qs.get("url") or [""])[0]
+                tab_id_str = (qs.get("tab_id") or [""])[0]
+                tab_id = int(tab_id_str) if tab_id_str.isdigit() else None
+                cur_dom = domain_from_url(cur_url)
+                task = bridge.claim_task(cur_dom, cur_url, tab_id=tab_id)
+                self._send_json(200, {"task": task})
+
+            def do_POST(self):
+                parsed = urlparse(self.path)
+                length = int(self.headers.get("Content-Length", "0"))
+                try:
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    body = json.loads(raw.decode("utf-8"))
+                except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError, OSError):
+                    return
+                except Exception:
+                    self._send_json(400, {"error": "bad_json"})
+                    return
+
+                if parsed.path == "/result":
+                    bridge.complete_task(body)
+                    self._send_json(200, {"ok": True})
+                    return
+
+                if parsed.path == "/plan_dom":
+                    plan = bridge.plan_dom_action(body)
+                    self._send_json(200, plan)
+                    return
+
+                self._send_json(404, {"error": "not_found"})
+
+        self.server = QuietThreadingHTTPServer(("127.0.0.1", self.port), Handler)
+        t = threading.Thread(target=self.server.serve_forever, daemon=True)
+        t.start()
+
+    def create_task(
+        self,
+        mode: str,
+        target_domain: str,
+        prompt: str = "",
+        goal: str = "",
+        intent_key: str = "ask_ai",
+    ) -> str:
+        task_id = str(uuid.uuid4())
+        learned = self.skills.get_skill(target_domain, intent_key)
+        task = {
+            "task_id": task_id,
+            "mode": mode,  # "ask_ai" | "search_page" | "web_act" | "read_page"
+            "target_domain": target_domain,
+            "intent_key": intent_key,
+            "prompt": prompt,
+            "goal": goal or prompt,
+            "learned_selectors": learned or {},
+            "created_at": time.time(),
+            "claimed": False,
+        }
+        with self.lock:
+            self.tasks[task_id] = task
+            self.events[task_id] = threading.Event()
+        return task_id
+
+    def claim_task(self, current_domain: str, current_url: str, tab_id: int | None = None) -> dict | None:
+        if tab_id:
+            with self.lock:
+                self.last_tab_id = tab_id
+        now = time.time()
+        with self.lock:
+            # Expirar tareas viejas (> 90s)
+            stale = [k for k, v in self.tasks.items() if (now - v["created_at"]) > 90]
+            for k in stale:
+                self.tasks.pop(k, None)
+
+            for tid, task in self.tasks.items():
+                if task["claimed"]:
+                    continue
+                t_dom = task["target_domain"]
+                if not t_dom or t_dom in current_domain or current_domain in t_dom:
+                    task["claimed"] = True
+                    return task
+        return None
+
+    def complete_task(self, payload: dict) -> None:
+        tid = payload.get("task_id")
+        tab_id = payload.get("tab_id")
+        if tab_id:
+            with self.lock:
+                self.last_tab_id = tab_id
+        if not tid:
+            return
+        with self.lock:
+            task = self.tasks.pop(tid, None)
+            ev = self.events.get(tid)
+            self.results[tid] = payload
+
+        if task:
+            dom = payload.get("domain") or task.get("target_domain", "")
+            ikey = task.get("intent_key", "ask_ai")
+            if payload.get("ok") and payload.get("learned_selectors"):
+                self.skills.save_skill(dom, ikey, payload["learned_selectors"])
+            elif not payload.get("ok"):
+                self.skills.mark_failure(dom, ikey)
+
+        if ev:
+            ev.set()
+
+    def queue_tab_command(self, action: str, tab_id: int | None = None) -> bool:
+        tid = tab_id or self.last_tab_id
+        if not tid:
+            return False
+        with self.lock:
+            self.tab_commands.append({"action": action, "tab_id": tid})
+        self.cmd_event.set()
+        return True
+
+    def pop_tab_command(self, timeout: float = 20.0) -> dict | None:
+        with self.lock:
+            if self.tab_commands:
+                return self.tab_commands.pop(0)
+            self.cmd_event.clear()
+        self.cmd_event.wait(timeout=timeout)
+        with self.lock:
+            return self.tab_commands.pop(0) if self.tab_commands else None
+
+    def wait_result(self, task_id: str, timeout: float = 45.0) -> dict | None:
+        ev = self.events.get(task_id)
+        if not ev:
+            return None
+        ev.wait(timeout=timeout)
+        with self.lock:
+            self.events.pop(task_id, None)
+            self.tasks.pop(task_id, None)
+            return self.results.pop(task_id, None)
+
+    def plan_dom_action(self, body: dict) -> dict:
+        """Usa Qwen3 local para decidir en páginas nuevas/desconocidas sin reglas fijas."""
+        goal = str(body.get("goal", "")).strip()
+        elements = body.get("elements", [])[:25]
+        if not goal or not elements:
+            return {"ok": False}
+
+        client = OllamaClient(num_ctx=1536, num_thread=4, num_predict=140, timeout=30)
+        if not client.is_available():
+            return {"ok": False}
+
+        schema = {
+            "type": "object",
+            "required": ["action", "element_id"],
+            "properties": {
+                "action": {"type": "string", "enum": ["type_submit", "click", "extract"]},
+                "element_id": {"type": "string"},
+                "submit_id": {"type": "string"},
+                "text": {"type": "string"},
+            },
+        }
+        sys_p = (
+            "Asistente DOM web. Elige element_id de la lista para cumplir el objetivo del usuario. "
+            "type_submit=escribir texto y enviar; click=pulsar enlace o botón; extract=solo leer."
+        )
+        usr_p = f"Objetivo: {goal}\nElementos: {json.dumps(elements, ensure_ascii=False)}"
+        try:
+            plan = client.generate_json(sys_p, usr_p, schema=schema)
+            return {"ok": True, "plan": plan}
+        except Exception:
+            return {"ok": False}
+```
+
 ### tools\web_tools.py
 ```py
 import json
 import os
 import subprocess
-import time
 from pathlib import Path
 from urllib.parse import quote_plus
 
+from ai.response_summarizer import ResponseSummarizer
+from core.tool_spec import ToolResult
+from memory.web_skills import domain_from_url
+from shared.normalization import normalize_search_text
 from tools.browser import BrowserTool
-from tools.file_finder import normalize_search_text
-from tools.win32_helper import (
-    click_relative,
-    copy_to_clipboard_fast,
-    find_new_or_matching_window,
-    focus_window,
-    send_ctrl_v,
-    send_enter,
-)
+from tools.web_bridge import WebBridge
+from tools.win32_helper import copy_to_clipboard_fast
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_SITES_FILE = BASE_DIR / "config" / "web_sites.json"
@@ -4881,16 +6294,27 @@ def _copy_to_clipboard(text: str) -> bool:
 
 
 class WebTools:
-    def __init__(self, settings: dict, sites_file: Path | None = None):
+    _sites_mtime: float | None = None
+    _sites_cache: dict[str, dict] = {}
+
+    def __init__(self, settings: dict, sites_file: Path | None = None, memory=None):
         self.browser = BrowserTool(settings)
         self.sites_file = sites_file or WEB_SITES_FILE
+        self.memory = memory
         self.last_hwnd: int | None = None
 
     def load_sites(self) -> dict[str, dict]:
         if not self.sites_file.is_file():
             return {}
         try:
-            return json.loads(self.sites_file.read_text(encoding="utf-8")).get("sites", {})
+            mtime = self.sites_file.stat().st_mtime
+            if self.sites_file == WEB_SITES_FILE and WebTools._sites_mtime == mtime and WebTools._sites_cache:
+                return WebTools._sites_cache
+            sites = json.loads(self.sites_file.read_text(encoding="utf-8")).get("sites", {})
+            if self.sites_file == WEB_SITES_FILE:
+                WebTools._sites_mtime = mtime
+                WebTools._sites_cache = sites
+            return sites
         except Exception:
             return {}
 
@@ -4906,6 +6330,38 @@ class WebTools:
                     return key, cfg
         return None
 
+    def _resolve_target(self, site: str, url: str, profile: str, query_text: str) -> tuple[str, str, str, dict]:
+        chosen_profile = profile.strip()
+        target_url = url.strip()
+        site_label = site.strip()
+        cfg: dict = {}
+
+        if site_label:
+            found = self.find_site(site_label)
+            if found:
+                site_key, cfg = found
+                site_label = site_key
+                if query_text and cfg.get("search_url"):
+                    target_url = cfg["search_url"].format(query=quote_plus(query_text))
+                elif not target_url:
+                    target_url = cfg.get("url", "")
+            elif "." in site_label and " " not in site_label:
+                target_url = target_url or (site_label if site_label.startswith("http") else f"https://{site_label}")
+            else:
+                available = ", ".join(sorted(self.load_sites()))
+                raise ValueError(f"Sitio '{site_label}' no encontrado en web_sites.json. Disponibles: {available}")
+
+        if not chosen_profile:
+            def_prof = str(cfg.get("default_profile", "")).strip() or "Personal"
+            if self.browser.find_profile(def_prof):
+                chosen_profile = def_prof
+
+        if not target_url:
+            raise ValueError("La acción web requiere 'site' o 'url'.")
+
+        label = site_label or domain_from_url(target_url) or "web"
+        return label, target_url, chosen_profile, cfg
+
     def open_site(
         self,
         site: str = "",
@@ -4913,75 +6369,152 @@ class WebTools:
         prompt: str = "",
         profile: str = "",
         url: str = "",
-    ) -> str:
+        mode: str = "",
+        read_result: bool = False,
+    ) -> ToolResult:
         clean_text = (prompt or query).strip()
-        target_url = url.strip()
-        chosen_profile = profile.strip()
-        site_label = site.strip()
-        cfg: dict = {}
+        label, target_url, chosen_profile, cfg = self._resolve_target(site, url, profile, clean_text)
 
-        if site_label:
-            found = self.find_site(site_label)
-            if not found:
-                available = ", ".join(sorted(self.load_sites()))
-                raise ValueError(f"Sitio '{site_label}' no encontrado en web_sites.json. Disponibles: {available}")
-            site_key, cfg = found
-            site_label = site_key
-            if not chosen_profile:
-                def_prof = str(cfg.get("default_profile", "Personal")).strip()
-                if def_prof and self.browser.find_profile(def_prof):
-                    chosen_profile = def_prof
-                else:
-                    chosen_profile = "Personal"
-            if clean_text and cfg.get("search_url"):
-                target_url = cfg["search_url"].format(query=quote_plus(clean_text))
-            elif not target_url:
-                target_url = cfg.get("url", "")
+        used_search_url = bool(clean_text and cfg.get("search_url"))
+        should_bridge = bool(mode) or bool(prompt.strip()) or (bool(clean_text) and not used_search_url) or read_result
 
-        if not target_url:
-            raise ValueError("open_web requiere 'site' o 'url'.")
+        task_id = None
+        bridge = None
+        if should_bridge:
+            bridge = WebBridge()
+            bridge_mode = mode or ("read_page" if (used_search_url or not clean_text) else "ask_ai")
+            intent_key = bridge_mode if bridge_mode != "ask_ai" else "ask_ai"
+            task_id = bridge.create_task(
+                mode=bridge_mode,
+                target_domain=domain_from_url(target_url),
+                prompt=clean_text,
+                goal=clean_text or f"Leer {label}",
+                intent_key=intent_key,
+            )
 
-        copy_prompt = bool(cfg.get("copy_prompt", False))
-        copied = _copy_to_clipboard(clean_text) if (copy_prompt and clean_text) else False
-
-        title_hint = str(cfg.get("title_hint", site_label or ""))
+        title_hint = str(cfg.get("title_hint", label))
         new_win = bool(cfg.get("new_window", True))
-        res, hwnd = self.browser.open_chrome_tracked(
+        res_msg, hwnd = self.browser.open_chrome_tracked(
             profile=chosen_profile,
             url=target_url,
             new_window=new_win,
             title_hint=title_hint,
         )
+        self.last_hwnd = hwnd
 
-        # Automatización de pegado / envío cuando hay texto para preguntar o buscar
-        used_search_url = bool(clean_text and cfg.get("search_url"))
-        should_paste = bool(clean_text and copied and (cfg.get("auto_paste", False) or not used_search_url))
-        should_submit = bool(clean_text and cfg.get("auto_submit", False))
+        if not task_id or not bridge:
+            return ToolResult(True, res_msg)
 
-        if (should_paste or should_submit) and hwnd:
-            delay_s = max(0.8, float(cfg.get("submit_delay_ms", 2500)) / 1000.0)
-            # Esperar si el título todavía no cambió al sitio objetivo
-            matched_hwnd = find_new_or_matching_window(title_hint=title_hint, timeout=3.0) if title_hint else hwnd
-            target_hwnd = matched_hwnd or hwnd
+        result_data = bridge.wait_result(task_id, timeout=45.0)
+        if result_data and result_data.get("ok"):
+            raw_answer = (result_data.get("answer_text") or "").strip()
+            summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
+            if self.memory is not None:
+                self.memory.remember("active_knowledge", {
+                    "topic": clean_text or label,
+                    "source": label,
+                    "raw_excerpt": raw_answer[:3800],
+                    "summary": summary,
+                    "code_blocks": result_data.get("code_blocks") or [],
+                    "turns": [{"role": "assistant", "content": summary}],
+                })
+            return ToolResult(
+                True,
+                f"{res_msg} | Respuesta recibida de {label}",
+                {"chat_reply": f"({label}): {summary}", "raw": raw_answer, "site": label},
+            )
+
+        # Respaldo si la extensión no estaba instalada o expiró el tiempo
+        copied = _copy_to_clipboard(clean_text) if clean_text else False
+        err_detail = result_data.get("error") if isinstance(result_data, dict) else "sin conexión de extensión"
+        if copied:
+            fallback_chat = (
+                f"({label}): Abrí la página y copié tu consulta al portapapeles (Ctrl+V), "
+                f"pero la extensión no respondió ({err_detail}). Verifica que esté cargada en este perfil."
+            )
+            return ToolResult(True, f"{res_msg} | Prompt copiado al portapapeles (Ctrl+V)", {"chat_reply": fallback_chat})
+
+        return ToolResult(True, f"{res_msg} | {err_detail}")
+
+    def web_act(
+        self,
+        goal: str,
+        site: str = "",
+        url: str = "",
+        prompt: str = "",
+        profile: str = "",
+        mode: str = "web_act",
+    ) -> ToolResult:
+        clean_text = goal.strip() or prompt.strip()
+        if not clean_text:
+            raise ValueError("web_act requiere 'goal' o 'prompt'.")
+
+        target_url = url.strip()
+        site_label = site.strip()
+        chosen_profile = profile.strip()
+
+        if site_label and not target_url:
+            found = self.find_site(site_label)
+            if found:
+                site_label = found[0]
+                target_url = found[1].get("url", "")
+                if not chosen_profile:
+                    chosen_profile = str(found[1].get("default_profile", "")).strip()
+            elif "." in site_label and " " not in site_label:
+                target_url = site_label if site_label.startswith("http") else f"https://{site_label}"
+            else:
+                # Si dijo un nombre sin dominio (ej: "poki"), buscar en Google y entrar/leer
+                target_url = f"https://www.google.com/search?q={quote_plus(site_label)}"
+
+        domain = domain_from_url(target_url) if target_url else ""
+        intent_key = f"act:{normalize_search_text(clean_text)[:40]}"
+
+        bridge = WebBridge()
+        task_id = bridge.create_task(
+            mode=mode,
+            target_domain=domain,
+            prompt=prompt.strip() or clean_text,
+            goal=clean_text,
+            intent_key=intent_key,
+        )
+
+        if target_url:
+            res_msg, hwnd = self.browser.open_chrome_tracked(
+                profile=chosen_profile,
+                url=target_url,
+                new_window=False,
+                title_hint=site_label or domain,
+            )
             self.last_hwnd = hwnd
-            time.sleep(delay_s)
+        else:
+            res_msg = "Ejecutando acción sobre la pestaña activa"
 
-            if focus_window(target_hwnd):
-                time.sleep(0.2)
-                click_pos = cfg.get("focus_input_click")
-                if isinstance(click_pos, list) and len(click_pos) == 2:
-                    click_relative(target_hwnd, float(click_pos[0]), float(click_pos[1]))
-                    time.sleep(0.15)
-                if should_paste:
-                    send_ctrl_v()
-                    time.sleep(0.25)
-                if should_submit:
-                    send_enter()
-                    return f"{res} | Prompt enviado automáticamente"
+        result_data = bridge.wait_result(task_id, timeout=45.0)
+        label = site_label or domain or "página actual"
+        if result_data and result_data.get("ok"):
+            raw_answer = (result_data.get("answer_text") or "").strip()
+            summary = ResponseSummarizer().summarize(clean_text, label, raw_answer)
+            if self.memory is not None:
+                self.memory.remember("active_knowledge", {
+                    "topic": clean_text or label,
+                    "source": label,
+                    "raw_excerpt": raw_answer[:3800],
+                    "summary": summary,
+                    "code_blocks": result_data.get("code_blocks") or [],
+                    "turns": [{"role": "assistant", "content": summary}],
+                })
+            return ToolResult(
+                True,
+                f"{res_msg} | Acción '{clean_text}' completada",
+                {"chat_reply": f"({label}): {summary}", "raw": raw_answer, "site": label},
+            )
 
-        if copied and not used_search_url:
-            return f"{res} | Prompt copiado al portapapeles (Ctrl+V)"
-        return res
+        err = result_data.get("error") if isinstance(result_data, dict) else "sin respuesta de la extensión"
+        return ToolResult(
+            True,
+            f"{res_msg} | No se pudo completar automáticamente ({err})",
+            {"chat_reply": f"({label}): No pude completar '{clean_text}' automáticamente ({err})."},
+        )
 ```
 
 ### tools\win32_helper.py
@@ -5202,11 +6735,37 @@ def close_window_gracefully(hwnd: int) -> bool:
     if not is_window_alive(hwnd):
         return False
     return bool(user32.PostMessageW(hwnd, WM_CLOSE, 0, 0))
+
+
+kernel32.GlobalSize.argtypes = [ctypes.c_void_p]
+kernel32.GlobalSize.restype = ctypes.c_size_t
+user32.GetClipboardData.argtypes = [wintypes.UINT]
+user32.GetClipboardData.restype = ctypes.c_void_p
+
+
+def read_from_clipboard_fast() -> str:
+    if not user32.OpenClipboard(None):
+        return ""
+    try:
+        h_data = user32.GetClipboardData(CF_UNICODETEXT)
+        if not h_data:
+            return ""
+        ptr = kernel32.GlobalLock(h_data)
+        if not ptr:
+            return ""
+        try:
+            return ctypes.wstring_at(ptr) or ""
+        finally:
+            kernel32.GlobalUnlock(h_data)
+    finally:
+        user32.CloseClipboard()
 ```
 
 ### ui\main_window.py
 ```py
 import json
+import re
+import subprocess
 import threading
 from pathlib import Path
 
@@ -5234,10 +6793,27 @@ from tools.processes import ProcessTool
 BASE_DIR = Path(__file__).resolve().parent.parent
 PATHS_INDEX_FILE = BASE_DIR / "data" / "paths" / "paths.json"
 APPS_INDEX_FILE = BASE_DIR / "data" / "paths" / "apps_index.json"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def _read_json_total_fast(file_path: Path) -> int:
+    """Lee solo el campo 'total' en los primeros bytes sin cargar 7+ MB en RAM."""
+    if not file_path.is_file():
+        return 0
+    try:
+        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+            head = f.read(512)
+        m = re.search(r'"total"\s*:\s*(\d+)', head)
+        if m:
+            return int(m.group(1))
+        return json.loads(file_path.read_text(encoding="utf-8")).get("total", 0)
+    except Exception:
+        return 0
 
 
 class CommandWorker(QThread):
     output_signal = Signal(str)
+    chat_signal = Signal(str, str)
     confirm_signal = Signal(list, object, object)
     done_signal = Signal(bool)
 
@@ -5259,6 +6835,7 @@ class CommandWorker(QThread):
             router = CommandRouter(
                 confirm_handler=self._ask_confirm,
                 output_handler=self.output_signal.emit,
+                chat_handler=self.chat_signal.emit,
             )
             if self.step is not None:
                 ok = router.run_step(self.step, raw_input=self.label)
@@ -5268,6 +6845,44 @@ class CommandWorker(QThread):
         except Exception as error:
             self.output_signal.emit(f"Error inesperado: {error}")
             self.done_signal.emit(False)
+
+
+class TTSWorker(QThread):
+    def __init__(self, text: str):
+        super().__init__()
+        self.text = text
+        from voice.tts_engine import TTSEngine
+        self.engine = TTSEngine()
+
+    def stop(self):
+        self.engine.stop()
+
+    def run(self):
+        self.engine.speak(self.text)
+
+    
+
+class StatusRefreshWorker(QThread):
+    """Consulta tasklist en hilo secundario para no congelar la interfaz."""
+    status_signal = Signal(list, list)
+
+    def run(self):
+        try:
+            from core.resource_tracker import ResourceTracker
+            expired_msgs = ResourceTracker().close_expired()
+            settings = load_json(CONFIG_DIR / "settings.json")
+            proc_tool = ProcessTool(settings)
+            running_set = {str(p).lower() for p in proc_tool.list_running_processes()}
+
+            proc_items = []
+            for key, proc_info in settings.get("processes", {}).items():
+                if not isinstance(proc_info, str):
+                    continue
+                estado = "ACTIVO" if proc_info.lower() in running_set else "cerrado"
+                proc_items.append(f"{key} ({proc_info}) — [{estado}]")
+            self.status_signal.emit(expired_msgs, proc_items)
+        except Exception:
+            pass
 
 
 class VoiceWorker(QThread):
@@ -5330,13 +6945,14 @@ class ExplorerSearchWorker(QThread):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PERSONAL_OS — Centro de Control (Nivel 6.4)")
+        self.setWindowTitle("PERSONAL_OS — Centro de Control")
         self.resize(1050, 680)
 
         self.is_muted = False
-
         self.router_ro = CommandRouter()
         self.worker: CommandWorker | None = None
+        self.tts_worker: TTSWorker | None = None
+        self.status_worker: StatusRefreshWorker | None = None
         self.explorer_results: list[dict] = []
         self.search_worker: ExplorerSearchWorker | None = None
         self.voice_holder = {"instance": None}
@@ -5350,20 +6966,18 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self.refresh_state()
 
-        # Refresco periódico de procesos y estado cada 4 segundos
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_processes_and_context)
-        self.timer.start(10000)
+        self.timer.start(15000)
 
     def _build_ui(self):
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
 
-        # Barra superior de orden
         top_bar = QHBoxLayout()
         self.input_cmd = QLineEdit()
-        self.input_cmd.setPlaceholderText("Escribe una orden (ej: 'Prepara mi entorno de programación' o 'Abre Chrome y documentos')...")
+        self.input_cmd.setPlaceholderText("Escribe una orden (ej: 'preguntale a chatgpt que es docker' o 'Prepara mi entorno')...")
         self.input_cmd.returnPressed.connect(self.on_send_command)
 
         self.btn_send = QPushButton("Ejecutar")
@@ -5378,11 +6992,9 @@ class MainWindow(QMainWindow):
         top_bar.addWidget(self.status_label)
         root.addLayout(top_bar)
 
-        # Splitter principal
         splitter = QSplitter(Qt.Horizontal)
         root.addWidget(splitter, stretch=1)
 
-        # --- Panel izquierdo ---
         left_widget = QWidget()
         left_layout = QVBoxLayout(left_widget)
 
@@ -5390,20 +7002,20 @@ class MainWindow(QMainWindow):
         self.ws_layout = QHBoxLayout(ws_group)
         left_layout.addWidget(ws_group)
 
-        console_group = QGroupBox("Salida de ejecución / Planificador")
+        console_group = QGroupBox("Salida técnica / Planificador")
         console_layout = QVBoxLayout(console_group)
         self.console_out = QTextEdit()
         self.console_out.setReadOnly(True)
         console_layout.addWidget(self.console_out)
         left_layout.addWidget(console_group, stretch=1)
-        # --- Mini-Ventana Flotante de IA y Lectura Rápida ---
+
         ai_box = QGroupBox("💬 Mini-Ventana Asistente & Lectura Rápida")
         ai_layout = QVBoxLayout(ai_box)
-        
+
         self.ai_output_view = QTextEdit()
         self.ai_output_view.setReadOnly(True)
-        self.ai_output_view.setPlaceholderText("Aquí aparecerá resumido y explicado el resultado de tus peticiones a las IAs o Navegador de forma clara y directa...")
-        self.ai_output_view.setMaximumHeight(140)
+        self.ai_output_view.setPlaceholderText("Aquí verás resumido y en conversación lo que responda la IA o las páginas que investigues...")
+        self.ai_output_view.setMinimumHeight(160)
         ai_layout.addWidget(self.ai_output_view)
 
         ai_btns_layout = QHBoxLayout()
@@ -5413,19 +7025,16 @@ class MainWindow(QMainWindow):
         ai_btns_layout.addWidget(self.btn_mute)
 
         self.btn_clear_mini = QPushButton("Limpiar Mini-Ventana")
-        self.btn_clear_mini.clicked.connect(lambda: self.ai_output_view.clear())
+        self.btn_clear_mini.clicked.connect(self.ai_output_view.clear)
         ai_btns_layout.addWidget(self.btn_clear_mini)
 
         ai_layout.addLayout(ai_btns_layout)
         left_layout.addWidget(ai_box)
 
-
         splitter.addWidget(left_widget)
 
-        # --- Panel derecho ---
         right_tabs = QTabWidget()
 
-        # Tab 1: Estado y Procesos
         tab_status = QWidget()
         tab_status_layout = QVBoxLayout(tab_status)
 
@@ -5449,7 +7058,6 @@ class MainWindow(QMainWindow):
 
         right_tabs.addTab(tab_status, "Estado y Procesos")
 
-        # Tab 2: Historial y Errores
         tab_history = QWidget()
         tab_hist_layout = QVBoxLayout(tab_history)
         self.list_history = QListWidget()
@@ -5460,7 +7068,6 @@ class MainWindow(QMainWindow):
         tab_hist_layout.addWidget(self.list_errors, stretch=1)
         right_tabs.addTab(tab_history, "Historial y Errores")
 
-        # Tab 3: Explorador interactivo (Nivel 6.4)
         tab_explorer = QWidget()
         exp_layout = QVBoxLayout(tab_explorer)
 
@@ -5482,7 +7089,7 @@ class MainWindow(QMainWindow):
         exp_layout.addWidget(QLabel("Doble clic en un resultado para abrirlo:"))
         exp_layout.addWidget(self.list_explorer, stretch=1)
 
-        right_tabs.addTab(tab_explorer, "Explorador (6.4)")
+        right_tabs.addTab(tab_explorer, "Explorador")
 
         splitter.addWidget(right_tabs)
         splitter.setSizes([600, 450])
@@ -5505,14 +7112,7 @@ class MainWindow(QMainWindow):
     def refresh_processes_and_context(self):
         if self.isMinimized():
             return
-        from core.resource_tracker import ResourceTracker
-        for msg in ResourceTracker().close_expired():
-            self.console_out.append(f"[AUTO-CIERRE] {msg}")
-        
-        
-        
-        
-        settings = load_json(CONFIG_DIR / "settings.json")
+
         ctx = self.router_ro.memory.get_context()
         self.lbl_context.setText(
             f"Proyecto activo: {ctx.get('active_project') or 'ninguno'}\n"
@@ -5522,32 +7122,31 @@ class MainWindow(QMainWindow):
         )
 
         if APPS_INDEX_FILE.is_file():
-            try:
-                mtime = APPS_INDEX_FILE.stat().st_mtime
-                if mtime != self._apps_mtime:
-                    self._apps_total = json.loads(APPS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
-                    self._apps_mtime = mtime
-            except Exception:
-                pass
+            mtime = APPS_INDEX_FILE.stat().st_mtime
+            if mtime != self._apps_mtime:
+                self._apps_total = _read_json_total_fast(APPS_INDEX_FILE)
+                self._apps_mtime = mtime
 
         if PATHS_INDEX_FILE.is_file():
-            try:
-                mtime = PATHS_INDEX_FILE.stat().st_mtime
-                if mtime != self._paths_mtime:
-                    self._paths_total = json.loads(PATHS_INDEX_FILE.read_text(encoding="utf-8")).get("total", 0)
-                    self._paths_mtime = mtime
-            except Exception:
-                pass
+            mtime = PATHS_INDEX_FILE.stat().st_mtime
+            if mtime != self._paths_mtime:
+                self._paths_total = _read_json_total_fast(PATHS_INDEX_FILE)
+                self._paths_mtime = mtime
 
         self.lbl_index.setText(f"Índice local: {self._apps_total} apps/juegos | {self._paths_total} archivos/carpetas")
 
-        proc_tool = ProcessTool(settings)
+        if self.status_worker and self.status_worker.isRunning():
+            return
+        self.status_worker = StatusRefreshWorker()
+        self.status_worker.status_signal.connect(self._on_status_refreshed)
+        self.status_worker.start()
+
+    def _on_status_refreshed(self, expired_msgs: list, proc_items: list):
+        for msg in expired_msgs:
+            self.console_out.append(f"[AUTO-CIERRE] {msg}")
         self.list_processes.clear()
-        running_set = {str(p).lower() for p in proc_tool.list_running_processes()}
-        for key, proc_info in settings.get("processes", {}).items():
-            exe_name = proc_info if isinstance(proc_info, str) else proc_info.get("exe", "")
-            estado = "ACTIVO" if str(exe_name).lower() in running_set else "cerrado"
-            self.list_processes.addItem(f"{key} ({exe_name}) — [{estado}]")     
+        for line in proc_items:
+            self.list_processes.addItem(line)
 
     def refresh_history(self):
         self.list_history.clear()
@@ -5572,35 +7171,35 @@ class MainWindow(QMainWindow):
         self.input_cmd.clear()
         self.run_phrase(phrase)
 
+    def _stop_tts(self):
+        if self.tts_worker and self.tts_worker.isRunning():
+            self.tts_worker.stop()
+            self.tts_worker.wait(500)
+
+    def _speak_async(self, text: str):
+        if self.is_muted or not text:
+            return
+        self._stop_tts()
+        self.tts_worker = TTSWorker(text)
+        self.tts_worker.start()
+
     def on_mute_toggled(self, checked: bool):
         self.is_muted = checked
         if checked:
+            self._stop_tts()
             self.btn_mute.setText("🔇 Silenciado (Solo leer)")
             self.status_label.setText("Estado: Asistente en modo silencioso")
         else:
             self.btn_mute.setText("🔊 Silenciar Voz (Mute)")
             self.status_label.setText("Estado: Asistente con voz activa")
 
-    def _speak_text_if_active(self, text: str):
-        if self.is_muted or not text:
-            return
-        try:
-            import pyttsx3
-            engine = pyttsx3.init()
-            engine.say(text)
-            engine.runAndWait()
-        except Exception:
-            pass
-
-    def _append_ai_mini_output(self, text: str):
+    def _append_ai_mini_output(self, role: str, text: str):
         if not text:
             return
-        self.ai_output_view.append(text)
-        clean_summary = text.split("|")[0].strip()
-        if len(clean_summary) > 200:
-            clean_summary = clean_summary[:200] + "..."
-        self._speak_text_if_active(clean_summary)
-
+        icon = "🧑" if role == "Tú" else "🤖"
+        self.ai_output_view.append(f"{icon} {role}: {text}\n")
+        if role != "Tú":
+            self._speak_async(text)
 
     def on_close_selected_process(self):
         item = self.list_processes.currentItem()
@@ -5619,14 +7218,20 @@ class MainWindow(QMainWindow):
         self.status_label.setText("Estado: Procesando...")
 
         self.worker = worker
-        self.worker.output_signal.connect(
-            lambda txt: (self.console_out.append(str(txt)), self._append_ai_mini_output(str(txt))) if txt is not None else None
-        )
+        self.worker.output_signal.connect(self.console_out.append)
+        self.worker.chat_signal.connect(self._append_ai_mini_output)
         self.worker.confirm_signal.connect(self.on_confirm_requested)
         self.worker.done_signal.connect(self.on_worker_done)
         self.worker.start()
 
     def run_phrase(self, phrase: str):
+        low = phrase.lower()
+        if any(k in low for k in (
+            "pregunta", "segun", "según", "busca", "gemini", "chatgpt", "claude",
+            "perplexity", "pagina", "investiga", "entrevistame", "calibracion",
+            "que sabes hacer", "como", "por que", "script", "codigo", "ejecuta",
+        )) or self.router_ro.brain.has_active_question():
+            self._append_ai_mini_output("Tú", phrase)
         self._start_worker(phrase, CommandWorker(phrase=phrase))
 
     def run_step(self, step: dict, label: str = ""):
@@ -5735,6 +7340,9 @@ class MainWindow(QMainWindow):
             self.run_step({"action": "open_file", "path": data["path"]}, f"Abrir {data['path']}")
 
     def closeEvent(self, event):
+        self._stop_tts()
+        if self.status_worker and self.status_worker.isRunning():
+            self.status_worker.wait(1000)
         if self.search_worker and self.search_worker.isRunning():
             self.search_worker.requestInterruption()
             self.search_worker.wait(1500)
@@ -5742,12 +7350,131 @@ class MainWindow(QMainWindow):
             self.worker.wait(1500)
         if self.voice_worker and self.voice_worker.isRunning():
             self.voice_worker.wait(1500)
-        
+
         settings = load_json(CONFIG_DIR / "settings.json")
         if settings.get("resource_management", {}).get("auto_close_on_exit", True):
             from core.resource_tracker import ResourceTracker
             ResourceTracker().close_all()
         event.accept()
+```
+
+### voice\language_engine.py
+```py
+import re
+import unicodedata
+from pathlib import Path
+from shared.json_utils import load_json
+from shared.matching import sequence_score
+from shared.normalization import normalize_text
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+RULES_FILE = BASE_DIR / "config" / "language_rules.json"
+
+
+class LanguageEngine:
+    _cache_mtime: float | None = None
+    _cache_data: dict = {}
+
+    def __init__(self, rules_file: Path | None = None):
+        self.rules_file = rules_file or RULES_FILE
+
+    def load_rules(self) -> dict:
+        if not self.rules_file.is_file():
+            return {}
+        try:
+            mtime = self.rules_file.stat().st_mtime
+            if self.rules_file == RULES_FILE and LanguageEngine._cache_mtime == mtime and LanguageEngine._cache_data:
+                return LanguageEngine._cache_data
+            data = load_json(self.rules_file, {})
+            if self.rules_file == RULES_FILE:
+                LanguageEngine._cache_mtime = mtime
+                LanguageEngine._cache_data = data
+            return data
+        except Exception:
+            return {}
+
+    def normalize_keep_domains(self, text: str) -> str:
+        if not text:
+            return ""
+        t = text.lower().strip()
+        t = unicodedata.normalize("NFD", t)
+        t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+        t = re.sub(r"[^\w\s./:-]", " ", t)
+        return " ".join(t.split())
+
+    def apply_typos_and_glossary(self, text: str) -> str:
+        rules = self.load_rules()
+        typo_map = rules.get("typo_map", {})
+        out = f" {text} "
+        # Reemplazos multipalabra primero
+        for wrong, right in sorted(typo_map.items(), key=lambda x: len(x[0]), reverse=True):
+            pat = rf"\b{re.escape(wrong)}\b"
+            out = re.sub(pat, right, out)
+
+        glossary = [normalize_text(g) for g in rules.get("whisper_glossary", []) if normalize_text(g)]
+        single_terms = [g for g in glossary if " " not in g and len(g) >= 5]
+        words = out.strip().split()
+        fixed_words = []
+        for idx, w in enumerate(words):
+            # Proteger dominios (ej. wikipedia.org)
+            if "." in w:
+                fixed_words.append(w)
+                continue
+            replaced = w
+            if len(w) >= 5 and w not in single_terms:
+                best_g = None
+                best_s = 0.0
+                for g in single_terms:
+                    if abs(len(w) - len(g)) <= 2:
+                        s = sequence_score(w, g)
+                        if s > best_s:
+                            best_s = s
+                            best_g = g
+                if best_g and best_s >= 0.84:
+                    replaced = best_g
+            fixed_words.append(replaced)
+
+        return " ".join(fixed_words)
+
+    def strip_lead_ins(self, text: str) -> str:
+        lead_ins = sorted(self.load_rules().get("lead_ins", []), key=len, reverse=True)
+        changed = True
+        cur = text.strip()
+        while changed:
+            changed = False
+            for phrase in lead_ins:
+                p = normalize_text(phrase)
+                if cur == p:
+                    return ""
+                if cur.startswith(p + " "):
+                    cur = cur[len(p):].strip()
+                    changed = True
+        return cur
+
+    def preprocess(self, raw_text: str) -> tuple[str, str]:
+        """Devuelve (texto_para_web_con_dominios, texto_normalizado_general)."""
+        web_norm = self.normalize_keep_domains(raw_text)
+        web_fixed = self.strip_lead_ins(self.apply_typos_and_glossary(web_norm))
+        gen_fixed = normalize_text(web_fixed)
+        return web_fixed, gen_fixed
+
+    def is_local_target(self, text: str) -> bool:
+        hints = set(self.load_rules().get("intent_triggers", {}).get("local_hints", []))
+        words = set(normalize_text(text).split())
+        return bool(words & hints)
+
+    def matches_trigger_group(self, text: str, group: str) -> str | None:
+        triggers = sorted(
+            self.load_rules().get("intent_triggers", {}).get(group, []),
+            key=len,
+            reverse=True,
+        )
+        norm = normalize_text(text)
+        for trig in triggers:
+            t = normalize_text(trig)
+            if norm == t or norm.startswith(t + " "):
+                return t
+        return None
 ```
 
 ### voice\speech_recognition.py
@@ -5938,6 +7665,123 @@ class SpeechRecognizer:
         return self.transcribe_audio(audio)
 ```
 
+### voice\tts_engine.py
+```py
+import os
+import re
+import subprocess
+import tempfile
+import winsound
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+PIPER_EXE = BASE_DIR / "tools" / "piper" / "piper.exe"
+PIPER_DIR = BASE_DIR / "tools" / "piper"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def split_sentences(text: str, max_chunk: int = 340) -> list[str]:
+    clean = re.sub(r"\s+", " ", (text or "")).strip()
+    if not clean:
+        return []
+    parts = re.split(r"(?<=[.!?])\s+", clean)
+    chunks: list[str] = []
+    buf = ""
+    for p in parts:
+        if len(buf) + len(p) + 1 <= max_chunk:
+            buf = f"{buf} {p}".strip()
+        else:
+            if buf:
+                chunks.append(buf)
+            buf = p[:max_chunk]
+    if buf:
+        chunks.append(buf)
+    return chunks
+
+
+class TTSEngine:
+    def __init__(self):
+        self._stop_requested = False
+        self._proc: subprocess.Popen | None = None
+        self.piper_model = self._find_piper_model()
+
+    def _find_piper_model(self) -> Path | None:
+        if not PIPER_EXE.is_file() or not PIPER_DIR.is_dir():
+            return None
+        models = sorted(PIPER_DIR.glob("*.onnx"))
+        return models[0] if models else None
+
+    def stop(self) -> None:
+        self._stop_requested = True
+        try:
+            winsound.PlaySound(None, winsound.SND_PURGE)
+        except Exception:
+            pass
+        if self._proc and self._proc.poll() is None:
+            try:
+                self._proc.terminate()
+            except Exception:
+                pass
+
+    def speak(self, text: str) -> None:
+        self._stop_requested = False
+        chunks = split_sentences(text)
+        if not chunks:
+            return
+
+        if self.piper_model:
+            self._speak_piper(chunks)
+        else:
+            self._speak_sapi(chunks)
+
+    def _speak_piper(self, chunks: list[str]) -> None:
+        for chunk in chunks:
+            if self._stop_requested:
+                break
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                wav_path = Path(tmp.name)
+            try:
+                self._proc = subprocess.Popen(
+                    [str(PIPER_EXE), "--model", str(self.piper_model), "--output_file", str(wav_path)],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=NO_WINDOW,
+                )
+                self._proc.communicate(input=chunk.encode("utf-8"), timeout=15)
+                if not self._stop_requested and wav_path.is_file() and wav_path.stat().st_size > 44:
+                    winsound.PlaySound(str(wav_path), winsound.SND_FILENAME)
+            except Exception:
+                pass
+            finally:
+                try:
+                    wav_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    def _speak_sapi(self, chunks: list[str]) -> None:
+        joined = "\n".join(chunks)
+        ps_script = (
+            "Add-Type -AssemblyName System.Speech; "
+            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            "$s.Rate = 1; "
+            "foreach ($line in ($env:POS_TTS -split \"`n\")) { if ($line.Trim()) { $s.Speak($line) } }"
+        )
+        env = dict(os.environ)
+        env["POS_TTS"] = joined
+        try:
+            self._proc = subprocess.Popen(
+                ["powershell", "-NoProfile", "-Command", ps_script],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=NO_WINDOW,
+            )
+            self._proc.wait(timeout=60)
+        except Exception:
+            self.stop()
+```
+
 ### voice\voice_listener.py
 ```py
 import json
@@ -5945,6 +7789,7 @@ import re
 from pathlib import Path
 from tools.browser import BrowserTool
 from voice.web_intent_parser import parse_web_intent
+from voice.language_engine import LanguageEngine
 from shared.normalization import normalize_text
 from shared.matching import find_best_key, sequence_score
 from shared.json_utils import load_json
@@ -6144,6 +7989,15 @@ def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
 
     return "unknown", words
 
+import unicodedata
+
+def _normalize_for_web(text: str) -> str:
+    text = text.lower().strip()
+    text = unicodedata.normalize("NFD", text)
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    # Conserva puntos en dominios/URLs (ej. wikipedia.org) y barras
+    text = re.sub(r"[^\w\s./:-]", " ", text)
+    return " ".join(text.split())
 
 def interpret_instruction(
     text: str,
@@ -6153,17 +8007,15 @@ def interpret_instruction(
     settings = settings or load_json(SETTINGS_FILE)
     catalog = catalog or load_json(COMMANDS_FILE)
 
-    normalized = normalize_text(text)
-    if not normalized:
+    lang = LanguageEngine()
+    web_stripped, stripped = lang.preprocess(text)
+
+    if not stripped:
         return None
 
-    stripped = _strip_lead_ins(normalized)
-
-    # Bloquea órdenes destructivas o relacionadas con herramientas del sistema
-    # para que continúen hacia AIEngine y su capa de seguridad.
     if set(stripped.split()) & UNSAFE_OR_SYSTEM_TERMS:
         return None
-    
+
     path_match = RAW_PATH_RE.search(text)
     if path_match:
         raw_p = path_match.group(1)
@@ -6172,9 +8024,12 @@ def interpret_instruction(
             return {"intent": "step", "step": {"action": "open_file", "path": raw_p}}
         return {"intent": "step", "step": {"action": "open_folder", "path": raw_p}}
 
+    if lang.matches_trigger_group(stripped, "repeat"):
+        return {"intent": "context", "target_type": "repeat_last"}
+
     padded = f" {stripped} "
 
-    web_intent = parse_web_intent(stripped, settings, normalize_text)
+    web_intent = parse_web_intent(web_stripped, settings, normalize_text)
     if web_intent:
         return web_intent
 
@@ -6225,6 +8080,7 @@ def interpret_instruction(
         if mapped in catalog.get("commands", {}):
             return {"intent": "command", "command_id": mapped}
 
+    normalized = normalize_text(text)
     mode, remaining = _detect_intent_and_rest(normalized)
     if not remaining:
         return None
@@ -6402,143 +8258,199 @@ import re
 from shared.matching import sequence_score
 from tools.browser import BrowserTool
 from tools.web_tools import WebTools
+from voice.language_engine import LanguageEngine
+
+WEB_VERBS = (
+    "busca", "buscame", "consulta", "investiga", "averigua",
+    "explicame", "dime", "pregunta", "preguntale", "preguntar",
+    "abre", "entra", "cierra",
+)
+
+
+def _fix_leading_typo(text: str) -> str:
+    words = text.split()
+    if not words:
+        return text
+    first = words[0]
+    if first in WEB_VERBS:
+        return text
+    best_v, best_s = None, 0.0
+    for v in WEB_VERBS:
+        s = sequence_score(first, v)
+        if s > best_s:
+            best_s, best_v = s, v
+    if best_v and best_s >= 0.72:
+        words[0] = best_v
+    return " ".join(words)
 
 
 def _fuzzy_match_site(candidate: str, web_sites: dict, normalize_fn) -> str | None:
     cand = normalize_fn(candidate)
     if not cand or len(cand) < 2:
         return None
-    best_site = None
-    best_score = 0.0
+    best_site, best_score = None, 0.0
     for s_key, s_cfg in web_sites.items():
-        names = [s_key, *s_cfg.get("aliases", [])]
-        for raw_name in names:
+        for raw_name in [s_key, *s_cfg.get("aliases", [])]:
             name_norm = normalize_fn(raw_name)
             if cand == name_norm:
                 return s_key
             score = sequence_score(cand, name_norm)
             if score > best_score:
-                best_score = score
-                best_site = s_key
-    return best_site if best_score >= 0.78 else None
+                best_score, best_site = score, s_key
+    return best_site if best_score >= 0.76 else None
 
 
 def _extract_profile_anywhere(text_seg: str, settings: dict) -> tuple[str, str]:
     m = re.search(
-        r"\s*(?:con\s+el\s+|en\s+el\s+|con\s+|en\s+)?perfi[a-z]*(?:\s+(?:de|del|para|e))?\s+([a-z0-9._-]+)",
+        r"\s*(?:(?:entres|entra|ve|abre|usa)\s+a\s+|(?:desde|con|en|usando)\s+)?(?:el\s+|la\s+|mi\s+)?perfi[a-z]*(?:\s+(?:de|del|para|e))?\s+([a-z0-9._-]+)(?:\s+y\b)?",
         text_seg,
     )
     if not m:
         return text_seg.strip(), ""
     matched = BrowserTool(settings).find_profile(m.group(1).strip())
     if matched:
-        cleaned = (text_seg[:m.start()] + " " + text_seg[m.end():]).strip()
+        cleaned = (text_seg[: m.start()] + " " + text_seg[m.end() :]).strip()
+        cleaned = re.sub(r"^(?:y|e)\s+", "", " ".join(cleaned.split())).strip()
         return cleaned, matched["directory"]
     return text_seg.strip(), ""
 
 
 def parse_web_intent(stripped: str, settings: dict, normalize_fn) -> dict | None:
-    # 1. Seguimiento: "preguntale que es docker" (no captura "dile a <sitio>")
-    m_followup = re.match(r"^(?:pregunta|preguntale|dile|busca\s+ahi)(?:\s+que)?\s+(.+)$", stripped)
-    if m_followup and not re.match(r"^(?:pregunta|preguntale|dile)\s+a\s+", stripped):
-        return {"intent": "context", "target_type": "ask_last_site", "prompt": m_followup.group(1).strip()}
+    lang = LanguageEngine()
+    rules = lang.load_rules()
+    defaults = rules.get("defaults", {})
+    default_search_site = defaults.get("web_search_site", "google")
 
-    web_sites = WebTools(settings).load_sites()
-    site_names = []
-    for s_key, s_cfg in web_sites.items():
-        site_names.append(normalize_fn(s_key))
-        site_names.extend(normalize_fn(a) for a in s_cfg.get("aliases", []))
-    site_names = sorted({n for n in site_names if n}, key=len, reverse=True)
+    # 1. Cierre de SOLO la pestaña abierta por el asistente vs TODO el perfil
+    if lang.matches_trigger_group(stripped, "close_tab"):
+        return {"intent": "step", "step": {"action": "close_tab"}}
 
-    if not site_names:
-        return None
-
-    sites_pat = "|".join(re.escape(n) for n in site_names)
-
-    # 2. "busca <X> en <sitio>" o "busca en <sitio> <X>"
-    m_ws = re.match(
-        rf"^(?:busca|buscame|consulta|investiga|pon|ponme|ver)\s+(.+?)\s+en\s+({sites_pat})(?:\s+(.+))?$",
-        stripped,
-    ) or re.match(
-        rf"^(?:busca|buscame|consulta|investiga)\s+en\s+({sites_pat})\s+(.+)$",
+    m_close_prof = re.match(
+        r"^(?:cierra|cerrar|termina|mata|quita)\s+(?:(?:la\s+cuenta\s+de\s+google\s+(?:con|de)\s+)|(?:el\s+|la\s+ventan[a-z]*\s+de[l]?\s+)?)(?:el\s+|mi\s+)?perfi[a-z]*(?:\s+(?:de|del))?\s+([a-z0-9._-]+)$",
         stripped,
     )
-    if m_ws:
-        g1, g2 = m_ws.group(1).strip(), m_ws.group(2).strip()
-        if g1 in site_names:
-            site_q, raw_q = g1, g2
-        else:
-            site_q, raw_q = g2, f"{g1} {m_ws.group(3) or ''}".strip()
-        q_clean, prof = _extract_profile_anywhere(raw_q, settings)
-        return {
-            "intent": "step",
-            "step": {"action": "open_web", "site": site_q, "query": q_clean, **({"profile": prof} if prof else {})},
-        }
+    if m_close_prof:
+        matched = BrowserTool(settings).find_profile(m_close_prof.group(1).strip())
+        if matched:
+            return {"intent": "step", "step": {"action": "close_profile", "profile": matched["directory"]}}
 
-    # 2.5 Fuzzy: "busca en gogoogle juegos y8 de 2"
-    m_ws_fuzzy = re.match(r"^(?:busca|buscame|consulta|investiga)\s+en\s+(\S+)\s+(.+)$", stripped)
-    if m_ws_fuzzy:
-        matched_site = _fuzzy_match_site(m_ws_fuzzy.group(1), web_sites, normalize_fn)
+    # 2. Extraer perfil primero de cualquier parte y corregir verbo inicial
+    clean_text, global_prof = _extract_profile_anywhere(stripped, settings)
+    clean_text = _fix_leading_typo(clean_text)
+    prof_extra = {"profile": global_prof} if global_prof else {}
+
+    web_sites = WebTools(settings).load_sites()
+    site_names = sorted(
+        {normalize_fn(n) for k, cfg in web_sites.items() for n in [k, *cfg.get("aliases", [])] if normalize_fn(n)},
+        key=len,
+        reverse=True,
+    )
+
+    # 3. Acción sobre página abierta o lectura de página
+    m_page_act = re.match(r"^(?:en\s+(?:esta|la)\s+pagina\s+|en\s+la\s+web\s+)(.+)$", clean_text)
+    if m_page_act:
+        return {"intent": "step", "step": {"action": "web_act", "goal": m_page_act.group(1).strip(), **prof_extra}}
+    if clean_text in {"lee esta pagina", "resumeme esta pagina", "que dice esta pagina", "resume la pagina"}:
+        return {"intent": "step", "step": {"action": "web_act", "goal": "leer y resumir página", "mode": "read_page", **prof_extra}}
+
+    # 4. Seguimientos de profundización ("no te limites a eso", "profundiza", "busca mas informacion")
+    if lang.matches_trigger_group(clean_text, "web_followup"):
+        return {"intent": "context", "target_type": "ask_last_site", "prompt": clean_text}
+
+    # 5. "... segun <sitio>"
+    m_segun = re.match(
+        r"^(?:(?:busca|buscame|consulta|investiga|averigua|explicame|dime|pregunta|preguntale)\s+(?:sobre\s+)?)?(.+?)\s+segun\s+(\S+)$",
+        clean_text,
+    )
+    if m_segun:
+        matched_site = _fuzzy_match_site(m_segun.group(2), web_sites, normalize_fn)
         if matched_site:
-            q_clean, prof = _extract_profile_anywhere(m_ws_fuzzy.group(2), settings)
-            return {
-                "intent": "step",
-                "step": {"action": "open_web", "site": matched_site, "query": q_clean, **({"profile": prof} if prof else {})},
-            }
-    m_ws_fuzzy_tail = re.match(r"^(?:busca|buscame|consulta|investiga|pon|ponme|ver)\s+(.+?)\s+en\s+(\S+)$", stripped)
-    if m_ws_fuzzy_tail:
-        matched_site = _fuzzy_match_site(m_ws_fuzzy_tail.group(2), web_sites, normalize_fn)
-        if matched_site:
-            q_clean, prof = _extract_profile_anywhere(m_ws_fuzzy_tail.group(1), settings)
-            return {
-                "intent": "step",
-                "step": {"action": "open_web", "site": matched_site, "query": q_clean, **({"profile": prof} if prof else {})},
-            }
+            return {"intent": "step", "step": {"action": "open_web", "site": matched_site, "prompt": m_segun.group(1).strip(), **prof_extra}}
 
-    # 3.5 "preguntale/preguntar/dile a gemini/chatgpt/ia <prompt>" directamente
-    m_ask_ia = re.match(r"^(?:pregunta|preguntale|dile|consulta|preguntar)\s+(?:a\s+)?(gemini|chatgpt|ia|asistente)\s+(.+)$", stripped)
-    if m_ask_ia:
-        target_ia = m_ask_ia.group(1)
-        if target_ia in {"ia", "asistente"}:
-            target_ia = "gemini"
-        prompt_clean, prof = _extract_profile_anywhere(m_ask_ia.group(2).strip(), settings)
-        return {
-            "intent": "step",
-            "step": {"action": "open_web", "site": target_ia, "prompt": prompt_clean, **({"profile": prof} if prof else {})},
-        }
+    # 6. Dominio explícito ("entra a wikipedia.org y busca inteligencia artificial")
+    m_domain = re.match(
+        r"^(?:abre|entra\s+a|ve\s+a|navega\s+a)\s+([a-z0-9-]+\.[a-z]{2,}(?:/\S*)?)(?:\s+(?:y\s+)?(.+))?$",
+        clean_text,
+    )
+    if m_domain:
+        url = f"https://{m_domain.group(1).strip()}"
+        tail = (m_domain.group(2) or "").strip()
+        if tail:
+            return {"intent": "step", "step": {"action": "web_act", "url": url, "goal": tail, "prompt": tail, **prof_extra}}
+        return {"intent": "step", "step": {"action": "open_web", "url": url, **prof_extra}}
 
+    if site_names:
+        sites_pat = "|".join(re.escape(n) for n in site_names)
 
-    # 3. "preguntale/dile a <sitio> <texto>"
-    m_ask = re.match(rf"^(?:pregunta|preguntale|dile)\s+a\s+(\S+)(?:\s+(?:sobre|que))?\s+(.+)$", stripped)
-    if m_ask:
-        matched_site = _fuzzy_match_site(m_ask.group(1), web_sites, normalize_fn)
-        if matched_site:
-            prompt_clean, prof = _extract_profile_anywhere(m_ask.group(2).strip(), settings)
-            return {
-                "intent": "step",
-                "step": {"action": "open_web", "site": matched_site, "prompt": prompt_clean, **({"profile": prof} if prof else {})},
-            }
+        # 7. "preguntale/dile/consulta [a] <ia> <texto>"
+        m_ask = re.match(r"^(?:pregunta|preguntale|dile|consulta|preguntar)\s+(?:a\s+)?(\S+)(?:\s+(?:sobre|que))?\s+(.+)$", clean_text)
+        if m_ask:
+            cand = m_ask.group(1)
+            if cand in {"ia", "asistente"}:
+                cand = defaults.get("web_ai_site", "chatgpt")
+            matched_site = _fuzzy_match_site(cand, web_sites, normalize_fn)
+            if matched_site:
+                return {"intent": "step", "step": {"action": "open_web", "site": matched_site, "prompt": m_ask.group(2).strip(), **prof_extra}}
 
-    # 4. "abre <sitio> [con el perfil X] [y preguntale/busca/dile Y]"
-    m_open_site = re.match(rf"^(?:abre|inicia|entra\s+a)\s+({sites_pat})(.*)$", stripped)
-    if m_open_site:
-        site_q = m_open_site.group(1)
-        rest_s = m_open_site.group(2).strip()
-        prompt_txt = ""
-        m_tail = re.search(
-            r"\s+(?:y\s+)?(?:pregunta|preguntale|busca|buscame|dile|escribe)(?:\s+que)?\s+(.+)$",
-            rest_s,
+        # 8. "busca/consulta/investiga <X> en <sitio>" o "en <sitio> <X>"
+        m_ws = re.match(
+            rf"^(?:busca|buscame|consulta|investiga|averigua|pon|ponme|ver)\s+(.+?)\s+en\s+({sites_pat})(?:\s+(.+))?$",
+            clean_text,
+        ) or re.match(
+            rf"^(?:busca|buscame|consulta|investiga|averigua)\s+en\s+({sites_pat})\s+(.+)$",
+            clean_text,
         )
-        if m_tail:
-            prompt_txt = m_tail.group(1).strip()
-            rest_s = rest_s[:m_tail.start()].strip()
-        _, prof = _extract_profile_anywhere(rest_s, settings)
-        step = {"action": "open_web", "site": site_q}
-        if prompt_txt:
-            step["prompt"] = prompt_txt
-        if prof:
-            step["profile"] = prof
-        return {"intent": "step", "step": step}
+        if m_ws:
+            g1, g2 = m_ws.group(1).strip(), m_ws.group(2).strip()
+            site_q, raw_q = (g1, g2) if g1 in site_names else (g2, f"{g1} {m_ws.group(3) or ''}".strip())
+            return {"intent": "step", "step": {"action": "open_web", "site": site_q, "query": raw_q, "read_result": True, **prof_extra}}
+
+        # 8.5 Fuzzy sitio ("busca en goglge...", "busca ... en chagpt")
+        m_ws_fuzzy = re.match(r"^(?:busca|buscame|consulta|investiga|averigua)\s+en\s+(\S+)\s+(.+)$", clean_text)
+        if m_ws_fuzzy:
+            matched_site = _fuzzy_match_site(m_ws_fuzzy.group(1), web_sites, normalize_fn)
+            if matched_site:
+                return {"intent": "step", "step": {"action": "open_web", "site": matched_site, "query": m_ws_fuzzy.group(2).strip(), "read_result": True, **prof_extra}}
+        m_ws_fuzzy_tail = re.match(r"^(?:busca|buscame|consulta|investiga|averigua|pon|ponme|ver)\s+(.+?)\s+en\s+(\S+)$", clean_text)
+        if m_ws_fuzzy_tail:
+            matched_site = _fuzzy_match_site(m_ws_fuzzy_tail.group(2), web_sites, normalize_fn)
+            if matched_site:
+                return {"intent": "step", "step": {"action": "open_web", "site": matched_site, "query": m_ws_fuzzy_tail.group(1).strip(), "read_result": True, **prof_extra}}
+
+        # 9. "abre <sitio> [y preguntale/busca Y]"
+        m_open_site = re.match(rf"^(?:abre|inicia|entra\s+a)\s+({sites_pat})(.*)$", clean_text)
+        if m_open_site:
+            site_q = m_open_site.group(1)
+            rest_s = m_open_site.group(2).strip()
+            prompt_txt = ""
+            m_tail = re.search(r"^(?:y\s+)?(?:pregunta|preguntale|busca|buscame|dile|escribe)(?:\s+que)?\s+(.+)$", rest_s)
+            if m_tail:
+                prompt_txt = m_tail.group(1).strip()
+            step = {"action": "open_web", "site": site_q, **prof_extra}
+            if prompt_txt:
+                step["prompt"] = prompt_txt
+            return {"intent": "step", "step": step}
+
+    # 10. Seguimiento directo ("preguntale que es docker")
+    m_followup = re.match(r"^(?:pregunta|preguntale|dile|busca\s+ahi)(?:\s+que)?\s+(.+)$", clean_text)
+    if m_followup:
+        return {"intent": "context", "target_type": "ask_last_site", "prompt": m_followup.group(1).strip()}
+
+    # 11. Pregunta/investigación abierta SIN nombrar sitio -> Google por defecto (si NO habla de archivos locales)
+    if not lang.is_local_target(clean_text):
+        trig_inv = lang.matches_trigger_group(clean_text, "web_investigate")
+        trig_exp = lang.matches_trigger_group(clean_text, "web_explain")
+        if trig_inv or trig_exp:
+            # Si empezó con "consulta / averigua / investiga", quita solo ese verbo introductorio; si empezó con "que es / como funciona", déjalo entero
+            query_q = clean_text
+            if trig_inv and trig_inv in {"investiga", "investiga bien", "averigua", "consulta", "comprueba", "verifica", "examina", "analiza", "indaga", "quiero saber"}:
+                query_q = clean_text[len(trig_inv):].strip() or clean_text
+            elif trig_exp and trig_exp in {"explicame", "dime", "hablame de"}:
+                query_q = clean_text[len(trig_exp):].strip() or clean_text
+            return {
+                "intent": "step",
+                "step": {"action": "open_web", "site": default_search_site, "query": query_q, "read_result": True, **prof_extra},
+            }
 
     return None
 ```

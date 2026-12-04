@@ -1,5 +1,10 @@
 {
     "preferred_editor": "vscode",
     "preferred_browser": "chrome",
-    "default_project": "personal os"
+    "default_project": "personal os",
+    "coding_sandbox_dir": "en la carpeta pyhton que esta en esta ruta C:\\Users\\Usuario\\Desktop\\Python",
+    "preferred_ai_code": "la IA grok",
+    "preferred_ai_research": "google",
+    "response_detail": "respuestas cortas",
+    "proactive_voice": "por escrito y por voz"
 }

@@ -9,6 +9,23 @@ from ai.ollama_client import OllamaClient
 from memory.web_skills import WebSkillsMemory, domain_from_url
 
 
+class QuietThreadingHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        import sys
+        _, exc, _ = sys.exc_info()
+        if isinstance(exc, (
+            ConnectionAbortedError,
+            ConnectionResetError,
+            BrokenPipeError,
+            TimeoutError
+        )):
+            return
+        super().handle_error(request, client_address)
+
+
 class WebBridge:
     _instance = None
     _init_lock = threading.Lock()
@@ -26,6 +43,9 @@ class WebBridge:
         self.events: dict[str, threading.Event] = {}
         self.results: dict[str, dict] = {}
         self.skills = WebSkillsMemory()
+        self.last_tab_id: int | None = None
+        self.tab_commands: list[dict] = []
+        self.cmd_event = threading.Event()
         self.server = None
         self.port = 8765
         self._start_server()
@@ -39,35 +59,48 @@ class WebBridge:
 
             def _send_json(self, code: int, data: dict):
                 raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
-                self.send_response(code)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-                self.send_header("Access-Control-Allow-Headers", "Content-Type")
-                self.send_header("Content-Length", str(len(raw)))
-                self.end_headers()
-                self.wfile.write(raw)
+                try:
+                    self.send_response(code)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                    self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    self.wfile.flush()
+                except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError, OSError):
+                    pass
 
             def do_OPTIONS(self):
                 self._send_json(200, {"ok": True})
 
             def do_GET(self):
                 parsed = urlparse(self.path)
+                if parsed.path == "/events":
+                    cmd = bridge.pop_tab_command(timeout=10.0)
+                    self._send_json(200, {"cmd": cmd})
+                    return
                 if parsed.path != "/pending":
                     self._send_json(404, {"error": "not_found"})
                     return
                 qs = parse_qs(parsed.query)
                 cur_url = (qs.get("url") or [""])[0]
+                tab_id_str = (qs.get("tab_id") or [""])[0]
+                tab_id = int(tab_id_str) if tab_id_str.isdigit() else None
                 cur_dom = domain_from_url(cur_url)
-                task = bridge.claim_task(cur_dom, cur_url)
+                task = bridge.claim_task(cur_dom, cur_url, tab_id=tab_id)
                 self._send_json(200, {"task": task})
 
             def do_POST(self):
                 parsed = urlparse(self.path)
                 length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length) if length > 0 else b"{}"
                 try:
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
                     body = json.loads(raw.decode("utf-8"))
+                except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError, OSError):
+                    return
                 except Exception:
                     self._send_json(400, {"error": "bad_json"})
                     return
@@ -84,7 +117,7 @@ class WebBridge:
 
                 self._send_json(404, {"error": "not_found"})
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
+        self.server = QuietThreadingHTTPServer(("127.0.0.1", self.port), Handler)
         t = threading.Thread(target=self.server.serve_forever, daemon=True)
         t.start()
 
@@ -114,7 +147,10 @@ class WebBridge:
             self.events[task_id] = threading.Event()
         return task_id
 
-    def claim_task(self, current_domain: str, current_url: str) -> dict | None:
+    def claim_task(self, current_domain: str, current_url: str, tab_id: int | None = None) -> dict | None:
+        if tab_id:
+            with self.lock:
+                self.last_tab_id = tab_id
         now = time.time()
         with self.lock:
             # Expirar tareas viejas (> 90s)
@@ -133,6 +169,10 @@ class WebBridge:
 
     def complete_task(self, payload: dict) -> None:
         tid = payload.get("task_id")
+        tab_id = payload.get("tab_id")
+        if tab_id:
+            with self.lock:
+                self.last_tab_id = tab_id
         if not tid:
             return
         with self.lock:
@@ -150,6 +190,24 @@ class WebBridge:
 
         if ev:
             ev.set()
+
+    def queue_tab_command(self, action: str, tab_id: int | None = None) -> bool:
+        tid = tab_id or self.last_tab_id
+        if not tid:
+            return False
+        with self.lock:
+            self.tab_commands.append({"action": action, "tab_id": tid})
+        self.cmd_event.set()
+        return True
+
+    def pop_tab_command(self, timeout: float = 20.0) -> dict | None:
+        with self.lock:
+            if self.tab_commands:
+                return self.tab_commands.pop(0)
+            self.cmd_event.clear()
+        self.cmd_event.wait(timeout=timeout)
+        with self.lock:
+            return self.tab_commands.pop(0) if self.tab_commands else None
 
     def wait_result(self, task_id: str, timeout: float = 45.0) -> dict | None:
         ev = self.events.get(task_id)

@@ -1,174 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-12-02T12:29:34",
-            "input": "Cierra documentos.",
-            "intent": "close_process",
-            "target": "documents",
-            "success": true,
-            "message": "El proceso no estaba abierto: documents.exe"
-        },
-        {
-            "timestamp": "2026-12-02T12:29:51",
-            "input": "abre Chrome.",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-12-02T12:30:04",
-            "input": "Cierra Chrome.",
-            "intent": "confirm_cancel",
-            "target": "",
-            "success": false,
-            "message": "Ejecución cancelada por el usuario (acción sensible)."
-        },
-        {
-            "timestamp": "2026-12-02T12:31:28",
-            "input": "abre Google Chrome.",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
-            "timestamp": "2026-12-02T12:31:43",
-            "input": "abre Calculadora y Obsidian.",
-            "intent": "open_discovered_app",
-            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
-            "success": true,
-            "message": "Aplicación iniciada: Calculator"
-        },
-        {
-            "timestamp": "2026-12-02T12:31:44",
-            "input": "abre Calculadora y Obsidian.",
-            "intent": "open_app",
-            "target": "obsidian",
-            "success": true,
-            "message": "Aplicación iniciada: obsidian"
-        },
-        {
-            "timestamp": "2026-12-02T12:32:24",
-            "input": "Búscame la carpeta de After University y...",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "No existe after university en el catálogo."
-        },
-        {
-            "timestamp": "2026-12-02T12:32:52",
-            "input": "Bojka me odsirian y abril.",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "No existe Bojka me odsirian y abril."
-        },
-        {
-            "timestamp": "2026-12-02T12:33:38",
-            "input": "Abra Obsidian y la carpeta de documentos.",
-            "intent": "open_app",
-            "target": "obsidian",
-            "success": true,
-            "message": "Aplicación iniciada: obsidian"
-        },
-        {
-            "timestamp": "2026-12-02T12:33:38",
-            "input": "Abra Obsidian y la carpeta de documentos.",
-            "intent": "open_resource",
-            "target": "documents",
-            "success": true,
-            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
-        },
-        {
-            "timestamp": "2026-12-02T12:59:36",
-            "input": "actualiza el indice",
-            "intent": "refresh_index",
-            "target": "",
-            "success": true,
-            "message": "Índice actualizado: 176 apps/juegos, 26558 archivos/carpetas."
-        },
-        {
-            "timestamp": "2026-12-02T13:00:26",
-            "input": "abre Cisco Packet Tracer",
-            "intent": "open_discovered_app",
-            "target": "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Cisco Packet Tracer/Cisco Packet Tracer.lnk",
-            "success": true,
-            "message": "Programa iniciado: Cisco Packet Tracer"
-        },
-        {
-            "timestamp": "2026-12-02T13:44:45",
-            "input": "abre el archivo Cedula oficial.pdf",
-            "intent": "open_file",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado por seguridad: Archivo no autorizado."
-        },
-        {
-            "timestamp": "2026-12-02T13:46:04",
-            "input": "abre el archivo Cedula oficial Y RUV.pdf",
-            "intent": "open_file",
-            "target": "C:/Users/Usuario/Documents/PERSONALES/Cedula oficial Y RUV.pdf",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Cedula oficial Y RUV.pdf"
-        },
-        {
-            "timestamp": "2026-12-02T14:05:24",
-            "input": "\"abre el archivo Cedula oficial.pdf\"",
-            "intent": "open_file",
-            "target": "C:/Users/Usuario/Documents/PERSONALES/Cedula oficial.pdf",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Cedula oficial.pdf"
-        },
-        {
-            "timestamp": "2026-12-02T14:17:42",
-            "input": "abre la carpeta Games.",
-            "intent": "open_discovered_app",
-            "target": "Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe!App",
-            "success": true,
-            "message": "Aplicación iniciada: Solitaire & Casual Games"
-        },
-        {
-            "timestamp": "2026-12-02T14:18:58",
-            "input": "Buscamos un juego llamado Bad Design Chrome.",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "No existe Bad Design Chrome en el catálogo."
-        },
-        {
-            "timestamp": "2026-12-02T14:19:09",
-            "input": "buscame un juego llamado SMASH BROTHERS",
-            "intent": "find_file",
-            "target": "juego llamado smash brothers",
-            "success": true,
-            "message": "No se encontraron archivos para 'juego llamado smash brothers'"
-        },
-        {
-            "timestamp": "2026-12-02T14:22:06",
-            "input": "abre la calculadora",
-            "intent": "open_discovered_app",
-            "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
-            "success": true,
-            "message": "Aplicación iniciada: Calculator"
-        },
-        {
-            "timestamp": "2026-12-02T14:22:16",
-            "input": "cierra la calculadora",
-            "intent": "close_process",
-            "target": "calculadora",
-            "success": true,
-            "message": "Proceso cerrado: CalculatorApp.exe"
-        },
-        {
-            "timestamp": "2026-12-02T14:48:44",
-            "input": "abre el juego superfigthers",
-            "intent": "ai_plan",
-            "target": "",
-            "success": false,
-            "message": "Paso 1 rechazado: Recurso autorizado no encontrado para 'open': superfigthers"
-        },
-        {
             "timestamp": "2026-12-02T14:49:22",
             "input": "Documentos",
             "intent": "ai_plan",
@@ -1599,6 +1431,174 @@
             "target": "google",
             "success": true,
             "message": "Chrome abierto (perfil: Semipersonal (Profile 2)) -> https://www.google.com/search?q=si+posble+ensenarrle+a+una+ia+local+omo+qwen+3+de+ollama | Respuesta recibida de google"
+        },
+        {
+            "timestamp": "2026-12-03T20:19:59",
+            "input": "abre chatgpt con mi perfil unicor",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: unicor (Profile 28)) -> https://chatgpt.com/"
+        },
+        {
+            "timestamp": "2026-12-03T20:21:23",
+            "input": "preguntale si e sposible entrenar una IA local como qwen de la mas basicas",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: unicor (Profile 28)) -> https://chatgpt.com/ | Respuesta recibida de chatgpt"
+        },
+        {
+            "timestamp": "2026-12-03T20:22:09",
+            "input": "cierra el perfil unicor",
+            "intent": "close_process",
+            "target": "perfil unicor",
+            "success": true,
+            "message": "El proceso no estaba abierto: perfil unicor.exe"
+        },
+        {
+            "timestamp": "2026-12-03T20:22:34",
+            "input": "cierra la cuenta de google con el pertil de unicor",
+            "intent": "close_process",
+            "target": "cuenta google con pertil unicor",
+            "success": true,
+            "message": "El proceso no estaba abierto: cuenta google con pertil unicor.exe"
+        },
+        {
+            "timestamp": "2026-12-03T21:35:11",
+            "input": "consulta en mi perfil semipersonal es posible enseñarle a una ia local como qwen 3 de ollama?",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Semipersonal (Profile 2)) -> https://www.google.com/search?q=es+posible+ensenarle+a+una+ia+local+como+qwen3+de+ollama | Respuesta recibida de google"
+        },
+        {
+            "timestamp": "2026-12-03T21:36:55",
+            "input": "investiga que es mininet",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.google.com/search?q=que+es+mininet | Respuesta recibida de google"
+        },
+        {
+            "timestamp": "2026-12-03T21:37:40",
+            "input": "cierra la pestaña",
+            "intent": "close_tab",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Acción no autorizada: close_tab"
+        },
+        {
+            "timestamp": "2026-12-03T21:38:00",
+            "input": "cierra el perfil unicor",
+            "intent": "close_profile",
+            "target": "",
+            "success": false,
+            "message": "Paso 1 rechazado por seguridad: Acción no autorizada: close_profile"
+        },
+        {
+            "timestamp": "2026-12-03T21:48:23",
+            "input": "busca en goggle todo sobre el jeugo bad ice cream es bueno?",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.google.com/search?q=todo+sobre+el+jeugo+bad+ice+cream+es+bueno | Respuesta recibida de google"
+        },
+        {
+            "timestamp": "2026-12-03T22:42:12",
+            "input": "--help",
+            "intent": "unknown",
+            "target": "--help",
+            "success": false,
+            "message": "Comando no registrado: --help"
+        },
+        {
+            "timestamp": "2026-12-03T23:31:42",
+            "input": "abre documentos",
+            "intent": "open_resource",
+            "target": "documents",
+            "success": true,
+            "message": "Carpeta abierta: C:\\Users\\Usuario\\Documents"
+        },
+        {
+            "timestamp": "2026-12-03T23:31:59",
+            "input": "abre chrome y visual studio code",
+            "intent": "open_app",
+            "target": "chrome",
+            "success": true,
+            "message": "Aplicación iniciada: chrome"
+        },
+        {
+            "timestamp": "2026-12-03T23:31:59",
+            "input": "abre chrome y visual studio code",
+            "intent": "open_app",
+            "target": "vscode",
+            "success": true,
+            "message": "Aplicación iniciada: vscode"
+        },
+        {
+            "timestamp": "2026-12-03T23:32:20",
+            "input": "\"cierra chrome\" (debe pedir confirmación)",
+            "intent": "confirm_cancel",
+            "target": "",
+            "success": false,
+            "message": "Ejecución cancelada por el usuario (acción sensible)."
+        },
+        {
+            "timestamp": "2026-12-03T23:33:18",
+            "input": "preguntale a chatgpt que es un decorador en python con un ejemplo corto",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T23:34:26",
+            "input": "preguntale a chatgpt que es un decorador en python con un ejemplo corto",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T23:34:51",
+            "input": "investiga en google que es piper tts",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.google.com/search?q=que+es+piper+tts | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T23:35:44",
+            "input": "dame otro ejemplo de eso",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.google.com/search?q=otro+ejemplo+de+eso | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T23:36:05",
+            "input": "investiga en google que es piper tts",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.google.com/search?q=que+es+piper+tts | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T23:36:16",
+            "input": "dame otro ejemplo de eso",
+            "intent": "open_web",
+            "target": "google",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.google.com/search?q=otro+ejemplo+de+eso | Prompt copiado al portapapeles (Ctrl+V)"
+        },
+        {
+            "timestamp": "2026-12-03T23:37:32",
+            "input": "preguntale a chatgpt dame un script corto en python que liste la hora actual y los archivos del escritorio",
+            "intent": "open_web",
+            "target": "chatgpt",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://chatgpt.com/ | Prompt copiado al portapapeles (Ctrl+V)"
         }
     ]
 }

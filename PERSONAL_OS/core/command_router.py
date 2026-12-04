@@ -2,6 +2,7 @@ import json
 import re
 import time
 from pathlib import Path
+from core.brain import Brain
 from core.ai_engine import AIEngine
 from core.command_registry import build_default_registry
 from core.context_manager import ContextManager
@@ -33,6 +34,7 @@ class CommandRouter:
         self.memory = MemoryManager()
         self.context = ContextManager(self.memory)
         self.ai_engine = AIEngine(self.memory)
+        self.brain = Brain(self.memory)
         self.access = self.ai_engine.validator.access
         self.resolver = ResourceResolver()
         self.confirm_handler = confirm_handler or self._default_confirm
@@ -202,12 +204,6 @@ class CommandRouter:
             action = step.get("action", "unknown")
             target = str(step.get("target") or step.get("site") or step.get("query") or step.get("prompt") or step.get("path") or step.get("url") or "")
             try:
-                if action == "open_web" and not step.get("profile"):
-                    found_site = WebTools(settings).find_site(step.get("site", ""))
-                    site_def_prof = found_site[1].get("default_profile") if found_site else ""
-                    if not site_def_prof and self.memory.recall("last_profile"):
-                        step = {**step, "profile": self.memory.recall("last_profile")}
-
                 step_res = engine.execute_step_structured(step)
                 result = step_res.message
                 self.memory.record_execution(raw_phrase, action, target, True, result)
@@ -247,6 +243,14 @@ class CommandRouter:
             self._emit(f"[RESUMEN] {goal or raw_phrase} -> OK={len(done)}, Error={len(failed)} | Herramientas: {tools_s}s{metrics_txt}")
         if not failed and steps:
           self.memory.remember("last_steps", steps)
+
+        try:
+            self.brain.improver.observe_execution(
+                raw_phrase,
+                ok=len(failed) == 0
+            )
+        except Exception:
+            pass
 
         return len(failed) == 0
 
@@ -325,6 +329,29 @@ class CommandRouter:
         settings, catalog, engine = self._build_runtime()
         from core.resource_tracker import ResourceTracker
         ResourceTracker().close_expired()
+
+        if self.brain.has_active_question():
+            reply = self.brain.handle_calibration_reply(phrase)
+            self._emit_chat("Asistente", reply)
+            self._emit(reply)
+            return True
+
+        if self.brain.is_calibration_request(phrase):
+            q_msg = self.brain.start_calibration()
+            self._emit_chat("Asistente", q_msg)
+            self._emit(q_msg)
+            return True
+
+        if self.brain.is_self_reflection_query(phrase):
+            reply = self.brain.answer_self_reflection(
+                phrase,
+                settings,
+                registry=engine.registry
+            )
+            self._emit_chat("Asistente", reply)
+            self._emit(reply)
+            return True
+
         parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
         # Si ya es una intención web clara (con dominio, IA o acción en página), no la dividas por " y "
         if parsed_preview and (
@@ -366,9 +393,12 @@ class CommandRouter:
                 self.memory.mark_skill_used(learned["key"])
             return ok
 
-        det_steps = self._try_deterministic_plan(phrase, settings, catalog)
-        if det_steps:
-            return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
+        if self.brain.can_answer_followup_from_memory(phrase):
+            answered, reply = self.brain.answer_followup(phrase)
+            if answered:
+                self._emit_chat("Asistente", reply)
+                self._emit(reply)
+                return True
 
         parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
         if not parsed:

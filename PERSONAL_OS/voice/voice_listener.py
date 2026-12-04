@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from tools.browser import BrowserTool
 from voice.web_intent_parser import parse_web_intent
+from voice.language_engine import LanguageEngine
 from shared.normalization import normalize_text
 from shared.matching import find_best_key, sequence_score
 from shared.json_utils import load_json
@@ -220,17 +221,15 @@ def interpret_instruction(
     settings = settings or load_json(SETTINGS_FILE)
     catalog = catalog or load_json(COMMANDS_FILE)
 
-    normalized = normalize_text(text)
-    if not normalized:
+    lang = LanguageEngine()
+    web_stripped, stripped = lang.preprocess(text)
+
+    if not stripped:
         return None
 
-    stripped = _strip_lead_ins(normalized)
-
-    # Bloquea órdenes destructivas o relacionadas con herramientas del sistema
-    # para que continúen hacia AIEngine y su capa de seguridad.
     if set(stripped.split()) & UNSAFE_OR_SYSTEM_TERMS:
         return None
-    
+
     path_match = RAW_PATH_RE.search(text)
     if path_match:
         raw_p = path_match.group(1)
@@ -239,15 +238,11 @@ def interpret_instruction(
             return {"intent": "step", "step": {"action": "open_file", "path": raw_p}}
         return {"intent": "step", "step": {"action": "open_folder", "path": raw_p}}
 
+    if lang.matches_trigger_group(stripped, "repeat"):
+        return {"intent": "context", "target_type": "repeat_last"}
+
     padded = f" {stripped} "
 
-    web_stripped = _strip_lead_ins(_normalize_for_web(text))
-    
-    if stripped in REPEAT_PHRASES or re.match(
-        r"^(?:repite|busca\s+otra\s+vez|haz\s+otra\s+vez|otra\s+vez)\s+(?:la\s+instruccion|lo\s+ultimo|eso|la\s+orden|anterior)",
-        stripped,
-    ):
-        return {"intent": "context", "target_type": "repeat_last"}
     web_intent = parse_web_intent(web_stripped, settings, normalize_text)
     if web_intent:
         return web_intent
@@ -299,6 +294,7 @@ def interpret_instruction(
         if mapped in catalog.get("commands", {}):
             return {"intent": "command", "command_id": mapped}
 
+    normalized = normalize_text(text)
     mode, remaining = _detect_intent_and_rest(normalized)
     if not remaining:
         return None

@@ -15,7 +15,12 @@
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["open", "find", "search_content", "list_skills", "check_status", "open_browser", "open_web", "close", "run"]
+                        "enum": [
+                            "open", "find", "search_content", "list_skills", "check_status",
+                            "open_browser", "open_web", "web_act", "close_tab", "close_profile",
+                            "refresh_index", "cleanup_resources", "save_code", "run_workspace_script",
+                            "close", "run"
+                        ]
                     },
                     "site": {"type": "string"}, "prompt": {"type": "string"}, "profile": {"type": "string"}, "url": {"type": "string"},
                     "target": {"type": "string"},

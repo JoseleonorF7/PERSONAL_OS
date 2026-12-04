@@ -41,9 +41,10 @@ class WebTools:
     _sites_mtime: float | None = None
     _sites_cache: dict[str, dict] = {}
 
-    def __init__(self, settings: dict, sites_file: Path | None = None):
+    def __init__(self, settings: dict, sites_file: Path | None = None, memory=None):
         self.browser = BrowserTool(settings)
         self.sites_file = sites_file or WEB_SITES_FILE
+        self.memory = memory
         self.last_hwnd: int | None = None
 
     def load_sites(self) -> dict[str, dict]:
@@ -84,10 +85,6 @@ class WebTools:
             if found:
                 site_key, cfg = found
                 site_label = site_key
-                if not chosen_profile:
-                    def_prof = str(cfg.get("default_profile", "")).strip()
-                    if def_prof and self.browser.find_profile(def_prof):
-                        chosen_profile = def_prof
                 if query_text and cfg.get("search_url"):
                     target_url = cfg["search_url"].format(query=quote_plus(query_text))
                 elif not target_url:
@@ -97,6 +94,11 @@ class WebTools:
             else:
                 available = ", ".join(sorted(self.load_sites()))
                 raise ValueError(f"Sitio '{site_label}' no encontrado en web_sites.json. Disponibles: {available}")
+
+        if not chosen_profile:
+            def_prof = str(cfg.get("default_profile", "")).strip() or "Personal"
+            if self.browser.find_profile(def_prof):
+                chosen_profile = def_prof
 
         if not target_url:
             raise ValueError("La acción web requiere 'site' o 'url'.")
@@ -151,6 +153,15 @@ class WebTools:
         if result_data and result_data.get("ok"):
             raw_answer = (result_data.get("answer_text") or "").strip()
             summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
+            if self.memory is not None:
+                self.memory.remember("active_knowledge", {
+                    "topic": clean_text or label,
+                    "source": label,
+                    "raw_excerpt": raw_answer[:3800],
+                    "summary": summary,
+                    "code_blocks": result_data.get("code_blocks") or [],
+                    "turns": [{"role": "assistant", "content": summary}],
+                })
             return ToolResult(
                 True,
                 f"{res_msg} | Respuesta recibida de {label}",
@@ -178,8 +189,8 @@ class WebTools:
         profile: str = "",
         mode: str = "web_act",
     ) -> ToolResult:
-        clean_goal = goal.strip() or prompt.strip()
-        if not clean_goal:
+        clean_text = goal.strip() or prompt.strip()
+        if not clean_text:
             raise ValueError("web_act requiere 'goal' o 'prompt'.")
 
         target_url = url.strip()
@@ -200,14 +211,14 @@ class WebTools:
                 target_url = f"https://www.google.com/search?q={quote_plus(site_label)}"
 
         domain = domain_from_url(target_url) if target_url else ""
-        intent_key = f"act:{normalize_search_text(clean_goal)[:40]}"
+        intent_key = f"act:{normalize_search_text(clean_text)[:40]}"
 
         bridge = WebBridge()
         task_id = bridge.create_task(
             mode=mode,
             target_domain=domain,
-            prompt=prompt.strip() or clean_goal,
-            goal=clean_goal,
+            prompt=prompt.strip() or clean_text,
+            goal=clean_text,
             intent_key=intent_key,
         )
 
@@ -226,10 +237,19 @@ class WebTools:
         label = site_label or domain or "página actual"
         if result_data and result_data.get("ok"):
             raw_answer = (result_data.get("answer_text") or "").strip()
-            summary = ResponseSummarizer().summarize(clean_goal, label, raw_answer)
+            summary = ResponseSummarizer().summarize(clean_text, label, raw_answer)
+            if self.memory is not None:
+                self.memory.remember("active_knowledge", {
+                    "topic": clean_text or label,
+                    "source": label,
+                    "raw_excerpt": raw_answer[:3800],
+                    "summary": summary,
+                    "code_blocks": result_data.get("code_blocks") or [],
+                    "turns": [{"role": "assistant", "content": summary}],
+                })
             return ToolResult(
                 True,
-                f"{res_msg} | Acción '{clean_goal}' completada",
+                f"{res_msg} | Acción '{clean_text}' completada",
                 {"chat_reply": f"({label}): {summary}", "raw": raw_answer, "site": label},
             )
 
@@ -237,5 +257,5 @@ class WebTools:
         return ToolResult(
             True,
             f"{res_msg} | No se pudo completar automáticamente ({err})",
-            {"chat_reply": f"({label}): No pude completar '{clean_goal}' automáticamente ({err})."},
+            {"chat_reply": f"({label}): No pude completar '{clean_text}' automáticamente ({err})."},
         )

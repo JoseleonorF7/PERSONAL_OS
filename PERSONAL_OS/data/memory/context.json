@@ -1,20 +1,31 @@
 {
     "active_project": "personal os",
     "last_project": "personal os",
-    "last_application": "obsidian",
-    "last_resource": "after_university",
-    "last_file": "certificado_grado",
+    "last_application": "vscode",
+    "last_resource": "documents",
+    "last_file": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py",
     "last_action": "open_web",
-    "last_target": "google",
-    "last_command": "preguntale a goglge en mi perfil semipersonal si posble enseñarrle a una IA local omo qwen 3 de ollama?",
+    "last_target": "chatgpt",
+    "last_command": "preguntale a chatgpt dame un script corto en python que liste la hora actual y los archivos del escritorio",
     "last_steps": [
         {
             "action": "open_web",
-            "site": "google",
-            "prompt": "si posble ensenarrle a una ia local omo qwen 3 de ollama",
-            "profile": "Profile 2"
+            "site": "chatgpt",
+            "prompt": "dame un script corto en python que liste la hora actual y los archivos del escritorio"
         }
     ],
     "last_profile": "Profile 2",
-    "last_site": "google"
+    "last_site": "chatgpt",
+    "active_knowledge": {
+        "topic": "Ejecución de test_sandbox.py",
+        "source": "Python local",
+        "raw_excerpt": "Código:\nprint('ok desde sandbox')\n\n\nSalida:\nok desde sandbox",
+        "turns": [
+            {
+                "role": "assistant",
+                "content": "Script 'test_sandbox.py' ejecutado con éxito.\nSalida:\nok desde sandbox"
+            }
+        ]
+    },
+    "last_workspace_script": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py"
 }

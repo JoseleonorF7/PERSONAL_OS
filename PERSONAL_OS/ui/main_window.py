@@ -83,44 +83,19 @@ class CommandWorker(QThread):
 
 
 class TTSWorker(QThread):
-    """Voz SAPI nativa de Windows en segundo plano (sin pyttsx3 ni bloqueo de UI)."""
-
     def __init__(self, text: str):
         super().__init__()
         self.text = text
-        self.proc: subprocess.Popen | None = None
+        from voice.tts_engine import TTSEngine
+        self.engine = TTSEngine()
 
     def stop(self):
-        if self.proc and self.proc.poll() is None:
-            try:
-                self.proc.terminate()
-            except Exception:
-                pass
+        self.engine.stop()
 
     def run(self):
-        clean = re.sub(r"\s+", " ", self.text).strip()[:450]
-        if not clean:
-            return
-        ps_script = (
-            "Add-Type -AssemblyName System.Speech; "
-            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-            "$s.Rate = 1; "
-            "$s.Speak($env:POS_TTS)"
-        )
-        env = dict(__import__("os").environ)
-        env["POS_TTS"] = clean
-        try:
-            self.proc = subprocess.Popen(
-                ["powershell", "-NoProfile", "-Command", ps_script],
-                env=env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=NO_WINDOW,
-            )
-            self.proc.wait(timeout=35)
-        except Exception:
-            self.stop()
+        self.engine.speak(self.text)
 
+    
 
 class StatusRefreshWorker(QThread):
     """Consulta tasklist en hilo secundario para no congelar la interfaz."""
@@ -486,7 +461,11 @@ class MainWindow(QMainWindow):
 
     def run_phrase(self, phrase: str):
         low = phrase.lower()
-        if any(k in low for k in ("pregunta", "segun", "según", "busca", "bucar", "gemini", "chatgpt", "claude", "perplexity", "pagina", "página", "investiga")):
+        if any(k in low for k in (
+            "pregunta", "segun", "según", "busca", "gemini", "chatgpt", "claude",
+            "perplexity", "pagina", "investiga", "entrevistame", "calibracion",
+            "que sabes hacer", "como", "por que", "script", "codigo", "ejecuta",
+        )) or self.router_ro.brain.has_active_question():
             self._append_ai_mini_output("Tú", phrase)
         self._start_worker(phrase, CommandWorker(phrase=phrase))
 

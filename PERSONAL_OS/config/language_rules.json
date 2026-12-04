@@ -1,0 +1,117 @@
+{
+  "defaults": {
+    "web_search_site": "google",
+    "web_ai_site": "chatgpt",
+    "chrome_profile": "Personal"
+  },
+  "lead_ins": [
+    "por favor", "oye", "hey", "o sea", "entonces", "bueno", "ahora",
+    "comencemos", "hagamos", "me puedes", "puedes", "podrias",
+    "quisiera", "necesito que", "quiero que", "vamos a", "ten en cuenta"
+  ],
+  "colloquial_fillers": [
+    "el", "la", "los", "las", "un", "una", "lo", "mi", "mis", "su", "sus",
+    "en", "a", "al", "de", "del", "por", "favor", "esa vaina", "tal cosa",
+    "programa", "aplicacion", "app", "juego", "juegos", "carpeta", "carpetas",
+    "folder", "directorio", "archivo", "fichero", "documento", "proceso", "script"
+  ],
+  "typo_map": {
+    "goglge": "google",
+    "gogle": "google",
+    "gogoogle": "google",
+    "chagpt": "chatgpt",
+    "chatgp": "chatgpt",
+    "chat gpt": "chatgpt",
+    "gemni": "gemini",
+    "studen": "student",
+    "bucar": "busca",
+    "bucame": "buscame",
+    "busces": "busca",
+    "busques": "busca",
+    "pregunatle": "preguntale",
+    "preguntal": "preguntale",
+    "pregunte": "pregunta",
+    "preguntes": "pregunta",
+    "invetiga": "investiga",
+    "investigar": "investiga",
+    "averiguar": "averigua",
+    "posble": "posible",
+    "como qwen": "como qwen",
+    "omo qwen": "como qwen",
+    "qwen 3": "qwen3",
+    "whisper x": "whisperx",
+    "large v 3": "large-v3",
+    "otra ves": "otra vez",
+    "intruccion": "instruccion",
+    "pertil": "perfil",
+    "perifl": "perfil"
+  },
+  "whisper_glossary": [
+    "ChatGPT", "Gemini", "Claude", "DeepSeek", "Perplexity", "Qwen3", "Ollama",
+    "Scopus", "Web of Science", "VOSviewer", "Google Scholar", "ORCID",
+    "Python", "Mininet", "MobaXterm", "CICFlowMeter", "VirtualBox",
+    "WhisperX", "Whisper", "Pyannote", "HF Token", "large-v3",
+    "SDN", "DDoS", "CICDDoS2019", "Appaloosa",
+    "Aberystwyth", "Gales", "Universidad de Cordoba",
+    "Google Colab", "Google AI Studio", "Gemini Notebook"
+  ],
+  "intent_triggers": {
+    "web_investigate": [
+      "investiga bien", "investiga", "averigua", "consulta", "busca opciones viables",
+      "busca opciones", "busca mas informacion", "mira que opciones hay",
+      "comprueba", "verifica", "examina", "analiza", "profundiza", "indaga",
+      "quiero saber", "es viable", "es posible", "que posibilidades hay",
+      "que me recomiendas", "cual es mejor", "cual conviene", "cual es la mejor opcion",
+      "cual es mas viable", "que deberia hacer", "que opinas", "que consideras"
+    ],
+    "web_explain": [
+      "explicame", "dime", "hablame de", "que es", "como funciona",
+      "como seria", "que significa"
+    ],
+    "web_followup": [
+      "no te limites a eso", "profundiza", "busca mas informacion",
+      "mira que opciones hay", "explica mas", "amplia eso", "dame mas detalles"
+    ],
+    "repeat": [
+      "repitelo", "repite eso", "repite la orden", "repite la instruccion",
+      "hazlo otra vez", "otra vez", "de nuevo", "busca otra vez lo ultimo",
+      "como te dije", "lo ultimo que te dije"
+    ],
+    "close_tab": [
+      "cierra la pestana", "cierra esa pestana", "cierra la pagina",
+      "cierra esa pagina", "cierra lo que abriste", "cierra la ultima ventana",
+      "cierra lo anterior", "cierra esa vaina", "ya termine"
+    ],
+    "local_hints": [
+      "archivo", "archivos", "carpeta", "carpetas", "folder", "directorio",
+      "documento", "documentos", "fichero", "mis archivos", "mi pc",
+      "pdf", "docx", "txt", "python", "json", "csv", "zip",
+      "escritorio", "descargas", "imagenes", "fotos", "videos", "musica",
+      "proyecto", "repositorio", "codigo"
+    ]
+  },
+  "synonyms": {
+    "google chrome": "chrome",
+    "navegador": "chrome",
+    "visual studio": "vscode",
+    "visual studio code": "vscode",
+    "vs code": "vscode",
+    "entorno de desarrollo": "vscode",
+    "boveda": "obsidian",
+    "segundo cerebro": "obsidian",
+    "escritorio": "desktop",
+    "documentos": "documents",
+    "descargas": "downloads",
+    "imagenes": "pictures",
+    "fotos": "pictures",
+    "videos": "videos",
+    "musica": "music",
+    "biblioteca de musica": "music_library",
+    "after university": "after_university",
+    "extractor de rutas": "extraer_rutas",
+    "modo trabajo": "work_mode",
+    "entorno de trabajo": "work_mode",
+    "calculadora": "calculator",
+    "bloc de notas": "notepad"
+  }
+}

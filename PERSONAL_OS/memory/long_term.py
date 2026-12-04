@@ -1,6 +1,7 @@
-import json
 from datetime import datetime
 from pathlib import Path
+
+from shared.json_utils import atomic_write_json, load_json
 
 MAX_EVENTS = 200
 
@@ -13,18 +14,13 @@ class LongTermMemory:
             self._save({"events": []})
 
     def _load(self) -> dict:
-        try:
-            with open(self.file_path, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                if isinstance(data, dict) and isinstance(data.get("events"), list):
-                    return data
-        except (json.JSONDecodeError, OSError):
-            pass
+        data = load_json(self.file_path, {"events": []})
+        if isinstance(data, dict) and isinstance(data.get("events"), list):
+            return data
         return {"events": []}
 
     def _save(self, data: dict) -> None:
-        with open(self.file_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4, ensure_ascii=False)
+        atomic_write_json(self.file_path, data, indent=4, ensure_ascii=False)
 
     def add_event(self, event: dict) -> None:
         data = self._load()

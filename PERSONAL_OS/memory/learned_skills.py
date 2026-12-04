@@ -1,8 +1,9 @@
-import json
 import re
 import unicodedata
 from datetime import datetime
 from pathlib import Path
+
+from shared.json_utils import atomic_write_json, load_json
 
 STRIP_PREFIXES = ("activa ", "inicia ", "ejecuta ", "abre ", "pon ")
 
@@ -23,18 +24,13 @@ class LearnedSkillsMemory:
             self._save({"skills": {}})
 
     def _load(self) -> dict:
-        try:
-            with open(self.file_path, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                if isinstance(data, dict) and isinstance(data.get("skills"), dict):
-                    return data
-        except (json.JSONDecodeError, OSError):
-            pass
+        data = load_json(self.file_path, {"skills": {}})
+        if isinstance(data, dict) and isinstance(data.get("skills"), dict):
+            return data
         return {"skills": {}}
 
     def _save(self, data: dict) -> None:
-        with open(self.file_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4, ensure_ascii=False)
+        atomic_write_json(self.file_path, data, indent=4, ensure_ascii=False)
 
     def save_skill(self, trigger: str, steps: list[dict], source: str = "user_taught") -> dict:
         key = _norm_skill(trigger)

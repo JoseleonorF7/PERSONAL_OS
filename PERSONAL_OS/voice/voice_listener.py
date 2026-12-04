@@ -8,6 +8,12 @@ from shared.normalization import normalize_text
 from shared.matching import find_best_key, sequence_score
 from shared.json_utils import load_json
 
+from voice.entity_resolver import (
+    CONCEPT_SYNONYMS,
+    apply_synonym as _apply_synonym,
+    match_key as _match_key,
+    resolve_open_entity,
+)
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
 COMMANDS_FILE = CONFIG_DIR / "commands.json"
@@ -65,35 +71,6 @@ FILLER_WORDS = {
     "proceso", "script",
 }
 
-CONCEPT_SYNONYMS = {
-    "google": "chrome",
-    "google chrome": "chrome",
-    "internet": "chrome",
-    "visual studio": "vscode",
-    "visual studio code": "vscode",
-    "vs code": "vscode",
-    "entorno de desarrollo": "vscode",
-    "boveda": "obsidian",
-    "segundo cerebro": "obsidian",
-    "escritorio": "desktop",
-    "documentos": "documents",
-    "descargas": "downloads",
-    "imagenes": "pictures",
-    "fotos": "pictures",
-    "videos": "videos",
-    "musica": "music",
-    "biblioteca de musica": "music_library",
-    "after university": "after_university",
-    "extractor de rutas": "extraer_rutas",
-    "rutas": "extraer_rutas",
-    "modo trabajo": "work_mode",
-    "entorno de trabajo": "work_mode",
-    "jornada": "work_mode",
-    "trabajar": "work_mode",
-    "calculadora": "calculator",
-    "reloj": "clock",
-    "bloc de notas": "notepad",
-}
 
 CONTEXT_QUERIES = {
     "que estaba haciendo": "current_context",
@@ -131,24 +108,6 @@ def _strip_lead_ins(norm_text: str) -> str:
                 changed = True
     return norm_text
 
-
-def _apply_synonym(phrase: str) -> str:
-    norm = normalize_text(phrase)
-    if norm in CONCEPT_SYNONYMS:
-        return CONCEPT_SYNONYMS[norm]
-    best_k = None
-    best_r = 0.0
-    for k in CONCEPT_SYNONYMS:
-        if abs(len(norm) - len(k)) <= 2 and len(norm) >= 5:
-            r = sequence_score(norm, k)
-            if r > best_r:
-                best_r = r
-                best_k = k
-    return CONCEPT_SYNONYMS[best_k] if best_k and best_r >= 0.88 else norm
-
-def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
-    """Wrapper using shared.find_best_key for consistency."""
-    return find_best_key(target_phrase, section, normalize_text, strip_suffixes, 0.80)
 
 
 def recognize_command(text: str, catalog: dict | None = None) -> str | None:
@@ -384,48 +343,11 @@ def interpret_instruction(
         return {"intent": "step", "step": {"action": "close_process", "target": proc_target}}
 
     # 6. Resolución contra commands.json y settings.json
+    # 6. Resolución contra commands.json y settings.json
     if mode == "open":
-        if mapped_entity in catalog.get("commands", {}):
-            return {"intent": "command", "command_id": mapped_entity}
-
-        app_key = _match_key(raw_entity, settings.get("applications", {}))
-        if app_key:
-            return {"intent": "step", "step": {"action": "open_app", "target": app_key}}
-
-        res_key = _match_key(raw_entity, settings.get("resources", {}))
-        if res_key:
-            return {"intent": "step", "step": {"action": "open_resource", "target": res_key}}
-
-        proj_key = _match_key(raw_entity, settings.get("projects", {}))
-        if proj_key:
-            return {"intent": "step", "step": {"action": "open_project", "query": proj_key}}
-
-        file_key = _match_key(
-            raw_entity,
-            settings.get("files", {}),
-            strip_suffixes=("pdf", "txt", "docx", "doc", "xlsx"),
-        )
-        if file_key:
-            return {"intent": "step", "step": {"action": "open_file", "target": file_key}}
-
-        script_key = _match_key(raw_entity, settings.get("scripts", {}))
-        if script_key:
-            return {"intent": "step", "step": {"action": "run_script", "target": script_key}}
-        from tools.app_discoverer import AppDiscoverer
-        discovered = AppDiscoverer().find(mapped_entity, limit=1, min_score=0.85)
-        if discovered:
-            m = discovered[0]
-            if m["kind"] == "configured":
-                return {"intent": "step", "step": {"action": "open_app", "target": m["target"]}}
-            return {
-                "intent": "step",
-                "step": {
-                    "action": "open_discovered_app",
-                    "name": m["name"],
-                    "kind": m["kind"],
-                    "target": m["target"],
-                },
-            }
+        resolved_open = resolve_open_entity(raw_entity, mapped_entity, settings, catalog)
+        if resolved_open:
+            return resolved_open
     content_triggers = (
         "en mis archivos", "por contenido", "que hable de", "que diga",
         "que contenga", "que tenga", "con el texto", "con el numero", "donde dice",

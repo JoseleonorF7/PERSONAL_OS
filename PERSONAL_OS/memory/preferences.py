@@ -1,5 +1,6 @@
-import json
 from pathlib import Path
+
+from shared.json_utils import atomic_write_json, load_json
 
 DEFAULT_PREFERENCES = {
     "preferred_editor": "vscode",
@@ -16,16 +17,13 @@ class PreferencesMemory:
             self._save(DEFAULT_PREFERENCES.copy())
 
     def _load(self) -> dict:
-        try:
-            with open(self.file_path, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                return {**DEFAULT_PREFERENCES, **data}
-        except (json.JSONDecodeError, OSError):
-            return DEFAULT_PREFERENCES.copy()
+        data = load_json(self.file_path, {})
+        if isinstance(data, dict):
+            return {**DEFAULT_PREFERENCES, **data}
+        return DEFAULT_PREFERENCES.copy()
 
     def _save(self, data: dict) -> None:
-        with open(self.file_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4, ensure_ascii=False)
+        atomic_write_json(self.file_path, data, indent=4, ensure_ascii=False)
 
     def get(self, key: str, default=None):
         return self._load().get(key, default)

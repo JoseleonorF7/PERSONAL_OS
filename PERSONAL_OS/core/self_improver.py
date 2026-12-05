@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from shared.json_utils import atomic_write_json, load_json
 from shared.normalization import normalize_text
+from shared.matching import sequence_score
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 QUEUE_FILE = BASE_DIR / "data" / "memory" / "learning_queue.json"
@@ -51,6 +52,65 @@ class SelfImprover:
         if not QUEUE_FILE.is_file():
             atomic_write_json(QUEUE_FILE, {"pending": [], "asked_ids": []})
 
+    def queue_unknown_phrase_reviews(self, settings: dict) -> int:
+        unknown_data = load_json(UNKNOWN_FILE, {"unknown_phrases": []})
+        entries = unknown_data.get("unknown_phrases", [])
+        if not entries:
+            return 0
+
+        rules = load_json(LANG_RULES_FILE, {})
+        typo_map = rules.get("typo_map", {})
+        known_vocab = {
+            "abre", "cierra", "busca", "buscame", "consulta", "preguntale",
+            "investiga", "perfil", "personal", "semipersonal", "instruccion",
+            "google", "chatgpt", "gemini", "claude", "grok", "perplexity",
+            "obsidian", "vscode", "chrome", "documentos", "descargas",
+        }
+        known_vocab.update(normalize_text(k) for k in settings.get("applications", {}))
+        known_vocab.update(normalize_text(k) for k in settings.get("resources", {}))
+
+        qdata = self._load_queue()
+        existing_ids = {item["id"] for item in qdata["pending"]} | set(qdata["asked_ids"])
+        added = 0
+
+        for item in entries:
+            phrase = str(item.get("phrase", "")).strip()
+            norm = normalize_text(phrase)
+            if not norm or len(norm.split()) < 2:
+                continue
+
+            qid = f"unknown_review:{norm[:45]}"
+            if qid in existing_ids:
+                continue
+
+            suggestions: dict[str, str] = {}
+            for w in norm.split():
+                if len(w) < 4 or w in known_vocab or w in typo_map:
+                    continue
+                best_k, best_s = None, 0.0
+                for cand in known_vocab:
+                    if abs(len(w) - len(cand)) <= 2:
+                        s = sequence_score(w, cand)
+                        if s > best_s:
+                            best_s, best_k = s, cand
+                if best_k and best_s >= 0.78:
+                    suggestions[w] = best_k
+
+            if suggestions:
+                pairs_txt = ", ".join(f"'{k}' -> '{v}'" for k, v in suggestions.items())
+                qdata["pending"].append({
+                    "id": qid,
+                    "kind": "unknown_typo_confirm",
+                    "phrase": phrase,
+                    "suggestions": suggestions,
+                    "question": f"En '{phrase}' detecté posibles errores de voz ({pairs_txt}). ¿Los guardo en tus reglas con un 'sí'? (o di 'no' para descartar)",
+                })
+                added += 1
+
+        if added:
+            self._save(qdata) if hasattr(self, "_save") else self._save_queue(qdata)
+        return added
+    
     def _load_queue(self) -> dict:
         data = load_json(QUEUE_FILE, {"pending": [], "asked_ids": []})
         data.setdefault("pending", [])
@@ -188,4 +248,22 @@ class SelfImprover:
                 return f"Atajo creado: cuando digas '{entry['trigger']}' ejecutaré {len(steps)} pasos."
             return "No pude convertir esa secuencia automáticamente; puedes definirla diciendo 'aprende que <frase> es <acciones>'."
 
+        if kind == "unknown_typo_confirm":
+            unknown_data = load_json(UNKNOWN_FILE, {"unknown_phrases": []})
+            unknown_data["unknown_phrases"] = [
+                u for u in unknown_data.get("unknown_phrases", [])
+                if u.get("phrase") != question_item.get("phrase")
+            ]
+            atomic_write_json(UNKNOWN_FILE, unknown_data, indent=2, ensure_ascii=False)
+
+            if norm in {"si", "sí", "dale", "claro", "acepto", "ok", "guardalo"}:
+                rules = load_json(LANG_RULES_FILE, {})
+                tmap = rules.setdefault("typo_map", {})
+                for wrong, right in question_item.get("suggestions", {}).items():
+                    tmap[wrong] = right
+                atomic_write_json(LANG_RULES_FILE, rules, indent=2, ensure_ascii=False)
+                saved_txt = ", ".join(f"{k}->{v}" for k, v in question_item.get("suggestions", {}).items())
+                return f"Reglas aprendidas: {saved_txt}. Ya no volverá a fallar por voz."
+            return "Frase descartada de unknown_phrases.json."
+        
         return "Ajuste procesado."

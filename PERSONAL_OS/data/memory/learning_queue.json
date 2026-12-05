@@ -53,6 +53,25 @@
             "kind": "teach_phrase",
             "phrase": "preguntale a gemini dame un script corto en python que liste la hora actual",
             "question": "Antes no supe qué hacer con 'preguntale a gemini dame un script corto en python que liste la hora actual'. ¿Qué acción debería ejecutar cuando digas eso (o es una palabra mal transcrita por voz)?"
+        },
+        {
+            "id": "unknown_review:abre mi perfil de goggle de jugadores y bucsa",
+            "kind": "unknown_typo_confirm",
+            "phrase": "abre mi perfil de goggle de jugadores y bucsa los juegos poki",
+            "suggestions": {
+                "goggle": "google",
+                "bucsa": "busca"
+            },
+            "question": "En 'abre mi perfil de goggle de jugadores y bucsa los juegos poki' detecté posibles errores de voz ('goggle' -> 'google', 'bucsa' -> 'busca'). ¿Los guardo en tus reglas con un 'sí'? (o di 'no' para descartar)"
+        },
+        {
+            "id": "unknown_review:guarda ese codigo en visual studio code",
+            "kind": "unknown_typo_confirm",
+            "phrase": "guarda ese codigo en visual studio code",
+            "suggestions": {
+                "code": "vscode"
+            },
+            "question": "En 'guarda ese codigo en visual studio code' detecté posibles errores de voz ('code' -> 'vscode'). ¿Los guardo en tus reglas con un 'sí'? (o di 'no' para descartar)"
         }
     ],
     "asked_ids": [

@@ -1,0 +1,19 @@
+{
+    "facts": [
+        {
+            "id": "6598fcf5",
+            "text": "mi proyecto de tesis es sobre SDN y DDoS",
+            "norm": "mi proyecto de tesis es sobre sdn y ddos",
+            "tokens": [
+                "proyecto",
+                "tesis",
+                "sdn",
+                "ddos"
+            ],
+            "category": "general",
+            "created_at": "2026-12-04T19:26:21",
+            "updated_at": "2026-12-04T19:26:21",
+            "uses": 0
+        }
+    ]
+}

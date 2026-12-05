@@ -3,7 +3,7 @@ from memory.long_term import LongTermMemory
 from memory.preferences import PreferencesMemory
 from memory.short_term import ShortTermMemory
 from memory.learned_skills import LearnedSkillsMemory
-
+from memory.facts import FactsMemory
 BASE_DIR = Path(__file__).resolve().parent.parent
 MEMORY_DIR = BASE_DIR / "data" / "memory"
 
@@ -15,6 +15,7 @@ class MemoryManager:
         self.long_term = LongTermMemory(target_dir / "history.json")
         self.preferences = PreferencesMemory(target_dir / "preferences.json")
         self.learned_skills = LearnedSkillsMemory(target_dir / "learned_skills.json")
+        self.facts = FactsMemory(target_dir / "facts.json")
 
     def remember(self, key: str, value) -> None:
         self.short_term.set(key, value)
@@ -90,3 +91,14 @@ class MemoryManager:
 
     def list_skills(self) -> list[dict]:
         return self.learned_skills.list_skills()
+    def remember_fact(self, text: str, category: str = "") -> dict:
+        return self.facts.add_fact(text, category=category)
+
+    def search_facts(self, query: str, limit: int = 4) -> list[dict]:
+        return self.facts.search(query, limit=limit)
+
+    def list_facts(self) -> list[dict]:
+        return self.facts.list_facts()
+
+    def forget_fact(self, query: str) -> int:
+        return self.facts.forget(query)

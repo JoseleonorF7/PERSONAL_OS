@@ -51,6 +51,50 @@ class Brain:
         self.self_model = SelfModel(BASE_DIR)
         self.improver = SelfImprover(memory, self.client)
 
+    def answer_from_notes(self, question: str, chunks: list[dict]) -> str:
+        if not chunks:
+            return "No encontré apuntes relacionados en tus archivos locales (.md o .txt)."
+
+        snippets = []
+        sources = []
+        for idx, ch in enumerate(chunks[:3], 1):
+            sources.append(f"{ch['name']} ({ch['heading']})")
+            snippets.append(f"[{idx}] Archivo: {ch['name']} | Sección: {ch['heading']}\n{ch['text'][:480]}")
+        context_txt = "\n\n".join(snippets)
+
+        if not self.client.is_available():
+            return f"Encontré esto en {', '.join(sources)}:\n\n{chunks[0]['text']}"
+
+        sys_p = (
+            f"{self._persona_prompt()} "
+            "Responde en español basándote ÚNICAMENTE en los fragmentos de apuntes del usuario. "
+            "Cita el nombre del archivo donde está el dato. Si los fragmentos no responden la pregunta, dilo claramente."
+        )
+        user_p = f"Apuntes encontrados:\n{context_txt}\n\nPregunta del usuario: {question}"
+
+        try:
+            reply = self.client.generate_text(sys_p, user_p, temperature=0.25, num_predict=320)
+        except Exception as err:
+            return f"Encontré notas en {', '.join(sources)}, pero falló el resumen ({err})."
+
+        reply = re.sub(r"^(?:Eithan|Asistente)\s*:\s*", "", reply or "").strip()
+        if not reply:
+            reply = f"Encontré esto en {chunks[0]['name']}:\n{chunks[0]['text']}"
+
+        self.memory.remember("active_knowledge", {
+            "topic": question,
+            "source": f"Apuntes ({', '.join(dict.fromkeys(c['name'] for c in chunks[:3]))})",
+            "raw_excerpt": context_txt[:3600],
+            "summary": reply,
+            "code_blocks": [
+                {"lang": (lang or "python").lower(), "code": body.strip()}
+                for lang, body in CODE_FENCE_RE.findall(context_txt)
+                if body.strip()
+            ],
+            "turns": [{"role": "user", "content": question}, {"role": "assistant", "content": reply}],
+        })
+        return reply
+    
     def summarize_code_delivery(self, source: str, question: str, raw_answer: str, code_blocks: list[dict]) -> str:
         clean_prose = UI_NOISE_RE.sub("", re.sub(r"```[\s\S]*?```", "", raw_answer or "")).strip()
         clean_prose = re.sub(r"\s+", " ", clean_prose)
@@ -178,8 +222,16 @@ class Brain:
             f"{self._persona_prompt()} "
             f"Respondes directamente en conversación natural en español sin abrir el navegador. {length_hint}"
         )
+        facts = self.memory.search_facts(question, limit=4)
+        facts_block = ""
+        if facts:
+            facts_lines = "\n".join(f"- {f['text']}" for f in facts)
+            facts_block = f"Hechos conocidos del usuario:\n{facts_lines}\n\n"
+
         ctx_block = f"Conversación reciente:\n{hist}\n\n" if hist else ""
-        user_p = f"{ctx_block}Usuario: {question}"
+        user_p = f"{facts_block}{ctx_block}Usuario: {question}"
+        
+
 
         try:
             reply = self.client.generate_text(sys_p, user_p, temperature=0.4, num_predict=360)

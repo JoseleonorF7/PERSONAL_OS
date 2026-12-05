@@ -52,6 +52,36 @@
         {
             "role": "assistant",
             "content": "Un decorador en Python es una función que se usa para modificar otra función, permitiendo agregar comportamiento a ella sin modificarla directamente. Ejemplo en 3 líneas:\n\n```python\ndef decorador(func):\n    def wrapper(*args, **kwargs):\n        print(\"Decorador llamado\")\n        return func(*args, **kwargs)\n    return wrapper\n\n@decorador\ndef mi_funcion(x):\n    print(f\"Valor de x: {x}\")\n\nmi_funcion(5)\n```\n\n¿Quieres que te ayude a resolver un bug específico o a optimizar este código?"
+        },
+        {
+            "role": "user",
+            "content": "de que es mi proyecto de tesis?"
+        },
+        {
+            "role": "assistant",
+            "content": "Tu proyecto de tesis es sobre SDN y DDoS, lo cual es muy interesante. La combinación de redes inteligentes y ataques de difusión de datos es un tema actual y relevante. ¿Qué aspectos específicos te gustaría explorar?"
+        },
+        {
+            "role": "user",
+            "content": "olvida ese recuerdo, mi proyecto de tesis trata de IA y educacacion, como mejorar la eduacion con IA"
+        },
+        {
+            "role": "assistant",
+            "content": "Tu proyecto de tesis se centra en la aplicación de IA en educación, con el objetivo de mejorar la educación mediante inteligencia artificial. ¿Podrías compartir el enfoque específico que te gustaría desarrollar?"
+        },
+        {
+            "role": "user",
+            "content": "de que trata mi proyecto de tesis"
+        },
+        {
+            "role": "assistant",
+            "content": "Tu proyecto de tesis trata de la aplicación de inteligencia artificial en educación, con el objetivo de mejorar la educación mediante la integración de tecnologías de inteligencia artificial. ¿Podrías especificar el enfoque o tema principal que te gustaría desarrollar?"
         }
-    ]
+    ],
+    "pending_calibration_question": {
+        "id": "unknown:investiga en google que es piper tts",
+        "kind": "teach_phrase",
+        "phrase": "investiga en google que es piper tts",
+        "question": "Antes no supe qué hacer con 'investiga en google que es piper tts'. ¿Qué acción debería ejecutar cuando digas eso (o es una palabra mal transcrita por voz)?"
+    }
 }

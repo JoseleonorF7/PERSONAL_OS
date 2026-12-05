@@ -31,6 +31,36 @@ from voice.voice_listener import interpret_instruction, normalize_text
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
 
+import re
+from tools.notes_rag import NotesRAG
+
+REMEMBER_FACT_RE = re.compile(
+    r"^(?:recuerda(?:\s+que)?|memoriza(?:\s+que)?|anota(?:\s+que)?|apunta(?:\s+que)?|ten\s+(?:presente|en\s+cuenta)(?:\s+que)?)\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+TEACH_PREFIX_FACT_RE = re.compile(
+    r"^(?:aprende(?:\s+que)?)\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+LIST_FACTS_PHRASES = {
+    "que recuerdas de mi", "que sabes de mi", "mis recuerdos",
+    "lista recuerdos", "que te he pedido recordar", "que datos recuerdas",
+}
+FORGET_FACT_RE = re.compile(
+    r"^(?:olvida(?:\s+que)?|borra(?:\s+el)?\s+(?:recuerdo|dato)(?:\s+de)?)\s+(.+)$",
+    flags=re.IGNORECASE,
+)
+NOTES_QUERY_RE = re.compile(
+    r"(?:^|\b)(?:que\s+(?:anote|escribi|tengo\s+anotado|apunte)|en\s+mis\s+(?:apuntes|notas)|"
+    r"mis\s+(?:apuntes|notas)|segun\s+mis\s+(?:apuntes|notas)|en\s+(?:mi\s+)?obsidian|"
+    r"en\s+mi\s+boveda)\b",
+    flags=re.IGNORECASE,
+)
+REVIEW_UNKNOWN_PHRASES = {
+    "revisa frases desconocidas", "revisa errores de voz",
+    "aprende de mis errores", "revisa frases",
+}
+
 BLOCKED_PHRASE_WORDS = (
     "powershell",
     "cmd ",
@@ -67,6 +97,81 @@ class CommandRouter:
     def _record_unknown_phrase(self, phrase: str) -> None:
         record_unknown_phrase(phrase, CONFIG_DIR)
 
+    def _handle_memory_and_notes(self, phrase: str, settings: dict, catalog: dict) -> bool | None:
+        norm = normalize_text(phrase)
+
+        if norm in REVIEW_UNKNOWN_PHRASES:
+            added = self.brain.improver.queue_unknown_phrase_reviews(settings)
+            if added or self.brain.improver.has_pending():
+                q_msg = self.brain.start_calibration()
+                self._emit_chat("Eithan", q_msg)
+                self._emit(q_msg)
+            else:
+                msg = "No hay frases desconocidas pendientes con sugerencias de mejora."
+                self._emit_chat("Eithan", msg)
+                self._emit(msg)
+            return True
+
+        if norm in LIST_FACTS_PHRASES:
+            facts = self.memory.list_facts()
+            if not facts:
+                msg = "Todavía no me has pedido recordar ningún dato personal o técnico."
+            else:
+                lines = ["Esto es lo que recuerdo:"]
+                lines.extend(f"  - {f['text']}" for f in facts[:15])
+                msg = "\n".join(lines)
+            self._emit_chat("Eithan", msg)
+            self._emit(msg)
+            return True
+
+        m_forget = FORGET_FACT_RE.match(phrase.strip())
+        if m_forget and not norm.startswith(("olvida la habilidad", "borra la habilidad", "elimina la habilidad")):
+            target = m_forget.group(1).strip()
+            count = self.memory.forget_fact(target)
+            if count > 0:
+                msg = f"Olvidé {count} recuerdo(s) relacionado(s) con '{target}'."
+                self._emit_chat("Eithan", msg)
+                self._emit(msg)
+                return True
+
+        # Distinguir "aprende que <rutina> es <acción PC>" vs hecho permanente
+        m_teach = TEACH_PREFIX_FACT_RE.match(phrase.strip())
+        if m_teach:
+            body = m_teach.group(1).strip()
+            m_skill_parts = re.match(r"^(.+?)\s+(?:es|significa|haz)\s+(.+)$", body, flags=re.IGNORECASE)
+            if m_skill_parts:
+                rhs = m_skill_parts.group(2).strip()
+                if self._try_deterministic_plan(rhs, settings, catalog) or interpret_instruction(rhs, settings=settings, catalog=catalog):
+                    return None  # dejar que SkillCommandHandler lo guarde como habilidad
+            entry = self.memory.remember_fact(body)
+            msg = f"Anotado en memoria permanente: \"{entry['text']}\"."
+            self._emit_chat("Eithan", msg)
+            self._emit(msg)
+            return True
+
+        m_rem = REMEMBER_FACT_RE.match(phrase.strip())
+        if m_rem:
+            body = m_rem.group(1).strip()
+            m_skill_parts = re.match(r"^(.+?)\s+(?:es|significa|haz)\s+(.+)$", body, flags=re.IGNORECASE)
+            if m_skill_parts:
+                rhs = m_skill_parts.group(2).strip()
+                if self._try_deterministic_plan(rhs, settings, catalog) or interpret_instruction(rhs, settings=settings, catalog=catalog):
+                    return None
+            entry = self.memory.remember_fact(body)
+            msg = f"Listo, recordaré que: \"{entry['text']}\"."
+            self._emit_chat("Eithan", msg)
+            self._emit(msg)
+            return True
+
+        if NOTES_QUERY_RE.search(norm) and not any(w in norm.split() for w in ("abre", "abreme", "cierra")):
+            chunks = NotesRAG().search(phrase, top_k=3)
+            reply = self.brain.answer_from_notes(phrase, chunks)
+            self._emit_chat("Eithan", reply)
+            self._emit(f"(Eithan): {reply}")
+            return True
+
+        return None
+    
     def _default_confirm(self, steps: list[dict]) -> bool:
         desc = ", ".join(
             f"{s.get('action')}({s.get('target') or s.get('query') or ''})"
@@ -180,9 +285,14 @@ class CommandRouter:
             return True
 
         offer_result = self._handle_pending_offer(phrase, settings, engine)
+        
         if offer_result is not None:
             return offer_result
 
+        mem_notes_result = self._handle_memory_and_notes(phrase, settings, catalog)
+        if mem_notes_result is not None:
+            return mem_notes_result
+        
         direct_q = self.brain.extract_direct_ai_query(phrase)
         if direct_q:
             reply = self.brain.answer_direct_ai(direct_q)

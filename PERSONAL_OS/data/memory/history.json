@@ -1,38 +1,6 @@
 {
     "events": [
         {
-            "timestamp": "2026-12-02T17:02:12",
-            "input": "dame todas las habilidades guardadas que tienes",
-            "intent": "open_file",
-            "target": "C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY\\ARTICLE ANEMIA\\BORRADOR 3 ARTICLE ANEMIA.docx",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Desktop\\AFTER UNIVERSITY\\ARTICLE ANEMIA\\BORRADOR 3 ARTICLE ANEMIA.docx"
-        },
-        {
-            "timestamp": "2026-12-02T17:02:44",
-            "input": "dame todas mis habilidaedes",
-            "intent": "find_file",
-            "target": "habilidades",
-            "success": true,
-            "message": "Resultados para 'habilidades':\n  1. C:/Users/Usuario/Documents/PERSONALES/Certificates/1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf (score: 0.9)"
-        },
-        {
-            "timestamp": "2026-12-02T17:03:08",
-            "input": "dame todas mis habilidaedes",
-            "intent": "open_file",
-            "target": "C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf",
-            "success": true,
-            "message": "Archivo abierto: C:\\Users\\Usuario\\Documents\\PERSONALES\\Certificates\\1062955164TALLER VIRTUAL HABILIDADES BLANDAS 2026-II.pdf"
-        },
-        {
-            "timestamp": "2026-12-02T17:03:21",
-            "input": "modo prueba",
-            "intent": "open_app",
-            "target": "chrome",
-            "success": true,
-            "message": "Aplicación iniciada: chrome"
-        },
-        {
             "timestamp": "2026-12-02T17:03:21",
             "input": "modo prueba",
             "intent": "open_resource",
@@ -1599,6 +1567,38 @@
             "target": "",
             "success": true,
             "message": "Apps activas: chrome (chrome.exe), vscode (Code.exe)\nVentanas rastreadas: 0 | Proyecto activo: ninguno | Última app: chrome"
+        },
+        {
+            "timestamp": "2026-12-04T18:48:28",
+            "input": "hoy tuve un dia pesado con un bug",
+            "intent": "ai_plan",
+            "target": "",
+            "success": false,
+            "message": "Paso 3 rechazado: Recurso autorizado no encontrado para 'open': github"
+        },
+        {
+            "timestamp": "2026-12-04T18:49:51",
+            "input": "que es un decorador en python en 3 lineas",
+            "intent": "open_browser",
+            "target": "https://www.w3schools.com/python/python_decorator.asp",
+            "success": true,
+            "message": "Chrome abierto (perfil: Personal (Default)) -> https://www.w3schools.com/python/python_decorator.asp"
+        },
+        {
+            "timestamp": "2026-12-04T18:50:02",
+            "input": "que es un decorador en python en 3 lineas",
+            "intent": "search_content",
+            "target": "decorador en Python",
+            "success": true,
+            "message": "No se encontró contenido coincidente para 'decorador en Python'."
+        },
+        {
+            "timestamp": "2026-12-04T18:50:02",
+            "input": "que es un decorador en python en 3 lineas",
+            "intent": "close_tab",
+            "target": "",
+            "success": true,
+            "message": "No hay pestaña activa registrada para cerrar."
         }
     ]
 }

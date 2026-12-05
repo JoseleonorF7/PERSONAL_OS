@@ -184,16 +184,13 @@ def parse_web_intent(stripped: str, settings: dict, normalize_fn) -> dict | None
         return {"intent": "context", "target_type": "ask_last_site", "prompt": m_followup.group(1).strip()}
     
     # 11. Pregunta/investigación abierta SIN nombrar sitio -> Google por defecto (si NO habla de archivos locales)
+    # 11. Investigación explícita SIN nombrar sitio -> Google por defecto (si NO habla de archivos locales)
     if not lang.is_local_target(clean_text):
         trig_inv = lang.matches_trigger_group(clean_text, "web_investigate")
-        trig_exp = lang.matches_trigger_group(clean_text, "web_explain")
-        if trig_inv or trig_exp:
-            # Si empezó con "consulta / averigua / investiga", quita solo ese verbo introductorio; si empezó con "que es / como funciona", déjalo entero
+        if trig_inv:
             query_q = clean_text
-            if trig_inv and trig_inv in {"investiga", "investiga bien", "averigua", "consulta", "comprueba", "verifica", "examina", "analiza", "indaga", "quiero saber"}:
+            if trig_inv in {"investiga", "investiga bien", "averigua", "consulta", "comprueba", "verifica", "examina", "analiza", "indaga", "quiero saber"}:
                 query_q = clean_text[len(trig_inv):].strip() or clean_text
-            elif trig_exp and trig_exp in {"explicame", "dime", "hablame de"}:
-                query_q = clean_text[len(trig_exp):].strip() or clean_text
             return {
                 "intent": "step",
                 "step": {"action": "open_web", "site": default_search_site, "query": query_q, "read_result": True, **prof_extra},

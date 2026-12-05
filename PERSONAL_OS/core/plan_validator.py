@@ -22,7 +22,7 @@ class PlanValidator:
 
         raw_steps = plan.get("steps")
         if not isinstance(raw_steps, list):
-            return False, [], "El plan no contiene una lista de pasos válida."
+            return False, [], "No pude traducir eso a una acción segura del PC. Si quieres hablar conmigo, dímelo con naturalidad."
 
         if not raw_steps:
             if not raw_steps:

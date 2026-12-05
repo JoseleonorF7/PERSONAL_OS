@@ -83,7 +83,7 @@ def interpret_instruction(
         r"|^(?:guarda|pasa)\b.*\b(?:visual studio|vscode|vs code)\b",
         stripped,
     ):
-        m_name = re.search(r"\bcomo\s+([a-z0-9_.-]+\.[a-z0-9]+)\b", stripped)
+        m_name = re.search(r"\bcomo\s+([a-z0-9_.-]+\.[a-z0-9]+)\b", web_stripped)
         step_save = {"action": "save_code"}
         if m_name:
             step_save["filename"] = m_name.group(1)

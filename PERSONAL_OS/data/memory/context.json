@@ -4,9 +4,9 @@
     "last_application": "chrome",
     "last_resource": null,
     "last_file": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py",
-    "last_action": "check_status",
+    "last_action": "close_tab",
     "last_target": "",
-    "last_command": "estado del sistema",
+    "last_command": "que es un decorador en python en 3 lineas",
     "active_knowledge": {
         "topic": "script hora",
         "source": "gemini",
@@ -22,8 +22,36 @@
     "last_workspace_script": "C:\\Users\\Usuario\\Desktop\\PERSONAL_OS\\PERSONAL_OS\\sandbox\\test_sandbox.py",
     "last_steps": [
         {
-            "action": "check_status"
+            "action": "open_browser",
+            "profile": "Personal",
+            "url": "https://www.w3schools.com/python/python_decorator.asp"
+        },
+        {
+            "action": "search_content",
+            "query": "decorador en Python"
+        },
+        {
+            "action": "close_tab"
         }
     ],
-    "last_site": "gemini"
+    "last_site": "gemini",
+    "last_profile": "Personal",
+    "chat_history": [
+        {
+            "role": "user",
+            "content": "hoy tuve un dia pesado con un bug"
+        },
+        {
+            "role": "assistant",
+            "content": "Entendí. Podrías compartir el error o el problema específico que te ocurrió? Así puedo ayudarte a identificar y resolverlo."
+        },
+        {
+            "role": "user",
+            "content": "que es un decorador en python en 3 lineas"
+        },
+        {
+            "role": "assistant",
+            "content": "Un decorador en Python es una función que se usa para modificar otra función, permitiendo agregar comportamiento a ella sin modificarla directamente. Ejemplo en 3 líneas:\n\n```python\ndef decorador(func):\n    def wrapper(*args, **kwargs):\n        print(\"Decorador llamado\")\n        return func(*args, **kwargs)\n    return wrapper\n\n@decorador\ndef mi_funcion(x):\n    print(f\"Valor de x: {x}\")\n\nmi_funcion(5)\n```\n\n¿Quieres que te ayude a resolver un bug específico o a optimizar este código?"
+        }
+    ]
 }

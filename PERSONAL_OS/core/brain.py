@@ -27,8 +27,8 @@ FOLLOWUP_HINTS = (
     "convierte eso", "hazme un script de eso", "pasalo a codigo",
 )
 
-DIRECT_QWEN_RE = re.compile(
-    r"^(?:(?:oye|hey|eh)\s+)?(?:(?:preguntale|pregunta|dile|consulta|habla)\s+(?:a|con)\s+)?(?:eithan|ethan|qwen3?|cuen)\b[:,\s-]*(.*)$"
+DIRECT_EITHAN_RE = re.compile(
+    r"^(?:(?:oye|hey|eh)\s+)?(?:(?:preguntale|pregunta|dile|consulta|habla)\s+(?:a|con)\s+)?(?:eithan|ethan)\b[:,\s-]*(.*)$"
     r"|^(?:responde\s+tu|contesta\s+tu|dime\s+tu|tu\s+mismo|sin\s+abrir\s+(?:navegador|chrome)|sin\s+buscar\s+en\s+internet)\b[:,\s-]*(.*)$",
     flags=re.IGNORECASE,
 )
@@ -42,14 +42,15 @@ UI_NOISE_RE = re.compile(
     r"Pensar|Think|Fast|Ejecutar|Copiar(?:\s+código)?|Texto\s+sin\s+formato)\s*:?\s*$",
     flags=re.IGNORECASE | re.MULTILINE,
 )
-class Brain:
 
+
+class Brain:
     def __init__(self, memory, client: OllamaClient | None = None):
         self.memory = memory
         self.client = client or OllamaClient(num_ctx=1536, num_thread=4, num_predict=320, timeout=90)
         self.self_model = SelfModel(BASE_DIR)
         self.improver = SelfImprover(memory, self.client)
-        
+
     def summarize_code_delivery(self, source: str, question: str, raw_answer: str, code_blocks: list[dict]) -> str:
         clean_prose = UI_NOISE_RE.sub("", re.sub(r"```[\s\S]*?```", "", raw_answer or "")).strip()
         clean_prose = re.sub(r"\s+", " ", clean_prose)
@@ -61,7 +62,7 @@ class Brain:
                     f"{self._persona_prompt()} "
                     "Resume en 1 o 2 frases breves en español qué hace el código recibido. NO incluyas bloques de código ni repitas la pregunta."
                 )
-                usr_p = f"Fuente: {source}\nPetición: {question}\nTexto recibido:\n{clean_prose[:700]}\n/no_think"
+                usr_p = f"Fuente: {source}\nPetición: {question}\nTexto recibido:\n{clean_prose[:700]}"
                 brief = self.client.generate_text(sys_p, usr_p, temperature=0.25, num_predict=90)
                 if brief:
                     return f"{brief.strip()} ¿Quieres que lo guarde en Visual Studio Code, lo ejecute, o ambos?"
@@ -72,7 +73,7 @@ class Brain:
 
     def _persona_prompt(self) -> str:
         p = load_json(PERSONA_FILE, {})
-        role = p.get("role", "Eres el núcleo cognitivo de PERSONAL_OS.")
+        role = p.get("role", "Eres Eithan, el núcleo cognitivo de PERSONAL_OS.")
         tone = " ".join(p.get("tone", []))
         style = " ".join(p.get("style", []))
         avoid = " ".join(p.get("avoid", []))
@@ -123,7 +124,7 @@ class Brain:
             "Responde en español natural (máximo 5 frases, sin JSON) explicando tus capacidades y estado actual según el Resumen."
         )
         snap_txt = self.self_model.to_compact_text(settings, self.memory, registry)
-        user_p = f"Resumen del sistema: {snap_txt}\n\nPregunta: {phrase}\n/no_think"
+        user_p = f"Resumen del sistema: {snap_txt}\n\nPregunta: {phrase}"
         try:
             reply = self.client.generate_text(sys_p, user_p, temperature=0.3, num_predict=240)
             return reply or fallback
@@ -132,12 +133,16 @@ class Brain:
 
     def extract_direct_ai_query(self, phrase: str) -> str | None:
         norm = normalize_text(phrase)
-        if re.search(r"\b(?:en\s+google|en\s+chatgpt|en\s+gemini|en\s+claude|en\s+youtube|en\s+grok)\b", norm):
+        if re.search(r"\b(?:en\s+google|en\s+chatgpt|en\s+gemini|en\s+claude|en\s+youtube|en\s+grok|en\s+perplexity)\b", norm):
             return None
-        m = DIRECT_QWEN_RE.match(norm)
+        m = DIRECT_EITHAN_RE.match(norm)
         if m:
             q = (m.group(1) or m.group(2) or "").strip()
             if not q:
+                return None
+            # Si después de "Eithan" viene una orden explícita de PC, no interceptar como charla
+            from core.plan_executor import has_pc_action_intent
+            if has_pc_action_intent(q):
                 return None
             cleaned = re.sub(
                 r"^(?:dime|explicame)\s+|^que\s+(?!es\b|son\b|significa\b|hace\b|sirve\b|pasa\b|diferencia\b|tipos?\b)",
@@ -145,58 +150,67 @@ class Brain:
                 q,
             ).strip()
             return cleaned or q
-        if "con qwen" in norm or "a qwen" in norm:
-            cleaned = re.sub(r"\b(?:habla|consulta|pregunta|preguntale|dile)\s+(?:a|con)\s+qwen3?\b", "", norm).strip()
-            return cleaned or phrase
         if re.match(r"^(?:dame|hazme|crea|genera|escribe)\s+(?:un\s+)?(?:script|codigo|programa|funcion)\b", norm):
             return phrase.strip()
         return None
 
     def answer_direct_ai(self, question: str) -> str:
         if not self.client.is_available():
-            return "Ollama no está activo en este momento; enciéndelo para conversar directo con Qwen."
+            return "Ollama no está activo en este momento; enciéndelo para conversar con Eithan."
 
         detail = str(self.memory.get_preference("response_detail") or "short").lower()
         length_hint = {
-            "short": "Responde claro y conciso (3-5 frases, o código limpio si te piden un script).",
+            "short": "Responde claro y conciso (2-5 frases, o código limpio si te piden un script).",
             "medium": "Responde de forma clara, estructurada y con ejemplos breves si ayudan.",
             "long": "Responde con explicación completa y detallada.",
         }.get(detail, "Responde claro y conciso.")
 
-        knowledge = self.memory.recall("active_knowledge") or {}
-        turns = (knowledge.get("turns") or [])[-4:]
-        hist = "\n".join(f"{t['role']}: {t['content']}" for t in turns)
+        chat_turns = self.memory.recall("chat_history") or []
+        recent_turns = chat_turns[-6:]
+        hist_lines = []
+        for t in recent_turns:
+            role_lbl = "Usuario" if t.get("role") == "user" else "Eithan"
+            content_snip = str(t.get("content", ""))[:320]
+            hist_lines.append(f"{role_lbl}: {content_snip}")
+        hist = "\n".join(hist_lines)
 
         sys_p = (
             f"{self._persona_prompt()} "
-            f"Te llamas Qwen y respondes directamente con tu propio conocimiento, sin abrir navegador. {length_hint}"
+            f"Respondes directamente en conversación natural en español sin abrir el navegador. {length_hint}"
         )
-        ctx_block = f"Conversación previa reciente:\n{hist}\n\n" if hist else ""
-        user_p = f"{ctx_block}Usuario: {question}\n/no_think"
+        ctx_block = f"Conversación reciente:\n{hist}\n\n" if hist else ""
+        user_p = f"{ctx_block}Usuario: {question}"
 
         try:
-            reply = self.client.generate_text(sys_p, user_p, temperature=0.4, num_predict=380)
+            reply = self.client.generate_text(sys_p, user_p, temperature=0.4, num_predict=360)
         except Exception as err:
-            return f"Qwen tardó demasiado en responder ({err}). Inténtalo con una pregunta más puntual."
+            return f"Eithan tardó demasiado en responder ({err}). Inténtalo con una pregunta más puntual."
 
         if not reply:
-            return "Qwen devolvió una respuesta vacía."
+            return "Eithan devolvió una respuesta vacía."
+
+        # Limpia si el modelo antepuso su propio nombre
+        reply = re.sub(r"^(?:Eithan|Asistente)\s*:\s*", "", reply).strip()
+
+        new_chat = [*chat_turns, {"role": "user", "content": question}, {"role": "assistant", "content": reply}][-10:]
+        self.memory.remember("chat_history", new_chat)
 
         code_blocks = [
             {"lang": (lang or "python").lower(), "code": body.strip()}
             for lang, body in CODE_FENCE_RE.findall(reply)
             if body.strip()
         ]
-        new_turns = [*turns, {"role": "user", "content": question}, {"role": "assistant", "content": reply}][-6:]
-        self.memory.remember("active_knowledge", {
-            "topic": question,
-            "source": "Qwen3 local",
-            "raw_excerpt": reply[:3800],
-            "summary": reply,
-            "code_blocks": code_blocks,
-            "turns": new_turns,
-        })
-        return f"(Qwen): {reply}"
+        if code_blocks:
+            self.memory.remember("active_knowledge", {
+                "topic": question,
+                "source": "Eithan",
+                "raw_excerpt": reply[:3800],
+                "summary": reply,
+                "code_blocks": code_blocks,
+                "turns": new_chat[-6:],
+            })
+
+        return reply
 
     def can_answer_followup_from_memory(self, phrase: str) -> bool:
         knowledge = self.memory.recall("active_knowledge")
@@ -234,7 +248,7 @@ class Brain:
             f"Tema inicial: {knowledge.get('topic', '')} (Fuente: {knowledge.get('source', '')})\n"
             f"Información obtenida previamente:\n{knowledge.get('raw_excerpt', '')[:2600]}\n\n"
             f"Historial breve:\n{history_txt}\n\n"
-            f"Nueva pregunta del usuario: {phrase}\n/no_think"
+            f"Nueva pregunta del usuario: {phrase}"
         )
         reply = self.client.generate_text(sys_p, user_p)
         if not reply or "[NEEDS_WEB]" in reply:

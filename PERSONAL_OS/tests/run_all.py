@@ -10,8 +10,8 @@ SUITES = [
     "acceptance_6_4.py",
     "test_brain_and_tools.py",
     "test_regression_fixes.py",
+    "test_natural_language_and_perf.py",
 ]
-
 
 def run_phase4_smoke() -> bool:
     from core.memory_manager import MemoryManager

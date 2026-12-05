@@ -294,8 +294,9 @@ class MainWindow(QMainWindow):
     def _append_ai_mini_output(self, role: str, text: str):
         if not text:
             return
-        icon = "🧑" if role == "Tú" else "🤖"
-        self.ai_output_view.append(f"{icon} {role}: {text}\n")
+        display_role = "Eithan" if role == "Asistente" else role
+        icon = "🧑" if display_role == "Tú" else "🤖"
+        self.ai_output_view.append(f"{icon} {display_role}: {text}\n")
         if role != "Tú":
             self._speak_async(text)
 
@@ -331,12 +332,16 @@ class MainWindow(QMainWindow):
 
     def run_phrase(self, phrase: str):
         low = phrase.lower()
-        if any(k in low for k in (
+        is_chat_or_web = any(k in low for k in (
             "pregunta", "segun", "según", "busca", "gemini", "chatgpt", "claude",
-            "grok", "gork", "qwen", "responde", "contesta", "dime", "que es",
+            "grok", "gork", "responde", "contesta", "dime", "que es",
             "perplexity", "pagina", "investiga", "entrevistame", "calibracion",
-            "que sabes hacer", "como", "por que", "script", "codigo", "ejecuta","eithan",
-        )) or self.router_ro.brain.has_active_question():
+            "que sabes hacer", "como", "por que", "script", "codigo", "ejecuta", "eithan",
+        )) or self.router_ro.brain.has_active_question()
+        if not is_chat_or_web:
+            from voice.voice_listener import interpret_instruction
+            is_chat_or_web = interpret_instruction(phrase) is None
+        if is_chat_or_web:
             self._append_ai_mini_output("Tú", phrase)
         self._start_worker(phrase, CommandWorker(phrase=phrase))
 

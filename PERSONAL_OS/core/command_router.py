@@ -11,8 +11,10 @@ from core.deterministic_planner import (
 )
 from core.execution_engine import ExecutionEngine
 from core.memory_manager import MemoryManager
+
 from core.plan_executor import (
     execute_resolved_intent,
+    has_pc_action_intent,
     is_explicit_action,
     is_web_query,
     record_unknown_phrase,
@@ -20,6 +22,7 @@ from core.plan_executor import (
     run_with_ai,
     validate_and_execute_plan,
 )
+
 from core.resource_resolver import ResourceResolver
 from core.skill_commands import SkillCommandHandler
 from shared.json_utils import load_json
@@ -28,7 +31,16 @@ from voice.voice_listener import interpret_instruction, normalize_text
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
 
-BLOCKED_PHRASE_WORDS = ("powershell", "cmd ", "formatea", "borra ", "elimina ", "regedit")
+BLOCKED_PHRASE_WORDS = (
+    "powershell",
+    "cmd ",
+    "formatea",
+    "borra ",
+    "elimina ",
+    "regedit",
+    "rm -r",
+    "format ",
+)
 
 
 class CommandRouter:
@@ -174,13 +186,15 @@ class CommandRouter:
         direct_q = self.brain.extract_direct_ai_query(phrase)
         if direct_q:
             reply = self.brain.answer_direct_ai(direct_q)
-            self._emit_chat("Asistente", reply)
+            self._emit_chat("Eithan", reply)
             self._emit(reply)
             return True
 
         if self.brain.is_self_reflection_query(phrase):
-            reply = self.brain.answer_self_reflection(phrase, settings, registry=engine.registry)
-            self._emit_chat("Asistente", reply)
+            reply = self.brain.answer_self_reflection(
+                phrase, settings, registry=engine.registry
+            )
+            self._emit_chat("Eithan", reply)
             self._emit(reply)
             return True
 
@@ -189,7 +203,7 @@ class CommandRouter:
         if not is_explicit_action(phrase, parsed_preview) and self.brain.can_answer_followup_from_memory(phrase):
             answered, reply = self.brain.answer_followup(phrase)
             if answered:
-                self._emit_chat("Asistente", reply)
+                self._emit_chat("Eithan", reply)
                 self._emit(reply)
                 return True
 
@@ -225,8 +239,20 @@ class CommandRouter:
             return ok
 
         def _fallback_ai():
+            if not has_pc_action_intent(phrase):
+                reply = self.brain.answer_direct_ai(phrase)
+                self._emit_chat("Eithan", reply)
+                self._emit(f"(Eithan): {reply}")
+                return True
+
             self._record_unknown_phrase(phrase)
             return self._run_with_ai(phrase, settings=settings, engine=engine)
+
+
+
+
+
+
 
         if not parsed_preview:
             return _fallback_ai()

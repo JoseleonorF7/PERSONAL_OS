@@ -32,7 +32,7 @@ def main():
     # 2. Brain: detección directa de Qwen y preservación de "que es..."
     mem = MemoryManager()
     brain = Brain(mem)
-    q1 = brain.extract_direct_ai_query("qwen que es un decorador en python con un ejemplo corto")
+    q1 = brain.extract_direct_ai_query("eithan que es un decorador en python con un ejemplo corto")
     q2 = brain.extract_direct_ai_query("responde tu que es un decorador en python con un ejemplo corto")
     results.append(check("2.1 Qwen directo conserva 'que es'", q1 is not None and q1.startswith("que es"), str(q1)))
     results.append(check("2.2 'responde tu' detectado directo", q2 is not None and q2.startswith("que es"), str(q2)))

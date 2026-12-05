@@ -181,6 +181,37 @@ def is_web_query(parsed_preview: dict | None) -> bool:
             or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
         )
     )
+PC_ACTION_VERBS = {
+    "abre", "abreme", "abrir", "cierra", "cierrame", "cerrar",
+    "ejecuta", "corre", "lanza", "pon", "ponme", "busca", "buscame",
+    "encuentra", "localiza", "guarda", "pasa", "manda", "entra",
+    "navega", "reindexa", "actualiza", "apaga", "mata", "termina",
+    "muestra", "muestrame",
+}
+
+PC_ACTION_TARGETS = {
+    "archivo", "archivos", "carpeta", "carpetas", "folder", "directorio",
+    "documento", "documentos", "fichero", "pdf", "docx", "txt", "script",
+    "programa", "aplicacion", "aplicaciones", "app", "apps", "juego", "juegos",
+    "proyecto", "boveda", "editor", "navegador", "chrome", "vscode",
+    "visual studio", "obsidian", "pestana", "ventana", "perfil", "procesos",
+    "indice", "escritorio", "descargas", "fotos", "imagenes", "videos",
+    "musica", "notas", "certificado", "horario", "web", "internet",
+    "pagina", "sitio", "google", "chatgpt", "gemini", "claude", "grok",
+    "perplexity", "youtube", "github",
+}
+
+
+def has_pc_action_intent(phrase: str) -> bool:
+    norm = normalize_text(phrase)
+    if not norm:
+        return False
+    if re.search(r"[a-zA-Z]:[/\\]", phrase) or re.search(r"\b[a-z0-9-]+\.[a-z]{2,}\b", phrase.lower()):
+        return True
+    words = set(norm.split())
+    has_verb = bool(words & PC_ACTION_VERBS)
+    has_target = bool(words & PC_ACTION_TARGETS) or any(t in norm for t in ("visual studio", "after university", "personal os"))
+    return has_verb and has_target
 
 
 def record_unknown_phrase(phrase: str, config_dir: Path) -> None:

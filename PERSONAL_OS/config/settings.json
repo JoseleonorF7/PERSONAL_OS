@@ -1,4 +1,11 @@
 {
+     "ai": {
+        "model": "qwen3:1.7b",
+        "base_url": "http://127.0.0.1:11434",
+        "keep_alive": "5m",
+        "num_ctx": 1536,
+        "num_thread": 4
+    },
     "workspaces": {
         "programacion": [
             "vscode",
@@ -9,6 +16,7 @@
             "after_university"
         ]
     },
+    
     "resources": {
         "desktop": "C:/Users/Usuario/Desktop",
         "documents": "C:/Users/Usuario/Documents",

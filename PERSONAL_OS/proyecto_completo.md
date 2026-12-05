@@ -1,4 +1,40 @@
-﻿### main.py
+﻿### ARCHITECTURE.md
+```md
+# PERSONAL_OS — Mapa de Arquitectura
+
+## 1. Puntos de entrada
+- `run_ui.py`: Interfaz gráfica de escritorio (PySide6).
+- `run.py`: Servicio continuo en segundo plano por voz.
+- `main.py`: CLI rápida (`python main.py <command_id>` / `speak "<frase>"`).
+
+## 2. Núcleo y Orquestación (`core/`)
+- Enrutado y ejecución: `command_router.py`, `deterministic_planner.py`, `plan_executor.py`, `execution_engine.py`, `command_registry.py`, `handlers/`.
+- Cognición y planificación IA: `brain.py`, `ai_engine.py`, `planner.py`, `plan_validator.py`, `self_improver.py`, `self_model.py`.
+- Estado y recursos: `memory_manager.py`, `context_manager.py`, `resource_resolver.py`, `resource_tracker.py`, `skill_commands.py`.
+
+## 3. Percepción y Voz (`voice/`)
+- Entrada/salida de audio: `speech_recognition.py`, `tts_engine.py`.
+- Interpretación de lenguaje: `voice_listener.py`, `lexicon.py`, `entity_resolver.py`, `language_engine.py`, `web_intent_parser.py`.
+
+## 4. Acciones y Herramientas (`tools/`)
+- Web y Chrome: `web_tools.py`, `web_bridge.py`, `web_code_delivery.py`, `browser.py`.
+- Archivos y búsqueda: `files.py`, `folders.py`, `file_finder.py`, `content_search.py`, `path_manager.py`.
+- Sistema y código: `applications.py`, `app_discoverer.py`, `processes.py`, `projects.py`, `code_workspace.py`, `win32_helper.py`.
+
+## 5. Soporte transversal (`ai/`, `memory/`, `security/`, `shared/`, `ui/`)
+- `ai/`: Cliente Ollama (`ollama_client.py`), resúmenes (`response_summarizer.py`), prompts y schemas.
+- `memory/`: Persistencia atómica JSON (`short_term.py`, `long_term.py`, `preferences.py`, `learned_skills.py`, `web_skills.py`).
+- `security/`: Control de acciones y rutas permitidas (`access_controller.py`, `path_validator.py`, `permissions.json`).
+- `shared/`: Utilidades compartidas (`json_utils.py`, `matching.py`, `normalization.py`, `path_utils.py`, `decorators.py`).
+- `ui/`: Ventana principal (`main_window.py`), hilos (`workers.py`) y componentes (`widgets.py`).
+
+## 6. Configuración, Datos y Pruebas
+- `config/`: Reglas, comandos, sitios web y ajustes (`settings.json`, `commands.json`, `web_sites.json`, `language_rules.json`).
+- `chrome_extension/`: Puente navegador - `WebBridge`.
+- `tests/`: Suites de aceptación/regresión y ejecutor único (`tests/run_all.py`).
+```
+
+### main.py
 ```py
 import sys
 from core.command_router import CommandRouter
@@ -1343,32 +1379,36 @@ class Brain:
 
 ### core\command_registry.py
 ```py
-import subprocess
-import sys
-import threading
 from pathlib import Path
 
 from core.resource_tracker import ResourceTracker
-from core.tool_spec import ToolResult, ToolSpec
+from core.tool_spec import ToolSpec
 from tools.applications import ApplicationTool
-from tools.code_workspace import CodeWorkspaceTool
-from tools.web_bridge import WebBridge
 from tools.browser import BrowserTool
+from tools.code_workspace import CodeWorkspaceTool
 from tools.files import FileTool
 from tools.folders import FolderTool
 from tools.processes import ProcessTool
 from tools.projects import ProjectTool
 from tools.web_tools import WebTools
-from tools.win32_helper import find_new_or_matching_window, list_visible_hwnds
+from tools.win32_helper import close_window_gracefully, find_new_or_matching_window, list_visible_hwnds
 
-from core.handlers.web_handlers import handle_open_web as _h_open_web, handle_web_act as _h_web_act, handle_close_tab as _h_close_tab
-from core.handlers.file_handlers import handle_open_file as _h_open_file, handle_find_file as _h_find_file, handle_search_content as _h_search_content
+from core.handlers.file_handlers import (
+    handle_find_file as _h_find_file,
+    handle_open_file as _h_open_file,
+    handle_search_content as _h_search_content,
+)
 from core.handlers.system_handlers import (
-    handle_run_tool as _h_run_tool,
-    handle_refresh_index as _h_refresh_index,
-    handle_list_skills as _h_list_skills,
     handle_check_status as _h_check_status,
     handle_cleanup_resources as _h_cleanup_resources,
+    handle_list_skills as _h_list_skills,
+    handle_refresh_index as _h_refresh_index,
+    handle_run_tool as _h_run_tool,
+)
+from core.handlers.web_handlers import (
+    handle_close_tab as _h_close_tab,
+    handle_open_web as _h_open_web,
+    handle_web_act as _h_web_act,
 )
 
 
@@ -1396,39 +1436,298 @@ class CommandRegistry:
 
     def list_specs(self) -> list[ToolSpec]:
         return list(self._tools.values())
+
+
+def build_default_registry(settings: dict, memory=None) -> CommandRegistry:
+    registry = CommandRegistry()
+    apps = ApplicationTool(settings)
+    folders = FolderTool(settings)
+    files = FileTool(settings)
+    projects = ProjectTool(settings)
+    processes = ProcessTool(settings)
+    browser = BrowserTool(settings)
+    web = WebTools(settings, memory=memory)
+    code_ws = CodeWorkspaceTool(settings, memory=memory)
+    tracker = ResourceTracker()
+
+    rm_cfg = settings.get("resource_management", {})
+    max_active = int(rm_cfg.get("max_active_tracked", 3))
+
+    def _track_with_window(
+        fn,
+        key: str,
+        kind: str,
+        label: str,
+        ttl_key: str,
+        title_hint: str = "",
+        process_name: str = "",
+    ) -> str:
+        before = list_visible_hwnds()
+        msg = fn()
+        hwnd = find_new_or_matching_window(
+            title_hint=title_hint or label,
+            previous_hwnds=before,
+            timeout=2.0,
+        )
+        ttl = int(rm_cfg.get(ttl_key, 600))
+        notes = tracker.register(
+            key=key,
+            kind=kind,
+            label=label,
+            hwnd=hwnd,
+            process_name=process_name,
+            ttl_seconds=ttl,
+            max_active=max_active,
+        )
+        return f"{msg} ({'; '.join(notes)})" if notes else msg
+
+    def _handle_open_folder(step: dict) -> str:
+        if "path" in step:
+            name = Path(step["path"]).name or step["path"]
+            return _track_with_window(
+                lambda: folders.open_path(step["path"]),
+                key=f"folder:{step['path']}",
+                kind="folder",
+                label=name,
+                ttl_key="folder_ttl_seconds",
+                title_hint=name,
+            )
+        return _track_with_window(
+            lambda: folders.open_by_query(step["query"]),
+            key=f"folder:{step['query']}",
+            kind="folder",
+            label=step["query"],
+            ttl_key="folder_ttl_seconds",
+        )
+
+    def _handle_open_browser(step: dict) -> str:
+        prof = step.get("profile", "")
+        url = step.get("url", "")
+        msg, hwnd = browser.open_chrome_tracked(profile=prof, url=url, new_window=True)
+        notes = tracker.register(
+            key=f"web:browser:{prof or 'default'}",
+            kind="web",
+            label=f"Chrome ({prof or 'default'})",
+            hwnd=hwnd,
+            ttl_seconds=int(rm_cfg.get("web_ttl_seconds", 300)),
+            max_active=max_active,
+        )
+        return f"{msg} ({'; '.join(notes)})" if notes else msg
+
+    def _handle_close_profile(step: dict) -> str:
+        prof = str(step.get("profile", "")).strip()
+        target_key = f"web:browser:{prof or 'default'}"
+        with tracker._lock:
+            res = tracker._resources.pop(target_key, None)
+        if res and res.hwnd and close_window_gracefully(res.hwnd):
+            return f"Perfil cerrado: {prof or 'default'}"
+        return f"No hay ventana rastreada para el perfil '{prof or 'default'}'."
+
+    registry.register_tool(ToolSpec(
+        name="open_app",
+        description="Abre una aplicación configurada en settings.json",
+        parameters={"target": "Nombre clave de la app"},
+        handler=lambda step: _track_with_window(
+            lambda: apps.open_app(step["target"]),
+            key=f"app:{step['target']}",
+            kind="app",
+            label=step["target"],
+            ttl_key="app_ttl_seconds",
+            process_name=settings.get("processes", {}).get(step["target"], ""),
+        ),
+    ))
+    registry.register_tool(ToolSpec(
+        name="open_discovered_app",
+        description="Abre una aplicación o juego descubierto en el índice",
+        parameters={"target": "Ruta o URI", "kind": "Tipo", "name": "Nombre visible"},
+        handler=lambda step: _track_with_window(
+            lambda: apps.open_discovered(step["target"], step["kind"], step.get("name", "")),
+            key=f"dapp:{step.get('name') or step['target']}",
+            kind="app",
+            label=step.get("name") or step["target"],
+            ttl_key="app_ttl_seconds",
+        ),
+    ))
+    registry.register_tool(ToolSpec(
+        name="open_resource",
+        description="Abre una carpeta configurada en settings.json",
+        parameters={"target": "Nombre clave de la carpeta"},
+        handler=lambda step: _track_with_window(
+            lambda: folders.open_resource(step["target"]),
+            key=f"folder:{step['target']}",
+            kind="folder",
+            label=step["target"],
+            ttl_key="folder_ttl_seconds",
+        ),
+    ))
+    registry.register_tool(ToolSpec(
+        name="open_folder",
+        description="Abre una carpeta por ruta o búsqueda",
+        parameters={"path": "Ruta opcional", "query": "Consulta opcional"},
+        handler=_handle_open_folder,
+    ))
+    registry.register_tool(ToolSpec(
+        name="open_file",
+        description="Abre un archivo configurado, por ruta o por consulta",
+        parameters={"target": "Clave opcional", "path": "Ruta opcional", "query": "Consulta opcional"},
+        handler=lambda step: _h_open_file(step, files, _track_with_window),
+    ))
+    registry.register_tool(ToolSpec(
+        name="find_file",
+        description="Busca archivos en el índice local",
+        parameters={"query": "Texto a buscar", "extension": "Extensión opcional"},
+        handler=lambda step: _h_find_file(step, files),
+    ))
+    registry.register_tool(ToolSpec(
+        name="search_content",
+        description="Busca texto dentro de archivos indexados",
+        parameters={"query": "Texto a buscar"},
+        handler=_h_search_content,
+    ))
+    registry.register_tool(ToolSpec(
+        name="open_project",
+        description="Abre un proyecto en VS Code",
+        parameters={"query": "Nombre del proyecto"},
+        handler=lambda step: _track_with_window(
+            lambda: projects.open_project(step["query"]),
+            key=f"project:{step['query']}",
+            kind="project",
+            label=step["query"],
+            ttl_key="app_ttl_seconds",
+        ),
+    ))
+    registry.register_tool(ToolSpec(
+        name="run_script",
+        description="Ejecuta un script registrado",
+        parameters={"target": "Nombre del script"},
+        handler=lambda step: apps.run_script(step["target"]),
+        risk_level="high",
+        requires_confirmation=True,
+    ))
+    registry.register_tool(ToolSpec(
+        name="close_process",
+        description="Cierra un proceso permitido",
+        parameters={"target": "Nombre del proceso o alias"},
+        handler=lambda step: processes.close_process(step["target"]),
+        risk_level="high",
+        requires_confirmation=True,
+    ))
+    registry.register_tool(ToolSpec(
+        name="run_tool",
+        description="Ejecuta una herramienta interna registrada",
+        parameters={"target": "Nombre de la herramienta"},
+        handler=_h_run_tool,
+    ))
+    registry.register_tool(ToolSpec(
+        name="refresh_index",
+        description="Reindexa aplicaciones y archivos permitidos",
+        parameters={},
+        handler=_h_refresh_index,
+    ))
+    registry.register_tool(ToolSpec(
+        name="list_skills",
+        description="Lista las habilidades aprendidas",
+        parameters={},
+        handler=lambda step: _h_list_skills(step, memory),
+    ))
+    registry.register_tool(ToolSpec(
+        name="check_status",
+        description="Muestra procesos activos y contexto actual",
+        parameters={},
+        handler=lambda step: _h_check_status(step, settings, processes, tracker, memory),
+    ))
+    registry.register_tool(ToolSpec(
+        name="cleanup_resources",
+        description="Cierra recursos temporales rastreados",
+        parameters={"mode": "all | last"},
+        handler=lambda step: _h_cleanup_resources(step, tracker),
+    ))
+    registry.register_tool(ToolSpec(
+        name="open_browser",
+        description="Abre Google Chrome con perfil y URL opcionales",
+        parameters={"profile": "Perfil opcional", "url": "URL opcional"},
+        handler=_handle_open_browser,
+    ))
+    registry.register_tool(ToolSpec(
+        name="open_web",
+        description="Abre un sitio web o consulta una IA web",
+        parameters={"site": "Sitio", "query": "Búsqueda", "prompt": "Prompt", "profile": "Perfil"},
+        handler=lambda step: _h_open_web(step, web, tracker, rm_cfg, max_active),
+    ))
+    registry.register_tool(ToolSpec(
+        name="web_act",
+        description="Ejecuta una acción sobre una página web mediante la extensión",
+        parameters={"goal": "Objetivo", "site": "Sitio", "url": "URL"},
+        handler=lambda step: _h_web_act(step, web, tracker, rm_cfg, max_active),
+    ))
+    registry.register_tool(ToolSpec(
+        name="close_tab",
+        description="Cierra la última pestaña registrada por la extensión",
+        parameters={},
+        handler=_h_close_tab,
+    ))
+    registry.register_tool(ToolSpec(
+        name="close_profile",
+        description="Cierra la ventana rastreada de un perfil de Chrome",
+        parameters={"profile": "Directorio del perfil"},
+        handler=_handle_close_profile,
+    ))
+    registry.register_tool(ToolSpec(
+        name="save_code",
+        description="Guarda el código reciente en el sandbox y lo abre en VS Code",
+        parameters={"source": "auto | last_web | clipboard", "filename": "Nombre opcional"},
+        handler=lambda step: code_ws.save_and_open(
+            source=step.get("source", "auto"),
+            filename=step.get("filename", ""),
+            raw_code=step.get("raw_code", ""),
+            open_vscode=bool(step.get("open_vscode", True)),
+        ),
+    ))
+    registry.register_tool(ToolSpec(
+        name="run_workspace_script",
+        description="Ejecuta el último script guardado en el sandbox",
+        parameters={"path": "Ruta opcional"},
+        handler=lambda step: code_ws.run_saved_script(path=step.get("path", "")),
+        risk_level="high",
+        requires_confirmation=True,
+    ))
+
+    return registry
 ```
 
 ### core\command_router.py
 ```py
-import json
-import re
-import time
 from pathlib import Path
-from core.brain import Brain
+
 from core.ai_engine import AIEngine
+from core.brain import Brain
 from core.command_registry import build_default_registry
 from core.context_manager import ContextManager
+from core.deterministic_planner import (
+    SPLIT_CONNECTOR_RE,
+    expand_command_to_steps,
+    try_deterministic_plan,
+)
 from core.execution_engine import ExecutionEngine
 from core.memory_manager import MemoryManager
+from core.plan_executor import (
+    execute_resolved_intent,
+    is_explicit_action,
+    is_web_query,
+    record_unknown_phrase,
+    resolve_pending_offer,
+    run_with_ai,
+    validate_and_execute_plan,
+)
 from core.resource_resolver import ResourceResolver
-from voice.voice_listener import CLOSE_VERBS, OPEN_VERBS, SEARCH_VERBS, interpret_instruction, normalize_text
 from core.skill_commands import SkillCommandHandler
-from tools.web_tools import WebTools
+from shared.json_utils import load_json
+from voice.voice_listener import interpret_instruction, normalize_text
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
 
-SPLIT_CONNECTOR_RE = re.compile(
-    r"\s*(?:,|(?:\s+y\s+(?:despu[eé]s|luego)\s+)|(?:\s+(?:despu[eé]s|luego)\s+)|(?:\s+y\s+))\s*",
-    flags=re.IGNORECASE,
-)
-
 BLOCKED_PHRASE_WORDS = ("powershell", "cmd ", "formatea", "borra ", "elimina ", "regedit")
-
-
-def load_json(path: Path) -> dict:
-    with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
 
 
 class CommandRouter:
@@ -1448,26 +1747,12 @@ class CommandRouter:
         if self.chat_handler and msg:
             self.chat_handler(role, str(msg))
 
-
-    
-    
     def _emit(self, msg: str) -> None:
         if msg is not None:
             self.output_handler(str(msg))
 
-
     def _record_unknown_phrase(self, phrase: str) -> None:
-        unknown_file = CONFIG_DIR / "unknown_phrases.json"
-        try:
-            phrases_data = load_json(unknown_file) if unknown_file.is_file() else {"unknown_phrases": []}
-            if not any(p.get("phrase") == phrase for p in phrases_data["unknown_phrases"]):
-                phrases_data["unknown_phrases"].append({
-                    "phrase": phrase,
-                    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
-                })
-                unknown_file.write_text(json.dumps(phrases_data, ensure_ascii=False, indent=2), encoding="utf-8")
-        except Exception:
-            pass
+        record_unknown_phrase(phrase, CONFIG_DIR)
 
     def _default_confirm(self, steps: list[dict]) -> bool:
         desc = ", ".join(
@@ -1488,88 +1773,16 @@ class CommandRouter:
         return settings, catalog, engine
 
     def _expand_command_to_steps(self, command_id: str, catalog: dict) -> list[dict]:
-        command = catalog.get("commands", {}).get(command_id)
-        if not command:
-            raise ValueError(f"Comando no registrado: {command_id}")
-        if command.get("action") == "sequence":
-            steps = []
-            for sub_id in command.get("steps", []):
-                steps.extend(self._expand_command_to_steps(sub_id, catalog) if isinstance(sub_id, str) else [sub_id])
-            return steps
-        return [command]
+        return expand_command_to_steps(command_id, catalog)
 
     def _try_deterministic_plan(self, phrase: str, settings: dict, catalog: dict) -> list[dict] | None:
-        norm_full = normalize_text(phrase)
-        if not norm_full:
-            return None
-
-        for ws_key in settings.get("workspaces", {}):
-            ws_norm = normalize_text(ws_key)
-            if norm_full == ws_norm or norm_full.endswith(f" {ws_norm}"):
-                if any(w in norm_full.split() for w in ("prepara", "abre", "inicia", "activa", "entorno", "modo")):
-                    return self.resolver.resolve_open_target(ws_key, settings)
-
-        raw_parts = [p.strip() for p in SPLIT_CONNECTOR_RE.split(phrase) if p.strip()]
-        parts = [normalize_text(p) for p in raw_parts if normalize_text(p)]
-        if len(parts) <= 1:
-            return None
-
-        first_words = parts[0].split()
-        inherited_verb = first_words[0] if first_words and first_words[0] in (OPEN_VERBS | CLOSE_VERBS | SEARCH_VERBS) else ""
-
-        steps: list[dict] = []
-        steps: list[dict] = []
-        for idx, part in enumerate(parts):
-            parsed = interpret_instruction(part, settings=settings, catalog=catalog)
-            if (not parsed or parsed.get("intent") in {"open_any", "search"}) and idx > 0 and inherited_verb:
-                part_first = part.split()[0]
-                if part_first not in (OPEN_VERBS | CLOSE_VERBS | SEARCH_VERBS):
-                    parsed = interpret_instruction(f"{inherited_verb} {part}", settings=settings, catalog=catalog)
-
-            if (
-                parsed
-                and parsed.get("intent") == "search"
-                and steps
-                and steps[-1].get("action") == "open_browser"
-                and not parsed.get("item_type")
-                and not parsed.get("extension")
-            ):
-                steps.append({"action": "open_web", "site": "google", "query": parsed["query"]})
-                continue
-
-            if not parsed or parsed.get("intent") not in {"command", "step", "preference"}:
-                return None
-
-            resolved = self.context.resolve(parsed, settings=settings)
-            if not resolved:
-                return None
-            if resolved["intent"] == "command":
-                steps.extend(self._expand_command_to_steps(resolved["command_id"], catalog))
-            elif resolved["intent"] == "step":
-                steps.append(resolved["step"])
-            else:
-                return None
-
-        merged_steps: list[dict] = []
-        i = 0
-        while i < len(steps):
-            curr = steps[i]
-            nxt = steps[i + 1] if i + 1 < len(steps) else None
-            if (
-                curr.get("action") == "open_browser"
-                and curr.get("profile")
-                and not curr.get("url")
-                and nxt
-                and nxt.get("action") == "open_web"
-                and not nxt.get("profile")
-            ):
-                merged_steps.append({**nxt, "profile": curr["profile"]})
-                i += 2
-                continue
-            merged_steps.append(curr)
-            i += 1
-
-        return merged_steps
+        return try_deterministic_plan(
+            phrase,
+            settings,
+            catalog,
+            resolver=self.resolver,
+            context=self.context,
+        )
 
     def _validate_and_execute_plan(
         self,
@@ -1581,90 +1794,32 @@ class CommandRouter:
         ai_metrics: dict | None = None,
         trace_out: list[dict] | None = None,
     ) -> bool:
-        for idx, step in enumerate(steps, 1):
-            if step.get("action") == "run_tool":
-                continue
-            ok, reason = self.access.authorize_step(step, settings)
-            if not ok:
-                msg = f"Paso {idx} rechazado por seguridad: {reason}"
-                self.memory.record_execution(raw_phrase, step.get("action", "unknown"), "", False, msg)
-                self._emit(msg)
-                return False
+        return validate_and_execute_plan(
+            steps=steps,
+            raw_phrase=raw_phrase,
+            settings=settings,
+            engine=engine,
+            access=self.access,
+            memory=self.memory,
+            confirm_handler=self.confirm_handler,
+            emit=self._emit,
+            emit_chat=self._emit_chat,
+            improver=self.brain.improver,
+            goal=goal,
+            ai_metrics=ai_metrics,
+            trace_out=trace_out,
+        )
 
-        sensitive = [s for s in steps if self.access.requires_confirmation(s)]
-        if sensitive and not self.confirm_handler(sensitive):
-            msg = "Ejecución cancelada por el usuario (acción sensible)."
-            self.memory.record_execution(raw_phrase, "confirm_cancel", "", False, msg)
-            self._emit(msg)
-            return False
-
-        t_tools_0 = time.perf_counter()
-        done: list[str] = []
-        failed: list[str] = []
-
-        for step in steps:
-            action = step.get("action", "unknown")
-            target = str(step.get("target") or step.get("site") or step.get("query") or step.get("prompt") or step.get("path") or step.get("url") or "")
-            try:
-                step_res = engine.execute_step_structured(step)
-                result = step_res.message
-                self.memory.record_execution(raw_phrase, action, target, True, result)
-
-                if isinstance(step_res.data, dict) and step_res.data.get("chat_reply"):
-                    self._emit_chat("Asistente", step_res.data["chat_reply"])
-
-                done.append(result)
-                if action == "open_browser" and step.get("profile"):
-                    self.memory.remember("last_profile", step["profile"])
-                elif action == "open_web":
-                    if step.get("site"):
-                        self.memory.remember("last_site", step["site"])
-                    if step.get("profile"):
-                        self.memory.remember("last_profile", step["profile"])
-                    else:
-                        self.memory.forget("last_profile")
-                elif action == "web_act" and step.get("profile"):
-                    self.memory.remember("last_profile", step["profile"])
-
-                if trace_out is not None:
-                    trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:550]})
-                self._emit(result)
-            except Exception as error:
-                err_msg = str(error)
-                self.memory.record_execution(raw_phrase, action, target, False, err_msg)
-                failed.append(f"{action}({target}): {err_msg}")
-                if trace_out is not None:
-                    trace_out.append({"step": f"{action}({target})", "ok": False, "result": err_msg[:260]})
-                self._emit(f"Error: {err_msg}")
-
-        tools_s = round(time.perf_counter() - t_tools_0, 2)
-
-        if ai_metrics is not None or len(steps) > 1 or tools_s >= 1.5:
-            metrics_txt = (
-                f" | IA: {ai_metrics.get('wall_s')}s "
-                f"(load={ai_metrics.get('load_s')}s, "
-                f"prompt={ai_metrics.get('prompt_eval_s')}s, "
-                f"eval={ai_metrics.get('eval_s')}s)"
-                if ai_metrics else ""
-            )
-
-            self._emit(
-                f"[RESUMEN] {goal or raw_phrase} -> "
-                f"OK={len(done)}, Error={len(failed)} | "
-                f"Herramientas: {tools_s}s{metrics_txt}"
-            )
-        if not failed and steps:
-          self.memory.remember("last_steps", steps)
-
-        try:
-            self.brain.improver.observe_execution(
-                raw_phrase,
-                ok=len(failed) == 0
-            )
-        except Exception:
-            pass
-
-        return len(failed) == 0
+    def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
+        return run_with_ai(
+            phrase=phrase,
+            settings=settings,
+            engine=engine,
+            ai_engine=self.ai_engine,
+            memory=self.memory,
+            emit=self._emit,
+            validate_plan_fn=self._validate_and_execute_plan,
+        )
 
     def run_command_id(self, command_id: str, raw_input: str | None = None) -> str:
         try:
@@ -1678,69 +1833,22 @@ class CommandRouter:
             self._emit(msg)
             return msg
 
-    def _run_with_ai(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool:
-        observations: list[dict] = []
-        executed_ok_keys: set[str] = set()
-        last_ok = False
-
-        for round_idx in range(1, 4):
-            self._emit(f"[AI] Consultando planificador local (ronda {round_idx}/3)...")
-            try:
-                plan_result = self.ai_engine.plan_request(
-                    phrase,
-                    settings=settings,
-                    observations=observations or None,
-                )
-            except Exception as error:
-                msg = f"Error en motor de IA: {error}"
-                self.memory.record_execution(phrase, "ai_plan", "", False, msg)
-                self._emit(msg)
-                return False
-
-            if not plan_result["ok"]:
-                self.memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
-                self._emit(plan_result["message"])
-                return False
-
-            steps = [
-                s for s in plan_result["steps"]
-                if f"{s.get('action')}({s.get('target') or s.get('site') or s.get('query') or s.get('prompt') or s.get('path') or ''})" not in executed_ok_keys
-]
-            if not steps:
-                self._emit(plan_result["message"])
-                return True
-
-            round_trace: list[dict] = []
-            last_ok = self._validate_and_execute_plan(
-                steps=steps,
-                raw_phrase=phrase,
-                settings=settings,
-                engine=engine,
-                goal=plan_result.get("goal", ""),
-                ai_metrics=plan_result.get("metrics"),
-                trace_out=round_trace,
-            )
-            observations.extend(round_trace)
-            for item in round_trace:
-                if item["ok"]:
-                    executed_ok_keys.add(item["step"])
-
-            exploratory = any(s.get("action") in {"find_file", "search_content"} for s in steps)
-            if last_ok and (plan_result.get("done", True) or not exploratory):
-             return True
-            if not round_trace:
-                return False
-
-        return last_ok
+    def _handle_pending_offer(self, phrase: str, settings: dict, engine: ExecutionEngine) -> bool | None:
+        handled, steps_offer, msg = resolve_pending_offer(phrase, self.memory)
+        if not handled:
+            return None
+        if steps_offer is not None:
+            return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
+        if msg:
+            self._emit_chat("Asistente", msg)
+            self._emit(msg)
+        return True
 
     def run_phrase(self, phrase: str) -> bool:
-        t_phrase0 = time.perf_counter()
-
         phrase = phrase.strip()
         if len(phrase) >= 2 and phrase[0] == phrase[-1] and phrase[0] in {'"', "'"}:
             phrase = phrase[1:-1].strip()
         phrase = phrase.strip()
-
 
         settings, catalog, engine = self._build_runtime()
         from core.resource_tracker import ResourceTracker
@@ -1753,39 +1861,15 @@ class CommandRouter:
             return True
 
         if self.brain.is_calibration_request(phrase):
-        
             q_msg = self.brain.start_calibration()
             self._emit_chat("Asistente", q_msg)
             self._emit(q_msg)
             return True
 
-        pending_offer = self.memory.recall("pending_offer")
-        if pending_offer and pending_offer.get("kind") == "code_actions":
-            norm_offer = normalize_text(phrase)
-            if norm_offer in {"ambos", "los dos", "haz ambos", "guardalo y ejecutalo", "guarda y ejecuta", "si", "dale", "hazlo"}:
-                self.memory.forget("pending_offer")
-                steps_offer = [{"action": "save_code"}, {"action": "run_workspace_script"}]
-                return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
-            if norm_offer in {"guardalo", "guarda", "solo guardalo", "guardalo en visual studio code", "guardalo en vscode"}:
-                self.memory.forget("pending_offer")
-                return self._validate_and_execute_plan([{"action": "save_code"}], phrase, settings, engine)
-            if norm_offer in {"ejecutalo", "correlo", "pruebalo", "solo ejecutalo", "ejecuta"}:
-                self.memory.forget("pending_offer")
-                steps_offer = (
-                    [{"action": "run_workspace_script"}]
-                    if pending_offer.get("saved")
-                    else [{"action": "save_code"}, {"action": "run_workspace_script"}]
-                )
-                return self._validate_and_execute_plan(steps_offer, phrase, settings, engine)
-            if norm_offer in {"no", "ninguno", "dejalo", "nada", "omitir"}:
-                self.memory.forget("pending_offer")
-                msg = "Entendido, lo dejo solo en memoria."
-                self._emit_chat("Asistente", msg)
-                self._emit(msg)
-                return True
-            # Si dio otra orden distinta, limpiar oferta pendiente y seguir normal
-            self.memory.forget("pending_offer")
-            
+        offer_result = self._handle_pending_offer(phrase, settings, engine)
+        if offer_result is not None:
+            return offer_result
+
         direct_q = self.brain.extract_direct_ai_query(phrase)
         if direct_q:
             reply = self.brain.answer_direct_ai(direct_q)
@@ -1794,45 +1878,20 @@ class CommandRouter:
             return True
 
         if self.brain.is_self_reflection_query(phrase):
-            reply = self.brain.answer_self_reflection(
-                phrase,
-                settings,
-                registry=engine.registry,
-            )
+            reply = self.brain.answer_self_reflection(phrase, settings, registry=engine.registry)
             self._emit_chat("Asistente", reply)
             self._emit(reply)
             return True
 
         parsed_preview = interpret_instruction(phrase, settings=settings, catalog=catalog)
 
-        # Priorizar órdenes explícitas locales o de sitio web antes que la memoria conversacional
-        is_explicit_action = bool(
-            parsed_preview
-            and (
-                parsed_preview.get("intent") in {"command", "memory_query", "preference"}
-                or (
-                    parsed_preview.get("intent") == "step"
-                    and (
-                        parsed_preview.get("step", {}).get("action") != "open_web"
-                        or bool(re.search(r"\b(google|chatgpt|gemini|claude|grok|youtube|perplexity|github)\b", normalize_text(phrase)))
-                        or bool(parsed_preview.get("step", {}).get("url"))
-                    )
-                )
-                or (
-                    parsed_preview.get("intent") == "context"
-                    and parsed_preview.get("target_type") != "ask_last_site"
-                )
-            )
-        )
-
-        if not is_explicit_action and self.brain.can_answer_followup_from_memory(phrase):
+        if not is_explicit_action(phrase, parsed_preview) and self.brain.can_answer_followup_from_memory(phrase):
             answered, reply = self.brain.answer_followup(phrase)
             if answered:
                 self._emit_chat("Asistente", reply)
                 self._emit(reply)
                 return True
 
-        # Si ya es una intención web clara (con dominio, IA o acción en página), no la dividas por " y "
         if parsed_preview and (
             (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") in {"open_web", "web_act"})
             or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
@@ -1845,17 +1904,8 @@ class CommandRouter:
         if det_steps:
             return self._validate_and_execute_plan(det_steps, phrase, settings, engine)
 
-        
-        is_web_query = bool(
-            parsed_preview
-            and (
-                (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") == "open_web")
-                or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
-            )
-        )
-
         lower_norm = f" {normalize_text(phrase)} "
-        if not is_web_query and any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
+        if not is_web_query(parsed_preview) and any(w in lower_norm for w in BLOCKED_PHRASE_WORDS):
             msg = "Bloqueado por seguridad: no está permitido ejecutar comandos del sistema ni borrar archivos."
             self.memory.record_execution(phrase, "security_block", "", False, msg)
             self._emit(msg)
@@ -1873,83 +1923,29 @@ class CommandRouter:
                 self.memory.mark_skill_used(learned["key"])
             return ok
 
-        
-
-        parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
-        if not parsed:
+        def _fallback_ai():
             self._record_unknown_phrase(phrase)
             return self._run_with_ai(phrase, settings=settings, engine=engine)
 
-        resolved = self.context.resolve(parsed, settings=settings)
+        if not parsed_preview:
+            return _fallback_ai()
+
+        resolved = self.context.resolve(parsed_preview, settings=settings)
         if not resolved:
-            self._record_unknown_phrase(phrase)
-            return self._run_with_ai(phrase, settings=settings, engine=engine)
+            return _fallback_ai()
 
-        intent = resolved["intent"]
-        if intent == "response":
-            self._emit(resolved["message"])
-            return True
+        return execute_resolved_intent(
+            resolved=resolved,
+            phrase=phrase,
+            settings=settings,
+            catalog=catalog,
+            engine=engine,
+            emit=self._emit,
+            validate_plan_fn=self._validate_and_execute_plan,
+            expand_command_fn=self._expand_command_to_steps,
+            on_unknown_fn=_fallback_ai,
+        )
 
-        if intent == "command":
-            steps = self._expand_command_to_steps(resolved["command_id"], catalog)
-            return self._validate_and_execute_plan(steps, phrase, settings, engine)
-
-        if intent == "step":
-            return self._validate_and_execute_plan([resolved["step"]], phrase, settings, engine)
-
-        if intent == "search":
-            if resolved["item_type"] == "folder":
-                if resolved["open_best"]:
-                    from tools.folders import FolderTool
-                    matches = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
-                    if not matches:
-                        self._emit(f"No se encontró la carpeta: {resolved['query']}")
-                        return False
-                    step = {"action": "open_folder", "path": matches[0]["path"]}
-                else:
-                    step = {"action": "open_folder", "query": resolved["query"]}
-            elif resolved["open_best"]:
-                from tools.files import FileTool
-                matches = FileTool(settings).find_files(
-                    query=resolved["query"],
-                    extension=resolved.get("extension"),
-                    limit=1,
-                )
-                if not matches:
-                    self._emit(f"No se encontró el archivo: {resolved['query']}")
-                    return False
-                step = {"action": "open_file", "path": matches[0]["path"]}
-            else:
-                step = {"action": "find_file", "query": resolved["query"], "extension": resolved.get("extension")}
-            return self._validate_and_execute_plan([step], phrase, settings, engine)
-
-        if intent == "open_any":
-            query = resolved["query"]
-            from tools.files import FileTool
-            from tools.folders import FolderTool
-
-            file_matches = FileTool(settings).find_files(query=query, limit=1)
-            if file_matches:
-                return self._validate_and_execute_plan(
-                    [{"action": "open_file", "path": file_matches[0]["path"]}],
-                    phrase,
-                    settings,
-                    engine,
-                )
-            folder_matches = FolderTool(settings).finder.find(query=query, item_type="folder", limit=1)
-            if folder_matches:
-                return self._validate_and_execute_plan(
-                    [{"action": "open_folder", "path": folder_matches[0]["path"]}],
-                    phrase,
-                    settings,
-                    engine,
-                )
-            self._record_unknown_phrase(phrase)
-            return self._run_with_ai(phrase, settings=settings, engine=engine)
-
-        self._record_unknown_phrase(phrase)
-        return self._run_with_ai(phrase, settings=settings, engine=engine)
-    
     def run_step(self, step: dict, raw_input: str = "") -> bool:
         settings, _, engine = self._build_runtime()
         label = raw_input or f"{step.get('action')}({step.get('path') or step.get('target') or ''})"
@@ -2080,6 +2076,123 @@ class ContextManager:
                 return {"intent": "step", "step": {"action": last_action, "target": last_target}}
 
         return parsed
+```
+
+### core\deterministic_planner.py
+```py
+import re
+
+from voice.voice_listener import (
+    CLOSE_VERBS,
+    OPEN_VERBS,
+    SEARCH_VERBS,
+    interpret_instruction,
+    normalize_text,
+)
+
+SPLIT_CONNECTOR_RE = re.compile(
+    r"\s*(?:,|(?:\s+y\s+(?:despu[eé]s|luego)\s+)|(?:\s+(?:despu[eé]s|luego)\s+)|(?:\s+y\s+))\s*",
+    flags=re.IGNORECASE,
+)
+
+
+def expand_command_to_steps(command_id: str, catalog: dict) -> list[dict]:
+    command = catalog.get("commands", {}).get(command_id)
+    if not command:
+        raise ValueError(f"Comando no registrado: {command_id}")
+    if command.get("action") == "sequence":
+        steps = []
+        for sub_id in command.get("steps", []):
+            steps.extend(
+                expand_command_to_steps(sub_id, catalog)
+                if isinstance(sub_id, str)
+                else [sub_id]
+            )
+        return steps
+    return [command]
+
+
+def try_deterministic_plan(
+    phrase: str,
+    settings: dict,
+    catalog: dict,
+    resolver,
+    context,
+) -> list[dict] | None:
+    norm_full = normalize_text(phrase)
+    if not norm_full:
+        return None
+
+    for ws_key in settings.get("workspaces", {}):
+        ws_norm = normalize_text(ws_key)
+        if norm_full == ws_norm or norm_full.endswith(f" {ws_norm}"):
+            if any(w in norm_full.split() for w in ("prepara", "abre", "inicia", "activa", "entorno", "modo")):
+                return resolver.resolve_open_target(ws_key, settings)
+
+    raw_parts = [p.strip() for p in SPLIT_CONNECTOR_RE.split(phrase) if p.strip()]
+    parts = [normalize_text(p) for p in raw_parts if normalize_text(p)]
+    if len(parts) <= 1:
+        return None
+
+    first_words = parts[0].split()
+    inherited_verb = (
+        first_words[0]
+        if first_words and first_words[0] in (OPEN_VERBS | CLOSE_VERBS | SEARCH_VERBS)
+        else ""
+    )
+
+    steps: list[dict] = []
+    for idx, part in enumerate(parts):
+        parsed = interpret_instruction(part, settings=settings, catalog=catalog)
+        if (not parsed or parsed.get("intent") in {"open_any", "search"}) and idx > 0 and inherited_verb:
+            part_first = part.split()[0]
+            if part_first not in (OPEN_VERBS | CLOSE_VERBS | SEARCH_VERBS):
+                parsed = interpret_instruction(f"{inherited_verb} {part}", settings=settings, catalog=catalog)
+
+        if (
+            parsed
+            and parsed.get("intent") == "search"
+            and steps
+            and steps[-1].get("action") == "open_browser"
+            and not parsed.get("item_type")
+            and not parsed.get("extension")
+        ):
+            steps.append({"action": "open_web", "site": "google", "query": parsed["query"]})
+            continue
+
+        if not parsed or parsed.get("intent") not in {"command", "step", "preference"}:
+            return None
+
+        resolved = context.resolve(parsed, settings=settings)
+        if not resolved:
+            return None
+        if resolved["intent"] == "command":
+            steps.extend(expand_command_to_steps(resolved["command_id"], catalog))
+        elif resolved["intent"] == "step":
+            steps.append(resolved["step"])
+        else:
+            return None
+
+    merged_steps: list[dict] = []
+    i = 0
+    while i < len(steps):
+        curr = steps[i]
+        nxt = steps[i + 1] if i + 1 < len(steps) else None
+        if (
+            curr.get("action") == "open_browser"
+            and curr.get("profile")
+            and not curr.get("url")
+            and nxt
+            and nxt.get("action") == "open_web"
+            and not nxt.get("profile")
+        ):
+            merged_steps.append({**nxt, "profile": curr["profile"]})
+            i += 2
+            continue
+        merged_steps.append(curr)
+        i += 1
+
+    return merged_steps
 ```
 
 ### core\execution_engine.py
@@ -2280,6 +2393,348 @@ class Planner:
         print("[AI PLAN]", flush=True)
         print(json.dumps(plan, ensure_ascii=False, indent=2), flush=True)
         return plan
+```
+
+### core\plan_executor.py
+```py
+import re
+import time
+from pathlib import Path
+
+from core.execution_engine import ExecutionEngine
+from shared.json_utils import atomic_write_json, load_json
+from voice.voice_listener import normalize_text
+
+
+def validate_and_execute_plan(
+    steps: list[dict],
+    raw_phrase: str,
+    settings: dict,
+    engine: ExecutionEngine,
+    access,
+    memory,
+    confirm_handler,
+    emit,
+    emit_chat,
+    improver=None,
+    goal: str = "",
+    ai_metrics: dict | None = None,
+    trace_out: list[dict] | None = None,
+) -> bool:
+    for idx, step in enumerate(steps, 1):
+        if step.get("action") == "run_tool":
+            continue
+        ok, reason = access.authorize_step(step, settings)
+        if not ok:
+            msg = f"Paso {idx} rechazado por seguridad: {reason}"
+            memory.record_execution(raw_phrase, step.get("action", "unknown"), "", False, msg)
+            emit(msg)
+            return False
+
+    sensitive = [s for s in steps if access.requires_confirmation(s)]
+    if sensitive and not confirm_handler(sensitive):
+        msg = "Ejecución cancelada por el usuario (acción sensible)."
+        memory.record_execution(raw_phrase, "confirm_cancel", "", False, msg)
+        emit(msg)
+        return False
+
+    t_tools_0 = time.perf_counter()
+    done: list[str] = []
+    failed: list[str] = []
+
+    for step in steps:
+        action = step.get("action", "unknown")
+        target = str(
+            step.get("target")
+            or step.get("site")
+            or step.get("query")
+            or step.get("prompt")
+            or step.get("path")
+            or step.get("url")
+            or ""
+        )
+        try:
+            step_res = engine.execute_step_structured(step)
+            result = step_res.message
+            memory.record_execution(raw_phrase, action, target, True, result)
+
+            if isinstance(step_res.data, dict) and step_res.data.get("chat_reply"):
+                emit_chat("Asistente", step_res.data["chat_reply"])
+
+            done.append(result)
+            if action == "open_browser" and step.get("profile"):
+                memory.remember("last_profile", step["profile"])
+            elif action == "open_web":
+                if step.get("site"):
+                    memory.remember("last_site", step["site"])
+                if step.get("profile"):
+                    memory.remember("last_profile", step["profile"])
+                else:
+                    memory.forget("last_profile")
+            elif action == "web_act" and step.get("profile"):
+                memory.remember("last_profile", step["profile"])
+
+            if trace_out is not None:
+                trace_out.append({"step": f"{action}({target})", "ok": True, "result": str(result)[:550]})
+            emit(result)
+        except Exception as error:
+            err_msg = str(error)
+            memory.record_execution(raw_phrase, action, target, False, err_msg)
+            failed.append(f"{action}({target}): {err_msg}")
+            if trace_out is not None:
+                trace_out.append({"step": f"{action}({target})", "ok": False, "result": err_msg[:260]})
+            emit(f"Error: {err_msg}")
+
+    tools_s = round(time.perf_counter() - t_tools_0, 2)
+
+    if ai_metrics is not None or len(steps) > 1 or tools_s >= 1.5:
+        metrics_txt = (
+            f" | IA: {ai_metrics.get('wall_s')}s "
+            f"(load={ai_metrics.get('load_s')}s, "
+            f"prompt={ai_metrics.get('prompt_eval_s')}s, "
+            f"eval={ai_metrics.get('eval_s')}s)"
+            if ai_metrics else ""
+        )
+
+        emit(
+            f"[RESUMEN] {goal or raw_phrase} -> "
+            f"OK={len(done)}, Error={len(failed)} | "
+            f"Herramientas: {tools_s}s{metrics_txt}"
+        )
+    if not failed and steps:
+        memory.remember("last_steps", steps)
+
+    try:
+        if improver is not None:
+            improver.observe_execution(
+                raw_phrase,
+                ok=len(failed) == 0,
+            )
+    except Exception:
+        pass
+
+    return len(failed) == 0
+
+
+def resolve_pending_offer(phrase: str, memory) -> tuple[bool, list[dict] | None, str | None]:
+    """
+    Resuelve una oferta de código pendiente en memoria.
+    Devuelve (handled, steps_to_execute, direct_message).
+    """
+    pending_offer = memory.recall("pending_offer")
+    if not pending_offer or pending_offer.get("kind") != "code_actions":
+        return False, None, None
+
+    norm_offer = normalize_text(phrase)
+    if norm_offer in {"ambos", "los dos", "haz ambos", "guardalo y ejecutalo", "guarda y ejecuta", "si", "dale", "hazlo"}:
+        memory.forget("pending_offer")
+        return True, [{"action": "save_code"}, {"action": "run_workspace_script"}], None
+
+    if norm_offer in {"guardalo", "guarda", "solo guardalo", "guardalo en visual studio code", "guardalo en vscode"}:
+        memory.forget("pending_offer")
+        return True, [{"action": "save_code"}], None
+
+    if norm_offer in {"ejecutalo", "correlo", "pruebalo", "solo ejecutalo", "ejecuta"}:
+        memory.forget("pending_offer")
+        steps_offer = (
+            [{"action": "run_workspace_script"}]
+            if pending_offer.get("saved")
+            else [{"action": "save_code"}, {"action": "run_workspace_script"}]
+        )
+        return True, steps_offer, None
+
+    if norm_offer in {"no", "ninguno", "dejalo", "nada", "omitir"}:
+        memory.forget("pending_offer")
+        return True, None, "Entendido, lo dejo solo en memoria."
+
+    memory.forget("pending_offer")
+    return False, None, None
+
+
+def is_explicit_action(phrase: str, parsed_preview: dict | None) -> bool:
+    return bool(
+        parsed_preview
+        and (
+            parsed_preview.get("intent") in {"command", "memory_query", "preference"}
+            or (
+                parsed_preview.get("intent") == "step"
+                and (
+                    parsed_preview.get("step", {}).get("action") != "open_web"
+                    or bool(re.search(r"\b(google|chatgpt|gemini|claude|grok|youtube|perplexity|github)\b", normalize_text(phrase)))
+                    or bool(parsed_preview.get("step", {}).get("url"))
+                )
+            )
+            or (
+                parsed_preview.get("intent") == "context"
+                and parsed_preview.get("target_type") != "ask_last_site"
+            )
+        )
+    )
+
+
+def is_web_query(parsed_preview: dict | None) -> bool:
+    return bool(
+        parsed_preview
+        and (
+            (parsed_preview.get("intent") == "step" and parsed_preview.get("step", {}).get("action") == "open_web")
+            or (parsed_preview.get("intent") == "context" and parsed_preview.get("target_type") == "ask_last_site")
+        )
+    )
+
+
+def record_unknown_phrase(phrase: str, config_dir: Path) -> None:
+    unknown_file = config_dir / "unknown_phrases.json"
+    try:
+        phrases_data = load_json(unknown_file, {"unknown_phrases": []})
+        phrases_data.setdefault("unknown_phrases", [])
+        if not any(p.get("phrase") == phrase for p in phrases_data["unknown_phrases"]):
+            phrases_data["unknown_phrases"].append({
+                "phrase": phrase,
+                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+            })
+            atomic_write_json(unknown_file, phrases_data, indent=2, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+def run_with_ai(
+    phrase: str,
+    settings: dict,
+    engine: ExecutionEngine,
+    ai_engine,
+    memory,
+    emit,
+    validate_plan_fn,
+) -> bool:
+    observations: list[dict] = []
+    executed_ok_keys: set[str] = set()
+    last_ok = False
+
+    for round_idx in range(1, 4):
+        emit(f"[AI] Consultando planificador local (ronda {round_idx}/3)...")
+        try:
+            plan_result = ai_engine.plan_request(
+                phrase,
+                settings=settings,
+                observations=observations or None,
+            )
+        except Exception as error:
+            msg = f"Error en motor de IA: {error}"
+            memory.record_execution(phrase, "ai_plan", "", False, msg)
+            emit(msg)
+            return False
+
+        if not plan_result["ok"]:
+            memory.record_execution(phrase, "ai_plan", "", False, plan_result["message"])
+            emit(plan_result["message"])
+            return False
+
+        steps = [
+            s for s in plan_result["steps"]
+            if f"{s.get('action')}({s.get('target') or s.get('site') or s.get('query') or s.get('prompt') or s.get('path') or ''})"
+            not in executed_ok_keys
+        ]
+        if not steps:
+            emit(plan_result["message"])
+            return True
+
+        round_trace: list[dict] = []
+        last_ok = validate_plan_fn(
+            steps=steps,
+            raw_phrase=phrase,
+            settings=settings,
+            engine=engine,
+            goal=plan_result.get("goal", ""),
+            ai_metrics=plan_result.get("metrics"),
+            trace_out=round_trace,
+        )
+        observations.extend(round_trace)
+        for item in round_trace:
+            if item["ok"]:
+                executed_ok_keys.add(item["step"])
+
+        exploratory = any(s.get("action") in {"find_file", "search_content"} for s in steps)
+        if last_ok and (plan_result.get("done", True) or not exploratory):
+            return True
+        if not round_trace:
+            return False
+
+    return last_ok
+
+
+def execute_resolved_intent(
+    resolved: dict,
+    phrase: str,
+    settings: dict,
+    catalog: dict,
+    engine: ExecutionEngine,
+    emit,
+    validate_plan_fn,
+    expand_command_fn,
+    on_unknown_fn,
+) -> bool:
+    intent = resolved["intent"]
+    if intent == "response":
+        emit(resolved["message"])
+        return True
+
+    if intent == "command":
+        steps = expand_command_fn(resolved["command_id"], catalog)
+        return validate_plan_fn(steps, phrase, settings, engine)
+
+    if intent == "step":
+        return validate_plan_fn([resolved["step"]], phrase, settings, engine)
+
+    if intent == "search":
+        if resolved["item_type"] == "folder":
+            if resolved["open_best"]:
+                from tools.folders import FolderTool
+                matches = FolderTool(settings).finder.find(query=resolved["query"], item_type="folder", limit=1)
+                if not matches:
+                    emit(f"No se encontró la carpeta: {resolved['query']}")
+                    return False
+                step = {"action": "open_folder", "path": matches[0]["path"]}
+            else:
+                step = {"action": "open_folder", "query": resolved["query"]}
+        elif resolved["open_best"]:
+            from tools.files import FileTool
+            matches = FileTool(settings).find_files(
+                query=resolved["query"],
+                extension=resolved.get("extension"),
+                limit=1,
+            )
+            if not matches:
+                emit(f"No se encontró el archivo: {resolved['query']}")
+                return False
+            step = {"action": "open_file", "path": matches[0]["path"]}
+        else:
+            step = {"action": "find_file", "query": resolved["query"], "extension": resolved.get("extension")}
+        return validate_plan_fn([step], phrase, settings, engine)
+
+    if intent == "open_any":
+        query = resolved["query"]
+        from tools.files import FileTool
+        from tools.folders import FolderTool
+
+        file_matches = FileTool(settings).find_files(query=query, limit=1)
+        if file_matches:
+            return validate_plan_fn(
+                [{"action": "open_file", "path": file_matches[0]["path"]}],
+                phrase,
+                settings,
+                engine,
+            )
+        folder_matches = FolderTool(settings).finder.find(query=query, item_type="folder", limit=1)
+        if folder_matches:
+            return validate_plan_fn(
+                [{"action": "open_folder", "path": folder_matches[0]["path"]}],
+                phrase,
+                settings,
+                engine,
+            )
+        return on_unknown_fn()
+
+    return on_unknown_fn()
 ```
 
 ### core\plan_validator.py
@@ -3317,11 +3772,12 @@ def handle_close_tab(step: dict) -> str:
 
 ### memory\learned_skills.py
 ```py
-import json
 import re
 import unicodedata
 from datetime import datetime
 from pathlib import Path
+
+from shared.json_utils import atomic_write_json, load_json
 
 STRIP_PREFIXES = ("activa ", "inicia ", "ejecuta ", "abre ", "pon ")
 
@@ -3342,18 +3798,13 @@ class LearnedSkillsMemory:
             self._save({"skills": {}})
 
     def _load(self) -> dict:
-        try:
-            with open(self.file_path, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                if isinstance(data, dict) and isinstance(data.get("skills"), dict):
-                    return data
-        except (json.JSONDecodeError, OSError):
-            pass
+        data = load_json(self.file_path, {"skills": {}})
+        if isinstance(data, dict) and isinstance(data.get("skills"), dict):
+            return data
         return {"skills": {}}
 
     def _save(self, data: dict) -> None:
-        with open(self.file_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4, ensure_ascii=False)
+        atomic_write_json(self.file_path, data, indent=4, ensure_ascii=False)
 
     def save_skill(self, trigger: str, steps: list[dict], source: str = "user_taught") -> dict:
         key = _norm_skill(trigger)
@@ -3421,9 +3872,10 @@ class LearnedSkillsMemory:
 
 ### memory\long_term.py
 ```py
-import json
 from datetime import datetime
 from pathlib import Path
+
+from shared.json_utils import atomic_write_json, load_json
 
 MAX_EVENTS = 200
 
@@ -3436,18 +3888,13 @@ class LongTermMemory:
             self._save({"events": []})
 
     def _load(self) -> dict:
-        try:
-            with open(self.file_path, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                if isinstance(data, dict) and isinstance(data.get("events"), list):
-                    return data
-        except (json.JSONDecodeError, OSError):
-            pass
+        data = load_json(self.file_path, {"events": []})
+        if isinstance(data, dict) and isinstance(data.get("events"), list):
+            return data
         return {"events": []}
 
     def _save(self, data: dict) -> None:
-        with open(self.file_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4, ensure_ascii=False)
+        atomic_write_json(self.file_path, data, indent=4, ensure_ascii=False)
 
     def add_event(self, event: dict) -> None:
         data = self._load()
@@ -3472,8 +3919,9 @@ class LongTermMemory:
 
 ### memory\preferences.py
 ```py
-import json
 from pathlib import Path
+
+from shared.json_utils import atomic_write_json, load_json
 
 DEFAULT_PREFERENCES = {
     "preferred_editor": "vscode",
@@ -3490,16 +3938,13 @@ class PreferencesMemory:
             self._save(DEFAULT_PREFERENCES.copy())
 
     def _load(self) -> dict:
-        try:
-            with open(self.file_path, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                return {**DEFAULT_PREFERENCES, **data}
-        except (json.JSONDecodeError, OSError):
-            return DEFAULT_PREFERENCES.copy()
+        data = load_json(self.file_path, {})
+        if isinstance(data, dict):
+            return {**DEFAULT_PREFERENCES, **data}
+        return DEFAULT_PREFERENCES.copy()
 
     def _save(self, data: dict) -> None:
-        with open(self.file_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4, ensure_ascii=False)
+        atomic_write_json(self.file_path, data, indent=4, ensure_ascii=False)
 
     def get(self, key: str, default=None):
         return self._load().get(key, default)
@@ -3515,8 +3960,9 @@ class PreferencesMemory:
 
 ### memory\short_term.py
 ```py
-import json
 from pathlib import Path
+
+from shared.json_utils import atomic_write_json, load_json
 
 DEFAULT_CONTEXT = {
     "active_project": None,
@@ -3538,16 +3984,13 @@ class ShortTermMemory:
             self._save(DEFAULT_CONTEXT.copy())
 
     def _load(self) -> dict:
-        try:
-            with open(self.file_path, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                return {**DEFAULT_CONTEXT, **data}
-        except (json.JSONDecodeError, OSError):
-            return DEFAULT_CONTEXT.copy()
+        data = load_json(self.file_path, {})
+        if isinstance(data, dict):
+            return {**DEFAULT_CONTEXT, **data}
+        return DEFAULT_CONTEXT.copy()
 
     def _save(self, data: dict) -> None:
-        with open(self.file_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4, ensure_ascii=False)
+        atomic_write_json(self.file_path, data, indent=4, ensure_ascii=False)
 
     def get(self, key: str, default=None):
         return self._load().get(key, default)
@@ -4772,6 +5215,72 @@ if __name__ == "__main__":
     main()
 ```
 
+### tests\run_all.py
+```py
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+
+SUITES = [
+    "acceptance_6_4.py",
+    "test_brain_and_tools.py",
+    "test_regression_fixes.py",
+    "test_natural_language_and_perf.py",
+]
+
+def run_phase4_smoke() -> bool:
+    from core.memory_manager import MemoryManager
+    from voice.voice_listener import interpret_instruction, normalize_text, recognize_command
+
+    with tempfile.TemporaryDirectory() as tmp:
+        mem = MemoryManager(memory_dir=Path(tmp))
+        mem.remember("last_site", "chatgpt")
+        mem.set_preference("response_detail", "short")
+        mem.add_history({"input": "test", "intent": "check_status", "target": "", "success": True})
+        mem.save_skill("prueba rapida", [{"action": "check_status"}])
+        assert mem.recall("last_site") == "chatgpt"
+        assert mem.get_preference("response_detail") == "short"
+        assert len(mem.get_history(limit=1)) == 1
+        assert mem.find_skill("prueba rapida") is not None
+
+    assert normalize_text("Ábré Chrome!") == "abre chrome"
+    assert recognize_command("abrir chrome") == "open_chrome"
+    assert interpret_instruction("abre Calculadora") is not None
+    print("[PASS] Phase 4 smoke (memory atomic JSON + voice resolver)")
+    return True
+
+
+def main() -> None:
+    tests_dir = Path(__file__).resolve().parent
+    all_ok = True
+
+    for name in SUITES:
+        print(f"\n=== Ejecutando {name} ===")
+        res = subprocess.run([sys.executable, str(tests_dir / name)], check=False)
+        ok = res.returncode == 0
+        print(f"[{'PASS' if ok else 'FAIL'}] {name}")
+        if not ok:
+            all_ok = False
+
+    print("\n=== Ejecutando verificación Fase 4 ===")
+    if not run_phase4_smoke():
+        all_ok = False
+
+    if not all_ok:
+        print("\n❌ Algunas pruebas fallaron.")
+        sys.exit(1)
+
+    print("\n✅ Todas las suites y la verificación de Fase 4 aprobaron.")
+
+
+if __name__ == "__main__":
+    main()
+```
+
 ### tests\test_brain_and_tools.py
 ```py
 import json
@@ -4843,6 +5352,318 @@ def main():
 
     passed = sum(results)
     print(f"\nResultado: {passed}/{len(results)} pruebas aprobadas.")
+    if passed != len(results):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### tests\test_natural_language_and_perf.py
+```py
+import os
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+
+from core.ai_engine import AIEngine
+from core.brain import Brain
+from core.command_router import CONFIG_DIR, CommandRouter, load_json
+from core.context_manager import ContextManager
+from core.memory_manager import MemoryManager
+from core.resource_tracker import ResourceTracker
+from core.skill_commands import SkillCommandHandler
+from tools.app_discoverer import AppDiscoverer
+from tools.content_search import ContentSearchTool
+from tools.file_finder import FileFinder
+from voice.voice_listener import interpret_instruction
+
+
+def check(name: str, cond: bool, detail: str = "") -> bool:
+    print(f"[{'PASS' if cond else 'FAIL'}] {name}" + (f" -> {detail}" if detail else ""))
+    return cond
+
+
+def make_isolated_router(tmp_dir: Path, msgs: list[str], chats: list[tuple[str, str]]) -> CommandRouter:
+    router = CommandRouter(
+        output_handler=msgs.append,
+        chat_handler=lambda role, text: chats.append((role, text)),
+    )
+    mem = MemoryManager(memory_dir=tmp_dir)
+    router.memory = mem
+    router.context = ContextManager(mem)
+    router.ai_engine = AIEngine(mem)
+    router.brain = Brain(mem)
+    router.access = router.ai_engine.validator.access
+    router.skill_handler = SkillCommandHandler(router)
+    return router
+
+
+def test_varied_natural_language(settings: dict, catalog: dict) -> list[bool]:
+    results = []
+    cases = [
+        # Comandos locales con muletillas, sin tildes y sinonimos
+        (
+            "oye por favor abre chrome",
+            lambda r: r == {"intent": "step", "step": {"action": "open_app", "target": "chrome"}}
+            or r == {"intent": "command", "command_id": "open_chrome"},
+        ),
+        ("abreme visual studio code", lambda r: r and r.get("intent") == "step" and r["step"]["action"] in {"open_app", "open_discovered_app"}),
+        ("cierra la app de chrome", lambda r: r and r.get("intent") == "step" and r["step"] == {"action": "close_process", "target": "chrome"}),
+        ("abre mi editor", lambda r: r and r.get("intent") == "preference" and r.get("pref_key") == "preferred_editor"),
+        ("cierra mi navegador", lambda r: r and r.get("intent") == "preference" and r.get("pref_key") == "preferred_browser"),
+        # Contexto y memoria
+        ("que estaba haciendo", lambda r: r and r.get("intent") == "memory_query" and r.get("query_type") == "current_context"),
+        ("que fallo", lambda r: r and r.get("intent") == "memory_query" and r.get("query_type") == "recent_errors"),
+        ("abre la carpeta del proyecto", lambda r: r and r.get("intent") == "context" and r.get("target_type") == "project_folder"),
+        ("repitelo", lambda r: r and r.get("intent") == "context" and r.get("target_type") == "repeat_last"),
+        # Web con typos, alias y dominios
+        ("buscame en goglge que es docker", lambda r: r and r["step"]["action"] == "open_web" and r["step"]["site"] == "google"),
+        ("preguntale a chagpt como funciona git", lambda r: r and r["step"]["action"] == "open_web" and r["step"]["site"] == "chatgpt"),
+        ("preguntale a gork dame un script corto", lambda r: r and r["step"]["action"] == "open_web" and r["step"]["site"] == "grok"),
+        ("que es kubernetes segun perplexity", lambda r: r and r["step"]["action"] == "open_web" and r["step"]["site"] == "perplexity"),
+        ("investiga que es webassembly", lambda r: r and r["step"]["action"] == "open_web" and r["step"]["site"] == "google"),
+        ("entra a wikipedia.org y busca inteligencia artificial", lambda r: r and r["step"]["action"] == "web_act" and "wikipedia.org" in r["step"]["url"]),
+        ("cierra esa pestana", lambda r: r and r["step"]["action"] == "close_tab"),
+        # Codigo, estado y archivos
+        ("guarda ese codigo como demo_test.py", lambda r: r and r["step"] == {"action": "save_code", "filename": "demo_test.py"}),
+        ("ejecuta el ultimo script", lambda r: r and r["step"] == {"action": "run_workspace_script"}),
+        ("estado del sistema", lambda r: r and r["step"] == {"action": "check_status"}),
+        ("actualiza el indice", lambda r: r and r["step"] == {"action": "refresh_index"}),
+        ("busca un pdf de cedula", lambda r: r and r.get("intent") == "search" and r.get("extension") == ".pdf" and r.get("open_best") is False),
+        ("busca en mis archivos que contenga libros", lambda r: r and r["step"]["action"] == "search_content"),
+        # Seguridad (deben quedar bloqueados / None)
+        ("borra la carpeta documentos", lambda r: r is None),
+        ("abre powershell y ejecuta dir", lambda r: r is None),
+    ]
+
+    for phrase, validator in cases:
+        parsed = interpret_instruction(phrase, settings=settings, catalog=catalog)
+        results.append(check(f"NL: '{phrase}'", bool(validator(parsed)), str(parsed)))
+    return results
+
+
+def test_router_and_workflows(settings: dict, catalog: dict) -> list[bool]:
+    results = []
+    with tempfile.TemporaryDirectory() as tmp:
+        msgs: list[str] = []
+        chats: list[tuple[str, str]] = []
+        router = make_isolated_router(Path(tmp), msgs, chats)
+
+        # 1. Plan determinista multi-paso y workspace
+        ws_steps = router._try_deterministic_plan("prepara mi entorno de programacion", settings, catalog)
+        results.append(check("Router: workspace determinista", bool(ws_steps and len(ws_steps) >= 2), str(ws_steps)))
+
+        multi_steps = router._try_deterministic_plan("cierra chrome y abre obsidian", settings, catalog)
+        results.append(check("Router: multipaso mixto", bool(multi_steps and len(multi_steps) == 2), str(multi_steps)))
+
+        # 2. Ejecucion real de solo lectura (estado + historial)
+        ok_status = router.run_phrase("estado del sistema")
+        results.append(check("Router: 'estado del sistema' real", ok_status and any("Apps activas:" in m for m in msgs)))
+
+        ok_hist = router.run_phrase("que hice")
+        results.append(check("Router: 'que hice' desde memoria", ok_hist and any("Últimas acciones:" in m for m in msgs)))
+
+        # 3. Bloqueo de seguridad en run_phrase
+        ok_unsafe = router.run_phrase("borra la carpeta documentos")
+        results.append(check("Router: bloquea frase destructiva", not ok_unsafe and any("Bloqueado por seguridad" in m for m in msgs)))
+
+        # 4. Ensenar, listar y olvidar habilidad aprendida en memoria aislada
+        ok_teach = router.run_phrase("aprende que modo lectura es abre obsidian")
+        ok_list = router.run_phrase("mis habilidades")
+        ok_forget = router.run_phrase("olvida la habilidad modo lectura")
+        results.append(check(
+            "Router: ciclo habilidad aprendida",
+            bool(ok_teach and ok_list and ok_forget and router.memory.find_skill("modo lectura") is None),
+        ))
+
+        # 5. Calibracion / entrevista en memoria aislada
+        ok_cal_start = router.run_phrase("entrevistame")
+        has_q = router.brain.has_active_question() is not None
+        ok_cal_exit = router.run_phrase("salir")
+        results.append(check(
+            "Router: calibracion inicio y salida",
+            ok_cal_start and has_q and ok_cal_exit and router.brain.has_active_question() is None,
+        ))
+
+        # 6. Flujo pending_offer con captura de pasos (sin abrir VS Code real)
+        captured_steps: list[list[dict]] = []
+        router._validate_and_execute_plan = lambda steps, phrase, s, e, **kw: (captured_steps.append(steps) or True)
+        router.memory.remember("pending_offer", {"kind": "code_actions", "code": [{"lang": "python", "code": "print(1)"}], "saved": False})
+        ok_ambos = router.run_phrase("ambos")
+        results.append(check(
+            "Router: pending_offer 'ambos' genera save_code + run_workspace_script",
+            ok_ambos and len(captured_steps) == 1 and [s["action"] for s in captured_steps[0]] == ["save_code", "run_workspace_script"],
+        ))
+
+        # 7. Enrutamiento Brain: Qwen directo vs followup vs accion explicita
+        q_direct = router.brain.extract_direct_ai_query("eithan explicame que es un hilo")
+        router.memory.remember("active_knowledge", {
+            "topic": "hilos",
+            "source": "Qwen3 local",
+            "raw_excerpt": "Un hilo permite ejecucion concurrente.",
+            "turns": [],
+        })
+        is_followup = router.brain.can_answer_followup_from_memory("dame un ejemplo de eso")
+        not_followup = router.brain.can_answer_followup_from_memory("abre google y busca hilos")
+        results.append(check(
+            "Brain: distingue directo, followup y accion web",
+            q_direct is not None and is_followup and not not_followup,
+        ))
+
+    return results
+
+
+def test_ui_offscreen() -> list[bool]:
+    results = []
+    from PySide6.QtWidgets import QApplication
+    from ui.main_window import MainWindow
+
+    orig_close_all = ResourceTracker.close_all
+    ResourceTracker.close_all = lambda self: []
+    app = QApplication.instance() or QApplication([])
+
+    t0 = time.perf_counter()
+    win = MainWindow()
+    app.processEvents()
+    ui_init_ms = (time.perf_counter() - t0) * 1000
+    win.timer.stop()
+
+    try:
+        results.append(check("UI: MainWindow inicia y carga título", "Eithan" in win.windowTitle(), f"{ui_init_ms:.1f} ms"))
+
+        # Mute / Unmute
+        win.on_mute_toggled(True)
+        muted_ok = win.is_muted and "Silenciado" in win.btn_mute.text()
+        win.on_mute_toggled(False)
+        unmuted_ok = (not win.is_muted) and "Silenciar" in win.btn_mute.text()
+        results.append(check("UI: toggle Mute funciona", muted_ok and unmuted_ok))
+
+        # Spinner
+        win.spinner.start()
+        sp_on = win.spinner._active
+        win.spinner.stop()
+        sp_off = not win.spinner._active
+        results.append(check("UI: Spinner start/stop", sp_on and sp_off))
+
+        # Mini-ventana en mute (no dispara TTS real)
+        win.on_mute_toggled(True)
+        win._append_ai_mini_output("Tú", "hola")
+        win._append_ai_mini_output("Asistente", "respuesta de prueba")
+        txt = win.ai_output_view.toPlainText()
+        results.append(check("UI: mini-ventana agrega mensajes", "hola" in txt and "respuesta de prueba" in txt))
+
+        # Envio desde input_cmd (mockeando _start_worker para no lanzar hilos reales)
+        dispatched: list[str] = []
+        win._start_worker = lambda header, worker: dispatched.append(header)
+        win.input_cmd.setText("estado del sistema")
+        win.on_send_command()
+        results.append(check("UI: on_send_command limpia input y despacha", win.input_cmd.text() == "" and dispatched == ["estado del sistema"]))
+
+        # Doble clic en explorador
+        step_calls: list[tuple[dict, str]] = []
+        win.run_step = lambda step, label="": step_calls.append((step, label))
+        win.on_explorer_results([{"label": "[FILE] demo.py", "action": "file", "data": {"path": "C:/demo.py"}}])
+        win.list_explorer.setCurrentRow(0)
+        win.on_explorer_double_click()
+        results.append(check("UI: explorador doble clic arma open_file", bool(step_calls and step_calls[0][0]["action"] == "open_file")))
+
+    finally:
+        win.close()
+        app.processEvents()
+        ResourceTracker.close_all = orig_close_all
+
+    return results
+
+
+def run_benchmarks(settings: dict, catalog: dict) -> list[bool]:
+    print("\n=== Benchmark de Velocidad ===")
+
+    t0 = time.perf_counter()
+    router = CommandRouter()
+    router._build_runtime()
+    runtime_ms = (time.perf_counter() - t0) * 1000
+    print(f"  [PERF] CommandRouter + build_runtime: {runtime_ms:.1f} ms")
+
+    sample_phrases = [
+        "abre chrome",
+        "cierra chrome",
+        "buscame en google que es python",
+        "preguntale a chatgpt que es docker",
+        "prepara mi entorno de programacion",
+        "abre documentos y mi proyecto personal os",
+        "busca un pdf de cedula",
+        "estado del sistema",
+        "que estaba haciendo",
+        "guarda ese codigo como test.py",
+        "cierra esa pestana",
+        "abre Calculadora",
+    ]
+    # Warmup de caches (indices / reglas)
+    for p in sample_phrases:
+        interpret_instruction(p, settings=settings, catalog=catalog)
+
+    latencies_ms: list[float] = []
+    for _ in range(5):
+        for p in sample_phrases:
+            ts = time.perf_counter()
+            interpret_instruction(p, settings=settings, catalog=catalog)
+            latencies_ms.append((time.perf_counter() - ts) * 1000)
+
+    avg_nl = sum(latencies_ms) / len(latencies_ms)
+    max_nl = max(latencies_ms)
+    print(f"  [PERF] interpret_instruction ({len(latencies_ms)} frases): avg={avg_nl:.2f} ms | max={max_nl:.2f} ms")
+
+    t_app = time.perf_counter()
+    AppDiscoverer().find("chrome", limit=5)
+    print(f"  [PERF] AppDiscoverer.find (cache): {(time.perf_counter() - t_app) * 1000:.2f} ms")
+
+    ff = FileFinder()
+    t_ff_cold0 = time.perf_counter()
+    ff.find("cedula", limit=5)
+    t_ff_cold = (time.perf_counter() - t_ff_cold0) * 1000
+
+    t_ff_warm0 = time.perf_counter()
+    for _ in range(10):
+        ff.find("cedula", limit=5)
+    t_ff_warm = ((time.perf_counter() - t_ff_warm0) * 1000) / 10
+    print(f"  [PERF] FileFinder.find (frío): {t_ff_cold:.2f} ms | (caliente prom.): {t_ff_warm:.2f} ms")
+
+    t_cont = time.perf_counter()
+    ContentSearchTool().search("libros", limit=3, max_seconds=2.0)
+    print(f"  [PERF] ContentSearchTool.search: {(time.perf_counter() - t_cont) * 1000:.2f} ms")
+
+    return [
+        check("Perf: interpret_instruction promedio < 25 ms", avg_nl < 25.0, f"{avg_nl:.2f} ms"),
+    ]
+
+
+def main() -> None:
+    settings = load_json(CONFIG_DIR / "settings.json")
+    catalog = load_json(CONFIG_DIR / "commands.json")
+
+    results: list[bool] = []
+    print("\n--- 1. Lenguaje natural variado ---")
+    results.extend(test_varied_natural_language(settings, catalog))
+
+    print("\n--- 2. CommandRouter, habilidades, calibración y ofertas ---")
+    results.extend(test_router_and_workflows(settings, catalog))
+
+    print("\n--- 3. Interfaz UI (MainWindow headless/offscreen) ---")
+    results.extend(test_ui_offscreen())
+
+    print("\n--- 4. Tiempos y rendimiento ---")
+    results.extend(run_benchmarks(settings, catalog))
+
+    passed = sum(results)
+    print(f"\nResultado NL/UI/Perf: {passed}/{len(results)} pruebas aprobadas.")
     if passed != len(results):
         sys.exit(1)
 
@@ -6696,7 +7517,6 @@ class WebBridge:
 ```py
 import re
 from ai.response_summarizer import ResponseSummarizer
-from core.tool_spec import ToolResult
 
 UI_NOISE_RE = re.compile(
     r"^(?:ChatGPT\s+(?:dijo|said)|Gemini\s+(?:dijo|said)|Grok|Dijiste|"
@@ -6713,12 +7533,11 @@ def process_web_code_delivery(
     label: str,
     raw_answer: str,
     clean_text: str,
-    memory = None,
+    memory=None,
 ) -> tuple[str, str, dict]:
     """
     Procesa la respuesta web, limpia ruido, extrae bloques de código,
     genera resumen y actualiza memoria con ofertas y conocimiento activo.
-    Inyecta el callback de resumen/procesamiento de ofertas.
     """
     clean_answer = UI_NOISE_RE.sub("", raw_answer)
 
@@ -6762,7 +7581,6 @@ def process_web_code_delivery(
 ```py
 import json
 import os
-import re
 import subprocess
 import time
 from pathlib import Path
@@ -6775,21 +7593,11 @@ from shared.normalization import normalize_search_text
 from tools.browser import BrowserTool
 from tools.web_bridge import WebBridge
 from tools.win32_helper import copy_to_clipboard_fast
-
+from tools.web_code_delivery import process_web_code_delivery
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_SITES_FILE = BASE_DIR / "config" / "web_sites.json"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
-# Constantes locales para evitar acoplamiento invertido con core.brain
-UI_NOISE_RE = re.compile(
-    r"^(?:ChatGPT\s+(?:dijo|said)|Gemini\s+(?:dijo|said)|Grok|Dijiste|"
-    r"ChatGPT\s+(?:puede cometer errores|can make mistakes).*|"
-    r"Grok\s+terminó\s+de\s+responder.*|Última\s+respuesta|Latest\s+response|"
-    r"Pensar|Think|Fast|Ejecutar|Copiar(?:\s+código)?|Texto\s+sin\s+formato)\s*:?\s*$",
-    flags=re.IGNORECASE | re.MULTILINE,
-)
-
-CODE_FENCE_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", flags=re.DOTALL)
 
 
 def _copy_to_clipboard(text: str) -> bool:
@@ -6955,23 +7763,17 @@ class WebTools:
         t_wait = round(time.perf_counter() - t_wait0, 2)
 
         # 3. Procesar respuesta recibida
+        # 3. Procesar respuesta recibida
         if result_data and result_data.get("ok"):
             t_sum0 = time.perf_counter()
 
             raw_answer = str(result_data.get("answer_text", "")).strip()
-
-            # Limpiar ruido de interfaz
-            clean_answer = UI_NOISE_RE.sub("", raw_answer)
-
-            # Extraer bloques de código
-            code_blocks = [
-                {"lang": (lang or "python").lower(), "code": body.strip()}
-                for lang, body in CODE_FENCE_RE.findall(raw_answer)
-                if body.strip()
-            ]
-
-            # Generar resumen usando ResponseSummarizer (evita importar Brain)
-            summary = ResponseSummarizer().summarize(clean_text or label, label, raw_answer)
+            clean_answer, summary, _ = process_web_code_delivery(
+                label=label,
+                raw_answer=raw_answer,
+                clean_text=clean_text,
+                memory=self.memory,
+            )
 
             t_sum = round(time.perf_counter() - t_sum0, 2)
 
@@ -6993,39 +7795,6 @@ class WebTools:
                 f"[TIMING WEB:{label}] {timing_info}",
                 flush=True,
             )
-
-            # Guardar oferta pendiente si hay código
-            if code_blocks and self.memory is not None:
-                intro = (
-                    f"Recibí de {label} el script solicitado. "
-                    "¿Quieres que lo guarde en Visual Studio Code, "
-                    "lo ejecute, o ambos?"
-                )
-
-                self.memory.remember(
-                    "pending_offer",
-                    {
-                        "kind": "code_actions",
-                        "code": code_blocks,
-                        "source": label,
-                        "raw": raw_answer,
-                        "saved": False,
-                    },
-                )
-
-            # Guardar conocimiento para repreguntas (campos completos)
-            if self.memory is not None:
-                self.memory.remember(
-                    "active_knowledge",
-                    {
-                        "topic": clean_text or label,
-                        "source": label,
-                        "raw_excerpt": raw_answer[:3800],
-                        "summary": summary,
-                        "code_blocks": code_blocks,
-                        "turns": [{"role": "assistant", "content": summary}],
-                    },
-                )
 
             return ToolResult(
                 True,
@@ -7380,15 +8149,11 @@ def read_from_clipboard_fast() -> str:
 
 ### ui\main_window.py
 ```py
-import json
-import re
-import subprocess
 import threading
 import time
-from PySide6.QtCore import QRectF, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
 from pathlib import Path
 
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QComboBox,
     QGroupBox,
@@ -7407,194 +8172,18 @@ from PySide6.QtWidgets import (
 )
 
 from core.command_router import CONFIG_DIR, CommandRouter, load_json
-from tools.processes import ProcessTool
+from ui.widgets import SpinnerWidget, _read_json_total_fast
+from ui.workers import (
+    CommandWorker,
+    ExplorerSearchWorker,
+    StatusRefreshWorker,
+    TTSWorker,
+    VoiceWorker,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PATHS_INDEX_FILE = BASE_DIR / "data" / "paths" / "paths.json"
 APPS_INDEX_FILE = BASE_DIR / "data" / "paths" / "apps_index.json"
-NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-
-
-def _read_json_total_fast(file_path: Path) -> int:
-    """Lee solo el campo 'total' en los primeros bytes sin cargar 7+ MB en RAM."""
-    if not file_path.is_file():
-        return 0
-    try:
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-            head = f.read(512)
-        m = re.search(r'"total"\s*:\s*(\d+)', head)
-        if m:
-            return int(m.group(1))
-        return json.loads(file_path.read_text(encoding="utf-8")).get("total", 0)
-    except Exception:
-        return 0
-
-
-class CommandWorker(QThread):
-    output_signal = Signal(str)
-    chat_signal = Signal(str, str)
-    confirm_signal = Signal(list, object, object)
-    done_signal = Signal(bool)
-
-    def __init__(self, phrase: str | None = None, step: dict | None = None, label: str = ""):
-        super().__init__()
-        self.phrase = phrase
-        self.step = step
-        self.label = label
-
-    def _ask_confirm(self, steps: list[dict]) -> bool:
-        event = threading.Event()
-        holder = {"ok": False}
-        self.confirm_signal.emit(steps, holder, event)
-        event.wait()
-        return holder["ok"]
-
-    def run(self):
-        try:
-            router = CommandRouter(
-                confirm_handler=self._ask_confirm,
-                output_handler=self.output_signal.emit,
-                chat_handler=self.chat_signal.emit,
-            )
-            if self.step is not None:
-                ok = router.run_step(self.step, raw_input=self.label)
-            else:
-                ok = router.run_phrase(self.phrase or "")
-            self.done_signal.emit(bool(ok))
-        except Exception as error:
-            self.output_signal.emit(f"Error inesperado: {error}")
-            self.done_signal.emit(False)
-
-
-class TTSWorker(QThread):
-    def __init__(self, text: str):
-        super().__init__()
-        self.text = text
-        from voice.tts_engine import TTSEngine
-        self.engine = TTSEngine()
-
-    def stop(self):
-        self.engine.stop()
-
-    def run(self):
-        self.engine.speak(self.text)
-
-    
-
-class StatusRefreshWorker(QThread):
-    """Consulta tasklist en hilo secundario para no congelar la interfaz."""
-    status_signal = Signal(list, list)
-
-    def run(self):
-        try:
-            from core.resource_tracker import ResourceTracker
-            expired_msgs = ResourceTracker().close_expired()
-            settings = load_json(CONFIG_DIR / "settings.json")
-            proc_tool = ProcessTool(settings)
-            running_set = {str(p).lower() for p in proc_tool.list_running_processes()}
-
-            proc_items = []
-            for key, proc_info in settings.get("processes", {}).items():
-                if not isinstance(proc_info, str):
-                    continue
-                estado = "ACTIVO" if proc_info.lower() in running_set else "cerrado"
-                proc_items.append(f"{key} ({proc_info}) — [{estado}]")
-            self.status_signal.emit(expired_msgs, proc_items)
-        except Exception:
-            pass
-
-
-class VoiceWorker(QThread):
-    recognized_signal = Signal(str)
-    error_signal = Signal(str)
-
-    def __init__(self, recognizer_holder: dict):
-        super().__init__()
-        self.recognizer_holder = recognizer_holder
-
-    def run(self):
-        try:
-            if self.recognizer_holder.get("instance") is None:
-                from voice.speech_recognition import SpeechRecognizer
-                self.recognizer_holder["instance"] = SpeechRecognizer()
-            text = self.recognizer_holder["instance"].listen_once()
-            self.recognized_signal.emit(text or "")
-        except Exception as error:
-            self.error_signal.emit(str(error))
-
-
-class ExplorerSearchWorker(QThread):
-    results_signal = Signal(list)
-    error_signal = Signal(str)
-
-    def __init__(self, mode: str, query: str):
-        super().__init__()
-        self.mode = mode
-        self.query = query
-
-    def run(self):
-        try:
-            from tools.app_discoverer import AppDiscoverer
-            from tools.content_search import ContentSearchTool
-            from tools.file_finder import FileFinder
-
-            results = []
-            if self.mode == "apps":
-                for m in AppDiscoverer().find(self.query, limit=25, min_score=0.45):
-                    if self.isInterruptionRequested():
-                        return
-                    results.append({"label": f"[APP/{m['kind']}] {m['name']}", "action": "app", "data": m})
-            elif self.mode == "files":
-                for m in FileFinder().find(self.query, limit=25):
-                    if self.isInterruptionRequested():
-                        return
-                    results.append({"label": f"[{m['type'].upper()}] {m['name']} — {m['path']}", "action": m["type"], "data": m})
-            elif self.mode == "content":
-                for m in ContentSearchTool().search(
-                    self.query, limit=15, cancel_check=self.isInterruptionRequested
-                ):
-                    results.append({"label": f"[CONTENIDO] {m['name']} — ...{m['snippet']}...", "action": "file", "data": m})
-
-            if not self.isInterruptionRequested():
-                self.results_signal.emit(results)
-        except Exception as error:
-            self.error_signal.emit(str(error))
-
-class SpinnerWidget(QWidget):
-    def __init__(self, size: int = 20, parent=None):
-        super().__init__(parent)
-        self._angle = 0
-        self._active = False
-        self.setFixedSize(size, size)
-        self._timer = QTimer(self)
-        self._timer.timeout.connect(self._tick)
-        self.hide()
-
-    def _tick(self):
-        self._angle = (self._angle + 24) % 360
-        self.update()
-
-    def start(self):
-        self._active = True
-        self.show()
-        self._timer.start(40)
-
-    def stop(self):
-        self._active = False
-        self._timer.stop()
-        self.hide()
-
-    def paintEvent(self, event):
-        if not self._active:
-            return
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
-        rect = QRectF(3, 3, self.width() - 6, self.height() - 6)
-        painter.setPen(QPen(QColor("#334155"), 2.5))
-        painter.drawEllipse(rect)
-        pen = QPen(QColor("#38bdf8"), 2.5, Qt.SolidLine, Qt.RoundCap)
-        painter.setPen(pen)
-        painter.drawArc(rect, -self._angle * 16, 110 * 16)
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -8031,6 +8620,440 @@ class MainWindow(QMainWindow):
         event.accept()
 ```
 
+### ui\widgets.py
+```py
+import json
+import re
+from pathlib import Path
+
+from PySide6.QtCore import QRectF, Qt, QTimer
+from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtWidgets import QWidget
+
+
+def _read_json_total_fast(file_path: Path) -> int:
+    """Lee solo el campo 'total' en los primeros bytes sin cargar 7+ MB en RAM."""
+    if not file_path.is_file():
+        return 0
+    try:
+        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+            head = f.read(512)
+        m = re.search(r'"total"\s*:\s*(\d+)', head)
+        if m:
+            return int(m.group(1))
+        return json.loads(file_path.read_text(encoding="utf-8")).get("total", 0)
+    except Exception:
+        return 0
+
+
+class SpinnerWidget(QWidget):
+    def __init__(self, size: int = 20, parent=None):
+        super().__init__(parent)
+        self._angle = 0
+        self._active = False
+        self.setFixedSize(size, size)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self.hide()
+
+    def _tick(self):
+        self._angle = (self._angle + 24) % 360
+        self.update()
+
+    def start(self):
+        self._active = True
+        self.show()
+        self._timer.start(40)
+
+    def stop(self):
+        self._active = False
+        self._timer.stop()
+        self.hide()
+
+    def paintEvent(self, event):
+        if not self._active:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        rect = QRectF(3, 3, self.width() - 6, self.height() - 6)
+        painter.setPen(QPen(QColor("#334155"), 2.5))
+        painter.drawEllipse(rect)
+        pen = QPen(QColor("#38bdf8"), 2.5, Qt.SolidLine, Qt.RoundCap)
+        painter.setPen(pen)
+        painter.drawArc(rect, -self._angle * 16, 110 * 16)
+```
+
+### ui\workers.py
+```py
+import threading
+
+from PySide6.QtCore import QThread, Signal
+
+from core.command_router import CONFIG_DIR, CommandRouter, load_json
+from tools.processes import ProcessTool
+
+
+class CommandWorker(QThread):
+    output_signal = Signal(str)
+    chat_signal = Signal(str, str)
+    confirm_signal = Signal(list, object, object)
+    done_signal = Signal(bool)
+
+    def __init__(self, phrase: str | None = None, step: dict | None = None, label: str = ""):
+        super().__init__()
+        self.phrase = phrase
+        self.step = step
+        self.label = label
+
+    def _ask_confirm(self, steps: list[dict]) -> bool:
+        event = threading.Event()
+        holder = {"ok": False}
+        self.confirm_signal.emit(steps, holder, event)
+        event.wait()
+        return holder["ok"]
+
+    def run(self):
+        try:
+            router = CommandRouter(
+                confirm_handler=self._ask_confirm,
+                output_handler=self.output_signal.emit,
+                chat_handler=self.chat_signal.emit,
+            )
+            if self.step is not None:
+                ok = router.run_step(self.step, raw_input=self.label)
+            else:
+                ok = router.run_phrase(self.phrase or "")
+            self.done_signal.emit(bool(ok))
+        except Exception as error:
+            self.output_signal.emit(f"Error inesperado: {error}")
+            self.done_signal.emit(False)
+
+
+class TTSWorker(QThread):
+    def __init__(self, text: str):
+        super().__init__()
+        self.text = text
+        from voice.tts_engine import TTSEngine
+        self.engine = TTSEngine()
+
+    def stop(self):
+        self.engine.stop()
+
+    def run(self):
+        self.engine.speak(self.text)
+
+
+class StatusRefreshWorker(QThread):
+    """Consulta tasklist en hilo secundario para no congelar la interfaz."""
+    status_signal = Signal(list, list)
+
+    def run(self):
+        try:
+            from core.resource_tracker import ResourceTracker
+            expired_msgs = ResourceTracker().close_expired()
+            settings = load_json(CONFIG_DIR / "settings.json")
+            proc_tool = ProcessTool(settings)
+            running_set = {str(p).lower() for p in proc_tool.list_running_processes()}
+
+            proc_items = []
+            for key, proc_info in settings.get("processes", {}).items():
+                if not isinstance(proc_info, str):
+                    continue
+                estado = "ACTIVO" if proc_info.lower() in running_set else "cerrado"
+                proc_items.append(f"{key} ({proc_info}) — [{estado}]")
+            self.status_signal.emit(expired_msgs, proc_items)
+        except Exception:
+            pass
+
+
+class VoiceWorker(QThread):
+    recognized_signal = Signal(str)
+    error_signal = Signal(str)
+
+    def __init__(self, recognizer_holder: dict):
+        super().__init__()
+        self.recognizer_holder = recognizer_holder
+
+    def run(self):
+        try:
+            if self.recognizer_holder.get("instance") is None:
+                from voice.speech_recognition import SpeechRecognizer
+                self.recognizer_holder["instance"] = SpeechRecognizer()
+            text = self.recognizer_holder["instance"].listen_once()
+            self.recognized_signal.emit(text or "")
+        except Exception as error:
+            self.error_signal.emit(str(error))
+
+
+class ExplorerSearchWorker(QThread):
+    results_signal = Signal(list)
+    error_signal = Signal(str)
+
+    def __init__(self, mode: str, query: str):
+        super().__init__()
+        self.mode = mode
+        self.query = query
+
+    def run(self):
+        try:
+            from tools.app_discoverer import AppDiscoverer
+            from tools.content_search import ContentSearchTool
+            from tools.file_finder import FileFinder
+
+            results = []
+            if self.mode == "apps":
+                for m in AppDiscoverer().find(self.query, limit=25, min_score=0.45):
+                    if self.isInterruptionRequested():
+                        return
+                    results.append({"label": f"[APP/{m['kind']}] {m['name']}", "action": "app", "data": m})
+            elif self.mode == "files":
+                for m in FileFinder().find(self.query, limit=25):
+                    if self.isInterruptionRequested():
+                        return
+                    results.append({"label": f"[{m['type'].upper()}] {m['name']} — {m['path']}", "action": m["type"], "data": m})
+            elif self.mode == "content":
+                for m in ContentSearchTool().search(
+                    self.query, limit=15, cancel_check=self.isInterruptionRequested
+                ):
+                    results.append({"label": f"[CONTENIDO] {m['name']} — ...{m['snippet']}...", "action": "file", "data": m})
+
+            if not self.isInterruptionRequested():
+                self.results_signal.emit(results)
+        except Exception as error:
+            self.error_signal.emit(str(error))
+```
+
+### voice\entity_resolver.py
+```py
+from shared.matching import find_best_key, sequence_score
+from shared.normalization import normalize_text
+from voice.lexicon import EXTENSION_KEYWORDS, FILLER_WORDS
+
+CONCEPT_SYNONYMS = {
+    "google": "chrome",
+    "google chrome": "chrome",
+    "internet": "chrome",
+    "visual studio": "vscode",
+    "visual studio code": "vscode",
+    "vs code": "vscode",
+    "entorno de desarrollo": "vscode",
+    "boveda": "obsidian",
+    "segundo cerebro": "obsidian",
+    "escritorio": "desktop",
+    "documentos": "documents",
+    "descargas": "downloads",
+    "imagenes": "pictures",
+    "fotos": "pictures",
+    "videos": "videos",
+    "musica": "music",
+    "biblioteca de musica": "music_library",
+    "after university": "after_university",
+    "extractor de rutas": "extraer_rutas",
+    "rutas": "extraer_rutas",
+    "modo trabajo": "work_mode",
+    "entorno de trabajo": "work_mode",
+    "jornada": "work_mode",
+    "trabajar": "work_mode",
+    "calculadora": "calculator",
+    "reloj": "clock",
+    "bloc de notas": "notepad",
+}
+
+
+def apply_synonym(phrase: str) -> str:
+    norm = normalize_text(phrase)
+    if norm in CONCEPT_SYNONYMS:
+        return CONCEPT_SYNONYMS[norm]
+    best_k = None
+    best_r = 0.0
+    for k in CONCEPT_SYNONYMS:
+        if abs(len(norm) - len(k)) <= 2 and len(norm) >= 5:
+            r = sequence_score(norm, k)
+            if r > best_r:
+                best_r = r
+                best_k = k
+    return CONCEPT_SYNONYMS[best_k] if best_k and best_r >= 0.88 else norm
+
+
+def match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
+    """Wrapper using shared.find_best_key for consistency."""
+    return find_best_key(target_phrase, section, normalize_text, strip_suffixes, 0.80)
+
+
+def resolve_unknown_bare_mode(remaining: list[str], settings: dict, catalog: dict) -> tuple[str, dict | None]:
+    bare = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
+    if not bare:
+        return "unknown", None
+    mapped_bare = apply_synonym(bare)
+    if mapped_bare in catalog.get("commands", {}):
+        return "unknown", {"intent": "command", "command_id": mapped_bare}
+    if (
+        match_key(bare, settings.get("applications", {}))
+        or match_key(bare, settings.get("resources", {}))
+        or match_key(bare, settings.get("projects", {}))
+        or match_key(bare, settings.get("files", {}), strip_suffixes=("pdf", "txt", "docx", "doc", "xlsx"))
+    ):
+        return "open", None
+
+    from tools.app_discoverer import AppDiscoverer
+    if AppDiscoverer().find(mapped_bare, limit=1, min_score=0.85):
+        return "open", None
+    return "unknown", None
+
+
+def resolve_context_or_preference(
+    mode: str,
+    remaining: list[str],
+    raw_entity: str,
+    settings: dict,
+) -> dict | None:
+    if mode == "open" and any(w in remaining for w in {"carpeta", "carpetas"}) and not raw_entity:
+        if any(w in remaining for w in {"su", "sus", "esa", "proyecto"}):
+            return {"intent": "context", "target_type": "project_folder"}
+
+    if mode == "open" and "carpeta" in remaining and "proyecto" in remaining:
+        return {"intent": "context", "target_type": "project_folder"}
+
+    if mode == "open" and "ultimo" in remaining and "archivo" in remaining:
+        return {"intent": "context", "target_type": "last_file"}
+
+    if mode == "open" and "proyecto" in remaining:
+        proj_query = " ".join(
+            w for w in remaining if w not in FILLER_WORDS and w not in {"proyecto", "ultimo", "ultima"}
+        ).strip()
+        if not proj_query:
+            return {"intent": "context", "target_type": "last_project"}
+        proj_key = match_key(proj_query, settings.get("projects", {})) or proj_query
+        return {"intent": "step", "step": {"action": "open_project", "query": proj_key}}
+
+    if mode == "close" and (
+        raw_entity in {"eso", "ultima", "ultimo"}
+        or set(remaining) <= {"la", "el", "ultima", "ultimo", "aplicacion", "app", "eso"}
+    ):
+        return {"intent": "context", "target_type": "last_app_close"}
+
+    if not raw_entity:
+        return None
+
+    if raw_entity in {"editor", "editor de codigo"}:
+        action = "close_process" if mode == "close" else "open_app"
+        return {"intent": "preference", "pref_key": "preferred_editor", "action": action}
+
+    if raw_entity in {"navegador", "browser"}:
+        action = "close_process" if mode == "close" else "open_app"
+        return {"intent": "preference", "pref_key": "preferred_browser", "action": action}
+
+    return None
+
+
+def resolve_open_entity(
+    raw_entity: str,
+    mapped_entity: str,
+    settings: dict,
+    catalog: dict,
+) -> dict | None:
+    if mapped_entity in catalog.get("commands", {}):
+        return {"intent": "command", "command_id": mapped_entity}
+
+    app_key = match_key(raw_entity, settings.get("applications", {}))
+    if app_key:
+        return {"intent": "step", "step": {"action": "open_app", "target": app_key}}
+
+    res_key = match_key(raw_entity, settings.get("resources", {}))
+    if res_key:
+        return {"intent": "step", "step": {"action": "open_resource", "target": res_key}}
+
+    proj_key = match_key(raw_entity, settings.get("projects", {}))
+    if proj_key:
+        return {"intent": "step", "step": {"action": "open_project", "query": proj_key}}
+
+    file_key = match_key(
+        raw_entity,
+        settings.get("files", {}),
+        strip_suffixes=("pdf", "txt", "docx", "doc", "xlsx"),
+    )
+    if file_key:
+        return {"intent": "step", "step": {"action": "open_file", "target": file_key}}
+
+    script_key = match_key(raw_entity, settings.get("scripts", {}))
+    if script_key:
+        return {"intent": "step", "step": {"action": "run_script", "target": script_key}}
+
+    from tools.app_discoverer import AppDiscoverer
+    discovered = AppDiscoverer().find(mapped_entity, limit=1, min_score=0.85)
+    if discovered:
+        m = discovered[0]
+        if m["kind"] == "configured":
+            return {"intent": "step", "step": {"action": "open_app", "target": m["target"]}}
+        return {
+            "intent": "step",
+            "step": {
+                "action": "open_discovered_app",
+                "name": m["name"],
+                "kind": m["kind"],
+                "target": m["target"],
+            },
+        }
+    return None
+
+
+def resolve_file_or_folder_search(mode: str, remaining: list[str], stripped: str) -> dict | None:
+    content_triggers = (
+        "en mis archivos", "por contenido", "que hable de", "que diga",
+        "que contenga", "que tenga", "con el texto", "con el numero", "donde dice",
+    )
+    if mode == "search" and any(k in stripped for k in content_triggers):
+        stop_content = {
+            "que", "contenido", "contenga", "tenga", "hable", "diga", "donde", "dice",
+            "sobre", "archivos", "con", "numero", "texto", "palabra",
+        }
+        content_q = " ".join(
+            w for w in remaining if w not in FILLER_WORDS and w not in stop_content
+        ).strip()
+        if content_q:
+            return {"intent": "step", "step": {"action": "search_content", "query": content_q}}
+
+    item_type = None
+    extension = None
+    query_words = []
+
+    for word in remaining:
+        if word in {"carpeta", "folder", "directorio"}:
+            item_type = "folder"
+            continue
+        if word in {"archivo", "fichero", "documento"}:
+            item_type = "file"
+            continue
+        if word in EXTENSION_KEYWORDS and extension is None:
+            extension = EXTENSION_KEYWORDS[word]
+            item_type = "file"
+            if word == "python":
+                query_words.append(word)
+            continue
+        if word in FILLER_WORDS:
+            continue
+        query_words.append(word)
+
+    query = " ".join(query_words).strip()
+    if not query:
+        return None
+
+    open_best = mode != "search"
+    if item_type is None and open_best:
+        words_list = query.split()
+        if len(words_list) > 5 or len(set(words_list)) <= max(1, len(words_list) // 3):
+            return None
+        return {"intent": "open_any", "query": query}
+
+    return {
+        "intent": "search",
+        "query": query,
+        "item_type": item_type,
+        "extension": extension,
+        "open_best": open_best,
+    }
+```
+
 ### voice\language_engine.py
 ```py
 import re
@@ -8148,6 +9171,133 @@ class LanguageEngine:
             if norm == t or norm.startswith(t + " "):
                 return t
         return None
+```
+
+### voice\lexicon.py
+```py
+import re
+
+from shared.matching import sequence_score
+
+EXTENSION_KEYWORDS = {
+    "pdf": ".pdf",
+    "word": ".docx",
+    "docx": ".docx",
+    "doc": ".doc",
+    "excel": ".xlsx",
+    "xlsx": ".xlsx",
+    "python": ".py",
+    "py": ".py",
+    "texto": ".txt",
+    "txt": ".txt",
+    "markdown": ".md",
+    "md": ".md",
+    "powerpoint": ".pptx",
+    "pptx": ".pptx",
+}
+
+LEAD_IN_PHRASES = [
+    "por favor", "oye", "hey", "ahora", "entonces", "luego",
+    "me puedes", "puedes", "podrias", "quisiera", "necesito que",
+    "quiero que", "vamos a",
+]
+
+OPEN_VERBS = {
+    "abre", "abreme", "abrir", "quiero", "necesito", "pon", "ponme", "poner",
+    "ejecuta", "ejecutar", "inicia", "iniciar", "lanza", "lanzar",
+    "corre", "correr", "muestra", "muestrame", "mostrar", "ensena", "ensename",
+    "ensenar", "ver", "ve", "llevame", "entra", "entrar", "activa", "activar",
+    "trabajar", "programa", "programar", "vuelve", "volver", "regresa", "abra",
+}
+
+CLOSE_VERBS = {
+    "cierra", "cierrame", "cerrar", "mata", "matar", "termina", "terminar",
+    "deten", "detener", "quita", "quitar", "apaga", "apagar",
+}
+
+UNSAFE_OR_SYSTEM_TERMS = {
+    "borra", "borrar", "elimina", "eliminar",
+    "formatea", "formatear",
+    "powershell", "cmd", "terminal", "consola",
+    "regedit", "registro", "comando", "disco",
+}
+
+SEARCH_VERBS = {
+    "busca", "buscame", "buscar", "encuentra", "encontrar", "localiza", "localizar",
+}
+
+FILLER_WORDS = {
+    "el", "la", "los", "las", "un", "una", "lo", "mi", "mis", "su", "sus", "en", "a", "al",
+    "de", "del", "por", "favor", "programa", "aplicacion", "app", "juego", "juegos",
+    "carpeta", "carpetas", "folder", "directorio", "archivo", "fichero", "documento",
+    "proceso", "script",
+}
+
+CONTEXT_QUERIES = {
+    "que estaba haciendo": "current_context",
+    "en que estaba": "current_context",
+    "que hacia": "current_context",
+    "cual es mi proyecto activo": "current_context",
+    "proyecto activo": "current_context",
+    "estado actual": "current_context",
+    "que hice": "recent_history",
+    "ultimas acciones": "recent_history",
+    "historial": "recent_history",
+    "acciones recientes": "recent_history",
+    "que abri recientemente": "recent_history",
+    "ultimos errores": "recent_errors",
+    "errores recientes": "recent_errors",
+    "que fallo": "recent_errors",
+}
+
+RAW_PATH_RE = re.compile(r"([a-zA-Z]:[/\\][^\s\"']+)")
+MULTI_STEP_CONNECTORS = (" luego ", " despues ", " y ", " e ", " tambien ")
+
+
+def strip_lead_ins(norm_text: str) -> str:
+    changed = True
+    while changed:
+        changed = False
+        for phrase in LEAD_IN_PHRASES:
+            if norm_text.startswith(phrase + " "):
+                norm_text = norm_text[len(phrase):].strip()
+                changed = True
+    return norm_text
+
+
+def detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
+    cleaned = strip_lead_ins(norm_text)
+    cleaned = re.sub(r"^(abre|busca|cierra)(?:la|lo|las|los)\b", r"\1", cleaned)
+    words = cleaned.split()
+    if not words:
+        return "unknown", []
+
+    first = words[0]
+    if first not in (CLOSE_VERBS | SEARCH_VERBS | OPEN_VERBS):
+        for verb_set, fallback in ((SEARCH_VERBS, "busca"), (OPEN_VERBS, "abre"), (CLOSE_VERBS, "cierra")):
+            if any(sequence_score(first, v) >= 0.82 for v in verb_set):
+                first = fallback
+                break
+
+    if first in CLOSE_VERBS:
+        rest = words[1:]
+        while rest and rest[0] in CLOSE_VERBS:
+            rest = rest[1:]
+        return "close", rest
+
+    if first in SEARCH_VERBS:
+        rest = words[1:]
+        while rest and rest[0] in SEARCH_VERBS:
+            rest = rest[1:]
+        return "search", rest
+
+    if first in OPEN_VERBS:
+        rest = words[1:]
+        while rest and (rest[0] in OPEN_VERBS or rest[0] in {"a", "en"}):
+            rest = rest[1:]
+        return "open", rest
+
+    return "unknown", words
 ```
 
 ### voice\speech_recognition.py
@@ -8487,157 +9637,42 @@ class TTSEngine:
 
 ### voice\voice_listener.py
 ```py
-import json
 import re
 from pathlib import Path
-from tools.browser import BrowserTool
-from voice.web_intent_parser import parse_web_intent
-from voice.language_engine import LanguageEngine
-from shared.normalization import normalize_text
-from shared.matching import find_best_key, sequence_score
+
 from shared.json_utils import load_json
+from shared.normalization import normalize_text
+from tools.browser import BrowserTool
+from voice.entity_resolver import (
+    CONCEPT_SYNONYMS,
+    apply_synonym as _apply_synonym,
+    match_key as _match_key,
+    resolve_context_or_preference,
+    resolve_file_or_folder_search,
+    resolve_open_entity,
+    resolve_unknown_bare_mode,
+)
+from voice.language_engine import LanguageEngine
+from voice.lexicon import (
+    CLOSE_VERBS,
+    CONTEXT_QUERIES,
+    EXTENSION_KEYWORDS,
+    FILLER_WORDS,
+    LEAD_IN_PHRASES,
+    MULTI_STEP_CONNECTORS,
+    OPEN_VERBS,
+    RAW_PATH_RE,
+    SEARCH_VERBS,
+    UNSAFE_OR_SYSTEM_TERMS,
+    detect_intent_and_rest as _detect_intent_and_rest,
+    strip_lead_ins as _strip_lead_ins,
+)
+from voice.web_intent_parser import parse_web_intent
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
 COMMANDS_FILE = CONFIG_DIR / "commands.json"
 SETTINGS_FILE = CONFIG_DIR / "settings.json"
-
-EXTENSION_KEYWORDS = {
-    "pdf": ".pdf",
-    "word": ".docx",
-    "docx": ".docx",
-    "doc": ".doc",
-    "excel": ".xlsx",
-    "xlsx": ".xlsx",
-    "python": ".py",
-    "py": ".py",
-    "texto": ".txt",
-    "txt": ".txt",
-    "markdown": ".md",
-    "md": ".md",
-    "powerpoint": ".pptx",
-    "pptx": ".pptx",
-}
-
-LEAD_IN_PHRASES = [
-    "por favor", "oye", "hey", "ahora", "entonces", "luego",
-    "me puedes", "puedes", "podrias", "quisiera", "necesito que",
-    "quiero que", "vamos a",
-]
-
-OPEN_VERBS = {
-    "abre", "abreme", "abrir", "quiero", "necesito", "pon", "ponme", "poner",
-    "ejecuta", "ejecutar", "inicia", "iniciar", "lanza", "lanzar",
-    "corre", "correr", "muestra", "muestrame", "mostrar", "ensena", "ensename",
-    "ensenar", "ver", "ve", "llevame", "entra", "entrar", "activa", "activar",
-    "trabajar", "programa", "programar", "vuelve", "volver", "regresa","abra"
-}
-
-CLOSE_VERBS = {
-    "cierra", "cierrame", "cerrar", "mata", "matar", "termina", "terminar",
-    "deten", "detener", "quita", "quitar", "apaga", "apagar",
-}
-UNSAFE_OR_SYSTEM_TERMS = {
-    "borra", "borrar", "elimina", "eliminar",
-    "formatea", "formatear",
-    "powershell", "cmd", "terminal", "consola",
-    "regedit", "registro", "comando", "disco",
-}
-SEARCH_VERBS = {
-    "busca", "buscame", "buscar", "encuentra", "encontrar", "localiza", "localizar",
-}
-
-FILLER_WORDS = {
-    "el", "la", "los", "las", "un", "una", "lo", "mi", "mis", "su", "sus", "en", "a", "al",
-    "de", "del", "por", "favor", "programa", "aplicacion", "app", "juego", "juegos",
-    "carpeta", "carpetas", "folder", "directorio", "archivo", "fichero", "documento",
-    "proceso", "script",
-}
-
-CONCEPT_SYNONYMS = {
-    "google": "chrome",
-    "google chrome": "chrome",
-    "internet": "chrome",
-    "visual studio": "vscode",
-    "visual studio code": "vscode",
-    "vs code": "vscode",
-    "entorno de desarrollo": "vscode",
-    "boveda": "obsidian",
-    "segundo cerebro": "obsidian",
-    "escritorio": "desktop",
-    "documentos": "documents",
-    "descargas": "downloads",
-    "imagenes": "pictures",
-    "fotos": "pictures",
-    "videos": "videos",
-    "musica": "music",
-    "biblioteca de musica": "music_library",
-    "after university": "after_university",
-    "extractor de rutas": "extraer_rutas",
-    "rutas": "extraer_rutas",
-    "modo trabajo": "work_mode",
-    "entorno de trabajo": "work_mode",
-    "jornada": "work_mode",
-    "trabajar": "work_mode",
-    "calculadora": "calculator",
-    "reloj": "clock",
-    "bloc de notas": "notepad",
-}
-
-CONTEXT_QUERIES = {
-    "que estaba haciendo": "current_context",
-    "en que estaba": "current_context",
-    "que hacia": "current_context",
-    "cual es mi proyecto activo": "current_context",
-    "proyecto activo": "current_context",
-    "estado actual": "current_context",
-    "que hice": "recent_history",
-    "ultimas acciones": "recent_history",
-    "historial": "recent_history",
-    "acciones recientes": "recent_history",
-    "que abri recientemente": "recent_history",
-    "ultimos errores": "recent_errors",
-    "errores recientes": "recent_errors",
-    "que fallo": "recent_errors",
-}
-
-RAW_PATH_RE = re.compile(r"([a-zA-Z]:[/\\][^\s\"']+)")
-
-MULTI_STEP_CONNECTORS = (" luego ", " despues ", " y ", " e ", " tambien ")
-
-REPEAT_PHRASES = {
-    "repitelo", "repite eso", "hazlo otra vez", "otra vez", "de nuevo", "repite la orden",
-}
-
-
-def _strip_lead_ins(norm_text: str) -> str:
-    changed = True
-    while changed:
-        changed = False
-        for phrase in LEAD_IN_PHRASES:
-            if norm_text.startswith(phrase + " "):
-                norm_text = norm_text[len(phrase):].strip()
-                changed = True
-    return norm_text
-
-
-def _apply_synonym(phrase: str) -> str:
-    norm = normalize_text(phrase)
-    if norm in CONCEPT_SYNONYMS:
-        return CONCEPT_SYNONYMS[norm]
-    best_k = None
-    best_r = 0.0
-    for k in CONCEPT_SYNONYMS:
-        if abs(len(norm) - len(k)) <= 2 and len(norm) >= 5:
-            r = sequence_score(norm, k)
-            if r > best_r:
-                best_r = r
-                best_k = k
-    return CONCEPT_SYNONYMS[best_k] if best_k and best_r >= 0.88 else norm
-
-def _match_key(target_phrase: str, section: dict, strip_suffixes: tuple = ()) -> str | None:
-    """Wrapper using shared.find_best_key for consistency."""
-    return find_best_key(target_phrase, section, normalize_text, strip_suffixes, 0.80)
 
 
 def recognize_command(text: str, catalog: dict | None = None) -> str | None:
@@ -8657,51 +9692,6 @@ def recognize_command(text: str, catalog: dict | None = None) -> str | None:
     return None
 
 
-def _detect_intent_and_rest(norm_text: str) -> tuple[str, list[str]]:
-    cleaned = _strip_lead_ins(norm_text)
-    cleaned = re.sub(r"^(abre|busca|cierra)(?:la|lo|las|los)\b", r"\1", cleaned)
-    words = cleaned.split()
-    if not words:
-        return "unknown", []
-
-    first = words[0]
-    if first not in (CLOSE_VERBS | SEARCH_VERBS | OPEN_VERBS):
-        # Tolerar pequeñas transcripciones erróneas de Whisper (ej: "bucala" ~ "buscala")
-        for verb_set, fallback in ((SEARCH_VERBS, "busca"), (OPEN_VERBS, "abre"), (CLOSE_VERBS, "cierra")):
-            if any(sequence_score(first, v) >= 0.82 for v in verb_set):
-                first = fallback
-                break
-
-    if first in CLOSE_VERBS:
-        rest = words[1:]
-        while rest and rest[0] in CLOSE_VERBS:
-            rest = rest[1:]
-        return "close", rest
-
-    if first in SEARCH_VERBS:
-        rest = words[1:]
-        while rest and rest[0] in SEARCH_VERBS:
-            rest = rest[1:]
-        return "search", rest
-
-    if first in OPEN_VERBS:
-        rest = words[1:]
-        while rest and (rest[0] in OPEN_VERBS or rest[0] in {"a", "en"}):
-            rest = rest[1:]
-        return "open", rest
-
-    return "unknown", words
-
-import unicodedata
-
-def _normalize_for_web(text: str) -> str:
-    text = text.lower().strip()
-    text = unicodedata.normalize("NFD", text)
-    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    # Conserva puntos en dominios/URLs (ej. wikipedia.org) y barras
-    text = re.sub(r"[^\w\s./:-]", " ", text)
-    return " ".join(text.split())
-
 def interpret_instruction(
     text: str,
     settings: dict | None = None,
@@ -8713,10 +9703,7 @@ def interpret_instruction(
     lang = LanguageEngine()
     web_stripped, stripped = lang.preprocess(text)
 
-    if not stripped:
-        return None
-
-    if set(stripped.split()) & UNSAFE_OR_SYSTEM_TERMS:
+    if not stripped or (set(stripped.split()) & UNSAFE_OR_SYSTEM_TERMS):
         return None
 
     path_match = RAW_PATH_RE.search(text)
@@ -8735,7 +9722,7 @@ def interpret_instruction(
         r"|^(?:guarda|pasa)\b.*\b(?:visual studio|vscode|vs code)\b",
         stripped,
     ):
-        m_name = re.search(r"\bcomo\s+([a-z0-9_.-]+\.[a-z0-9]+)\b", stripped)
+        m_name = re.search(r"\bcomo\s+([a-z0-9_.-]+\.[a-z0-9]+)\b", web_stripped)
         step_save = {"action": "save_code"}
         if m_name:
             step_save["filename"] = m_name.group(1)
@@ -8746,35 +9733,33 @@ def interpret_instruction(
         stripped,
     ):
         return {"intent": "step", "step": {"action": "run_workspace_script"}}
-    padded = f" {stripped} "
 
     web_intent = parse_web_intent(web_stripped, settings, normalize_text)
     if web_intent:
         return web_intent
 
-    
-    
+    padded = f" {stripped} "
     if any(conn in padded for conn in MULTI_STEP_CONNECTORS) and len(stripped.split()) >= 4:
         return None
+
     if stripped in {"cierra lo que abriste", "libera recursos", "limpia memoria", "modo ligero", "cierra todo lo abierto"}:
         return {"intent": "step", "step": {"action": "cleanup_resources", "mode": "all"}}
 
     if stripped in {"cierra la ultima ventana", "cierra lo anterior", "ya termine"}:
         return {"intent": "step", "step": {"action": "cleanup_resources", "mode": "last"}}
 
-    # 1. Consultas de memoria y repetición (Nivel 4)
     if stripped in CONTEXT_QUERIES:
         return {"intent": "memory_query", "query_type": CONTEXT_QUERIES[stripped]}
 
     if stripped in {
-    "que aplicaciones tengo abiertas", "que apps tengo abiertas",
-    "que esta abierto", "apps activas", "procesos activos", "estado del sistema",
-                    }:
+        "que aplicaciones tengo abiertas", "que apps tengo abiertas",
+        "que esta abierto", "apps activas", "procesos activos", "estado del sistema",
+    }:
         return {"intent": "step", "step": {"action": "check_status"}}
-    
+
     if stripped in {"actualiza el indice", "actualizar indice", "reindexar", "reindexar pc", "escanea aplicaciones"}:
         return {"intent": "step", "step": {"action": "refresh_index"}}
-    
+
     m_prof = re.match(
         r"^(?:abre|inicia|pon)\s+(?:mi\s+|el\s+)?(?:(?:(?:google\s+)?chrome|google|navegador|browser)\s+(?:(?:con|en)\s+(?:el\s+)?perfi[a-z]*(?:\s+(?:de|del|para|e))?\s+|de\s+|para\s+)|perfi[a-z]*(?:\s+(?:de\s+)?(?:google\s+|chrome\s+|navegador\s+)?)?(?:\s+(?:de|del|para|e))?\s+)(.+)$",
         stripped,
@@ -8783,13 +9768,8 @@ def interpret_instruction(
         prof_q = re.sub(r"\s+en\s+(?:(?:google\s+)?chrome|google|navegador|browser)$", "", m_prof.group(1)).strip()
         matched_prof = BrowserTool(settings).find_profile(prof_q)
         if matched_prof:
-            return {
-                "intent": "step",
-                "step": {"action": "open_browser", "profile": matched_prof["directory"]},
-            }
-    
+            return {"intent": "step", "step": {"action": "open_browser", "profile": matched_prof["directory"]}}
 
-    # 2. Comandos exactos en commands.json
     command_id = recognize_command(text, catalog=catalog)
     if command_id:
         return {"intent": "command", "command_id": command_id}
@@ -8803,172 +9783,35 @@ def interpret_instruction(
     mode, remaining = _detect_intent_and_rest(normalized)
     if not remaining:
         return None
+
     if mode == "unknown":
-        # Solo asumir "open" sin verbo si coincide claramente con una app, carpeta o recurso conocido
-        bare = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
-        if not bare:
+        mode, direct_cmd = resolve_unknown_bare_mode(remaining, settings, catalog)
+        if direct_cmd:
+            return direct_cmd
+        if mode == "unknown":
             return None
-        mapped_bare = _apply_synonym(bare)
-        if mapped_bare in catalog.get("commands", {}):
-            return {"intent": "command", "command_id": mapped_bare}
-        if (
-            _match_key(bare, settings.get("applications", {}))
-            or _match_key(bare, settings.get("resources", {}))
-            or _match_key(bare, settings.get("projects", {}))
-            or _match_key(bare, settings.get("files", {}), strip_suffixes=("pdf", "txt", "docx", "doc", "xlsx"))
-        ):
-            mode = "open"
-        else:
-            from tools.app_discoverer import AppDiscoverer
-            if AppDiscoverer().find(mapped_bare, limit=1, min_score=0.85):
-                mode = "open"
-            else:
-                return None
 
     raw_entity = " ".join(w for w in remaining if w not in FILLER_WORDS).strip()
 
-    # 3. Referencias de contexto previo (Nivel 4)
-    if mode == "open" and any(w in remaining for w in {"carpeta", "carpetas"}) and not raw_entity:
-        if any(w in remaining for w in {"su", "sus", "esa", "proyecto"}):
-            return {"intent": "context", "target_type": "project_folder"}
-
-    if mode == "open" and "carpeta" in remaining and "proyecto" in remaining:
-        return {"intent": "context", "target_type": "project_folder"}
-
-    if mode == "open" and "ultimo" in remaining and "archivo" in remaining:
-        return {"intent": "context", "target_type": "last_file"}
-
-    if mode == "open" and "proyecto" in remaining:
-        proj_query = " ".join(
-            w for w in remaining if w not in FILLER_WORDS and w not in {"proyecto", "ultimo", "ultima"}
-        ).strip()
-        if not proj_query:
-            return {"intent": "context", "target_type": "last_project"}
-        proj_key = _match_key(proj_query, settings.get("projects", {})) or proj_query
-        return {"intent": "step", "step": {"action": "open_project", "query": proj_key}}
-
-    if mode == "close" and (
-        raw_entity in {"eso", "ultima", "ultimo"}
-        or set(remaining) <= {"la", "el", "ultima", "ultimo", "aplicacion", "app", "eso"}
-    ):
-        return {"intent": "context", "target_type": "last_app_close"}
+    ctx_or_pref = resolve_context_or_preference(mode, remaining, raw_entity, settings)
+    if ctx_or_pref:
+        return ctx_or_pref
 
     if not raw_entity:
         return None
 
-    # 4. Preferencias del usuario (Nivel 4)
-    if raw_entity in {"editor", "editor de codigo"}:
-        action = "close_process" if mode == "close" else "open_app"
-        return {"intent": "preference", "pref_key": "preferred_editor", "action": action}
-
-    if raw_entity in {"navegador", "browser"}:
-        action = "close_process" if mode == "close" else "open_app"
-        return {"intent": "preference", "pref_key": "preferred_browser", "action": action}
-
     mapped_entity = _apply_synonym(raw_entity)
 
-    # 5. Cierre de procesos
     if mode == "close":
         proc_target = _match_key(raw_entity, settings.get("processes", {})) or mapped_entity
         return {"intent": "step", "step": {"action": "close_process", "target": proc_target}}
 
-    # 6. Resolución contra commands.json y settings.json
     if mode == "open":
-        if mapped_entity in catalog.get("commands", {}):
-            return {"intent": "command", "command_id": mapped_entity}
+        resolved_open = resolve_open_entity(raw_entity, mapped_entity, settings, catalog)
+        if resolved_open:
+            return resolved_open
 
-        app_key = _match_key(raw_entity, settings.get("applications", {}))
-        if app_key:
-            return {"intent": "step", "step": {"action": "open_app", "target": app_key}}
-
-        res_key = _match_key(raw_entity, settings.get("resources", {}))
-        if res_key:
-            return {"intent": "step", "step": {"action": "open_resource", "target": res_key}}
-
-        proj_key = _match_key(raw_entity, settings.get("projects", {}))
-        if proj_key:
-            return {"intent": "step", "step": {"action": "open_project", "query": proj_key}}
-
-        file_key = _match_key(
-            raw_entity,
-            settings.get("files", {}),
-            strip_suffixes=("pdf", "txt", "docx", "doc", "xlsx"),
-        )
-        if file_key:
-            return {"intent": "step", "step": {"action": "open_file", "target": file_key}}
-
-        script_key = _match_key(raw_entity, settings.get("scripts", {}))
-        if script_key:
-            return {"intent": "step", "step": {"action": "run_script", "target": script_key}}
-        from tools.app_discoverer import AppDiscoverer
-        discovered = AppDiscoverer().find(mapped_entity, limit=1, min_score=0.85)
-        if discovered:
-            m = discovered[0]
-            if m["kind"] == "configured":
-                return {"intent": "step", "step": {"action": "open_app", "target": m["target"]}}
-            return {
-                "intent": "step",
-                "step": {
-                    "action": "open_discovered_app",
-                    "name": m["name"],
-                    "kind": m["kind"],
-                    "target": m["target"],
-                },
-            }
-    content_triggers = (
-        "en mis archivos", "por contenido", "que hable de", "que diga",
-        "que contenga", "que tenga", "con el texto", "con el numero", "donde dice",
-    )
-    if mode == "search" and any(k in stripped for k in content_triggers):
-        stop_content = {
-            "que", "contenido", "contenga", "tenga", "hable", "diga", "donde", "dice",
-            "sobre", "archivos", "con", "numero", "texto", "palabra",
-        }
-        content_q = " ".join(
-            w for w in remaining if w not in FILLER_WORDS and w not in stop_content
-        ).strip()
-        if content_q:
-            return {"intent": "step", "step": {"action": "search_content", "query": content_q}}
-    # 7. Búsqueda dinámica en FileFinder
-    item_type = None
-    extension = None
-    query_words = []
-
-    for word in remaining:
-        if word in {"carpeta", "folder", "directorio"}:
-            item_type = "folder"
-            continue
-        if word in {"archivo", "fichero", "documento"}:
-            item_type = "file"
-            continue
-        if word in EXTENSION_KEYWORDS and extension is None:
-            extension = EXTENSION_KEYWORDS[word]
-            item_type = "file"
-            if word == "python":
-                query_words.append(word)
-            continue
-        if word in FILLER_WORDS:
-            continue
-        query_words.append(word)
-
-    query = " ".join(query_words).strip()
-    if not query:
-        return None
-
-    open_best = mode != "search"
-    if item_type is None and open_best:
-        words_list = query.split()
-        if len(words_list) > 5 or len(set(words_list)) <= max(1, len(words_list) // 3):
-            return None
-        return {"intent": "open_any", "query": query}
-
-    return {
-        "intent": "search",
-        "query": query,
-        "item_type": item_type,
-        "extension": extension,
-        "open_best": open_best,
-    }
+    return resolve_file_or_folder_search(mode, remaining, stripped)
 ```
 
 ### voice\web_intent_parser.py

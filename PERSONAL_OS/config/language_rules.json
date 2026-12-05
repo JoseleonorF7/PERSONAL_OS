@@ -7,7 +7,8 @@
   "lead_ins": [
     "por favor", "oye", "hey", "o sea", "entonces", "bueno", "ahora",
     "comencemos", "hagamos", "me puedes", "puedes", "podrias",
-    "quisiera", "necesito que", "quiero que", "vamos a", "ten en cuenta"
+    "quisiera", "necesito que", "quiero que", "vamos a", "ten en cuenta",
+    "eithan", "ethan", "oye eithan", "hey eithan"
   ],
   "colloquial_fillers": [
     "el", "la", "los", "las", "un", "una", "lo", "mi", "mis", "su", "sus",
@@ -36,9 +37,6 @@
     "investigar": "investiga",
     "averiguar": "averigua",
     "posble": "posible",
-    "como qwen": "como qwen",
-    "omo qwen": "como qwen",
-    "qwen 3": "qwen3",
     "whisper x": "whisperx",
     "large v 3": "large-v3",
     "otra ves": "otra vez",
@@ -48,7 +46,7 @@
     "gork": "grok"
   },
   "whisper_glossary": [
-    "ChatGPT", "Gemini", "Claude", "DeepSeek", "Perplexity", "Qwen3", "Ollama",
+    "ChatGPT", "Gemini", "Claude", "DeepSeek", "Perplexity", "Ollama",
     "Scopus", "Web of Science", "VOSviewer", "Google Scholar", "ORCID",
     "Python", "Mininet", "MobaXterm", "CICFlowMeter", "VirtualBox",
     "WhisperX", "Whisper", "Pyannote", "HF Token", "large-v3",
